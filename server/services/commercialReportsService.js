@@ -11,7 +11,7 @@ import { canViewClientHInvoices, CLIENT_H_INVOICE_CUTOFF_DATE } from '../utils/c
 
 const MAX_ROWS = 20000;
 const PREVIEW_ROWS = 150;
-const REPORT_TYPES = new Set(['cartera', 'analisis_clientes', 'evolucion', 'sin_facturacion', 'principales', 'paises', 'provincias', 'articulos_pais', 'articulos_cliente']);
+const REPORT_TYPES = new Set(['cartera', 'analisis_clientes', 'evolucion', 'sin_facturacion', 'principales', 'paises', 'provincias', 'articulos_pais', 'articulos_provincia', 'articulos_cliente']);
 const clean = (value) => String(value ?? '').trim();
 const isISO = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`))
   && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
@@ -52,15 +52,17 @@ export function parseCommercialFilters(query = {}) {
   if (!['importe','cantidad'].includes(orden)) throw new CommercialReportError('Ordenación de artículos no reconocida.');
   const requestedCountry = clean(query.pais).toUpperCase();
   const provincia = clean(query.provincia).toUpperCase();
-  // Este informe es EXCLUSIVAMENTE nacional. El país se fuerza en el servidor:
+  // El informe de provincias y los productos filtrados por provincia son nacionales.
+  // El país se fuerza en el servidor:
   // un filtro manipulado desde el navegador no puede incluir otros países.
-  if (type === 'provincias' && requestedCountry && requestedCountry !== 'ES')
+  const productReport = ['articulos_pais', 'articulos_provincia', 'articulos_cliente'].includes(type);
+  if ((['provincias', 'articulos_provincia'].includes(type) || (productReport && provincia)) && requestedCountry && requestedCountry !== 'ES')
     throw new CommercialReportError('El informe de provincias incluye únicamente clientes de España.');
-  if (type !== 'provincias' && provincia)
-    throw new CommercialReportError('El filtro de provincia solo corresponde al informe de provincias.');
+  if (type !== 'provincias' && !productReport && provincia)
+    throw new CommercialReportError('El filtro de provincia solo corresponde a los informes de provincias o productos.');
   if (provincia.length > 20 || (provincia && !/^[A-Z0-9_-]+$/.test(provincia)))
     throw new CommercialReportError('Código de provincia inválido.');
-  const pais = type === 'provincias' ? 'ES' : requestedCountry;
+  const pais = ['provincias', 'articulos_provincia'].includes(type) || (productReport && provincia) ? 'ES' : requestedCountry;
   const cliente = clean(query.cliente);
   if (pais.length > 10 || (pais && !/^[A-Z0-9_-]+$/.test(pais))) throw new CommercialReportError('Código de país inválido.');
   if (cliente.length > 70 || (cliente && !/^[\w.\/-]+$/.test(cliente))) throw new CommercialReportError('Código de cliente inválido.');
@@ -113,7 +115,7 @@ export async function resolveCommercialReportScope(user, filters, { db = pool } 
   const scope = resolveCommercialScope(user, filters);
   if (scope.role !== 'admin' || !scope.representative) return scope;
   const selected = scope.representative;
-  if (filters.cartera === 'propia' && ['articulos_pais', 'articulos_cliente', 'analisis_clientes'].includes(filters.type))
+  if (filters.cartera === 'propia' && ['articulos_pais', 'articulos_provincia', 'articulos_cliente', 'analisis_clientes'].includes(filters.type))
     return { ...scope, representative: null, selectedRepresentative: selected, codrepres: [selected], ownerRepresentative: selected };
   const { rows } = await db.query(`SELECT codrepres FROM public.usuarios
     WHERE BTRIM(codrepre::text) = $1`, [selected]);
@@ -290,7 +292,7 @@ export function buildCommercialPortfolioWhere(scope, filters, params) {
     params.push(filters.pais);
     where.push(`UPPER(BTRIM(COALESCE(c.codpais::text, ''))) = $${params.length}`);
   }
-  if (filters.type === 'provincias' && filters.provincia) {
+  if (filters.provincia && ['provincias', 'articulos_pais', 'articulos_provincia', 'articulos_cliente'].includes(filters.type)) {
     params.push(filters.provincia);
     where.push(`UPPER(BTRIM(COALESCE(c.codprovi::text, ''))) = $${params.length}`);
   }
@@ -349,9 +351,9 @@ export function buildCommercialSalesScope(scope, filters, params, alias = 'f', c
 // Incluye clientes actuales y aquellos con facturas autorizadas en los dos períodos.
 export async function searchCommercialReportClients(user, raw, { db = pool, invoiceRepresentativeColumn } = {}) {
   const type = raw.type === 'sin_facturacion' ? 'sin_facturacion'
-    : raw.type === 'provincias' ? 'provincias' : 'cartera';
+    : ['provincias','articulos_provincia'].includes(raw.type) ? raw.type : ['articulos_pais', 'articulos_provincia', 'articulos_cliente'].includes(raw.type) ? 'articulos_pais' : 'cartera';
   const filters = parseCommercialFilters({ ...raw, type, search: raw.query, cliente: '' });
-  const scopeFilters = ['articulos_pais', 'articulos_cliente', 'analisis_clientes'].includes(raw.type) ? { ...filters, type: raw.type } : filters;
+  const scopeFilters = ['articulos_pais', 'articulos_provincia', 'articulos_cliente', 'analisis_clientes'].includes(raw.type) ? { ...filters, type: raw.type } : filters;
   const scope = { ...await resolveCommercialReportScope(user, scopeFilters, { db }), user, invoiceRepresentativeColumn };
   if (filters.search.length < 2) return [];
   const onlyPortfolio = type === 'sin_facturacion';

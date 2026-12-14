@@ -43,7 +43,6 @@ function Stock() {
 
     const itemsPerPage = 10;
     const requestedFechasRef = useRef(new Set());
-    const wrapperRef = useRef(null);
     const suggestAbortRef = useRef(null);
     const searchAbortRef = useRef(null);
     const fechasAbortRef = useRef(null);
@@ -279,7 +278,7 @@ function Stock() {
                 .toLowerCase()
                 .split(' ')
                 .filter(Boolean)
-                .every((piece) => product.desprodu.toLowerCase().includes(piece)),
+                .every((piece) => `${product.desprodu || ''} ${product.codprodu || ''}`.toLowerCase().includes(piece)),
         []
     );
 
@@ -335,11 +334,13 @@ function Stock() {
     }, [searchTerm, token, isValidProduct, fuzzyFilter, linkedQueryCode]);
 
     const performSearch = useCallback(
-        (query) => {
+        (query, exact = false) => {
             const cleanQuery = String(query || '').trim();
 
             if (!cleanQuery) return;
 
+            suggestAbortRef.current?.abort();
+            setSuggestions([]);
             setLoadingSearch(true);
             setHasSearched(true);
             setError(null);
@@ -354,9 +355,9 @@ function Stock() {
             searchAbortRef.current = controller;
 
             fetch(
-                `${import.meta.env.VITE_API_BASE_URL}/api/products/search?query=${encodeURIComponent(
-                    cleanQuery
-                )}&limit=${SEARCH_FETCH_LIMIT}`,
+                exact
+                    ? `${import.meta.env.VITE_API_BASE_URL}/api/products/${encodeURIComponent(cleanQuery)}`
+                    : `${import.meta.env.VITE_API_BASE_URL}/api/products/search?query=${encodeURIComponent(cleanQuery)}&limit=${SEARCH_FETCH_LIMIT}`,
                 {
                     headers: { Authorization: `Bearer ${token}` },
                     signal: controller.signal,
@@ -371,8 +372,13 @@ function Stock() {
                 })
                 .then((data) => {
                     if (controller.signal.aborted) return;
-                    setResultsRaw(Array.isArray(data) ? data : []);
-                    if (!Array.isArray(data)) throw new Error("Invalid search response");
+                    if (exact) {
+                        if (!matchesLinkedProduct(data, cleanQuery) || !isValidProduct(data)) throw new Error('Invalid product response');
+                        setResultsRaw([data]);
+                    } else {
+                        if (!Array.isArray(data)) throw new Error("Invalid search response");
+                        setResultsRaw(data);
+                    }
                     setCurrentPage(1);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 })
@@ -383,7 +389,7 @@ function Stock() {
                 })
                 .finally(() => { if (!controller.signal.aborted) setLoadingSearch(false); });
         },
-        [token, SEARCH_FETCH_LIMIT]
+        [token, SEARCH_FETCH_LIMIT, isValidProduct]
     );
 
     useEffect(() => () => searchAbortRef.current?.abort(), [token]);
@@ -450,7 +456,7 @@ function Stock() {
     };
 
     const handleSuggestionClickLocal = (product) => {
-        performSearch(product.desprodu);
+        performSearch(product.codprodu, true);
         setSuggestions([]);
         setSearchTerm('');
     };
@@ -521,37 +527,6 @@ function Stock() {
         [token, productKeys, normalizeLots]
     );
 
-    useEffect(() => {
-        const root = wrapperRef.current;
-
-        if (!root) return;
-
-        const input = root.querySelector('input');
-
-        if (!input) return;
-
-        input.setAttribute('autocomplete', 'off');
-
-        const onKeyDown = (event) => {
-            if (event.key !== 'Enter') return;
-
-            event.preventDefault();
-            event.stopPropagation();
-
-            const value = input.value ?? '';
-
-            if (value.trim().length > 0) {
-                performSearch(value.trim());
-                setSuggestions([]);
-                setSearchTerm('');
-            }
-        };
-
-        input.addEventListener('keydown', onKeyDown);
-
-        return () => input.removeEventListener('keydown', onKeyDown);
-    }, [performSearch]);
-
     const anyLoading = loadingStock || loadingSearch;
 
     return (
@@ -574,13 +549,19 @@ function Stock() {
             />
 
             <LocalizedElement><section className="cjm-toolbar cjm-stock-search-panel mt-5 sm:mt-6" aria-label="Buscador de stock">
-                <div ref={wrapperRef}>
+                <div>
                     <SearchBar
                         searchTerm={searchTerm}
                         setSearchTerm={setSearchTerm}
                         suggestions={suggestions}
                         setSuggestions={setSuggestions}
-                        handleSearchInputChange={(event) => setSearchTerm(event.target.value)}
+                        debounceMs={0}
+                        clearOnSearch
+                        handleSearchInputChange={(event) => {
+                            suggestAbortRef.current?.abort();
+                            setSuggestions([]);
+                            setSearchTerm(event.target.value);
+                        }}
                         handleSearchKeyPress={handleSearchKeyPress}
                         handleSuggestionClick={handleSuggestionClickLocal}
                     />

@@ -62,7 +62,7 @@ const route = await load('../routes/commercialReports.js', {
 });
 const dates = { from: '2026-01-01', to: '2026-12-01' };
 const commercial = { role: 'comercial', codrepre: '07', codrepres: ['07', '09'], username: 'test-commercial' };
-const types = ['analisis_clientes', 'paises', 'provincias', 'articulos_pais', 'articulos_cliente'];
+const types = ['analisis_clientes', 'paises', 'provincias', 'articulos_pais', 'articulos_provincia', 'articulos_cliente'];
 const formats = ['/preview', '/excel', '/pdf'];
 const endpoints = [...formats, '/representantes', '/ubicaciones', '/clientes/search'];
 const schema = { facventa: ['fecha','codrepre','codserfacventa','nfacventa','codclien'], albventa_linea: ['codclien','codprodu','cantidad','codserfacventa','nfacventa'], productos: ['codprodu','codmarca','desprodu'] };
@@ -128,7 +128,7 @@ for (const type of types) {
 }
 
 test('territories and client search share the same authorization; geography selection works for commercial', async () => {
-  for (const type of ['paises','provincias','articulos_pais','analisis_clientes']) for (const path of ['/ubicaciones','/clientes/search']) {
+  for (const type of ['paises','provincias','articulos_pais','articulos_provincia','analisis_clientes']) for (const path of ['/ubicaciones','/clientes/search']) {
     const q = { ...queryFor(type), representante:'09' };
     const result = await request(path,commercial,q);
     assert.equal(result.response.statusCode,200,JSON.stringify(result.response.body));
@@ -240,4 +240,56 @@ for (const type of types) for (const path of ['/excel','/pdf']) test(`${type} ${
   assert.deepEqual(en.calls,es.calls);
   assert.equal(deliveries.at(-1).report.documentLanguage,'en');
   assert.equal((await request(path,commercial,{...query,language:'en',representante:'99'})).response.statusCode,403);
+});
+
+test('province in both product modes constrains both years, exports and client search, without widening scope', async () => {
+  for (const type of ['articulos_pais','articulos_cliente']) {
+    const query = {...queryFor(type), provincia:'28', representante:'09'};
+    for (const path of [...formats, '/clientes/search']) {
+      const {response,calls} = await request(path, commercial, query);
+      assert.equal(response.statusCode, 200, JSON.stringify(response.body));
+      assertSalesRestricted(calls, ['09']);
+      const data = calls.filter(c => !isMetadata(c.sql));
+      assert.equal(data.length, path === '/clientes/search' ? 1 : 2);
+      for (const {sql,params} of data) {
+        assert.match(sql, /UPPER\(BTRIM\(COALESCE\(c\.codpais::text, ''\)\)\) = \$\d+/);
+        assert.match(sql, /UPPER\(BTRIM\(COALESCE\(c\.codprovi::text, ''\)\)\) = \$\d+/);
+        assert.ok(params.includes('ES') && params.includes('28'));
+      }
+      if (path === '/preview') assert.equal(response.body.filters.pais, 'ES');
+      if (path === '/excel' || path === '/pdf') assert.equal(deliveries.at(-1).report.filters.provincia, '28');
+      assert.equal((await request(path,commercial,{...query,pais:'FR'})).response.statusCode,400);
+    }
+    const locations = await request('/ubicaciones',commercial,query);
+    assert.equal(locations.response.statusCode,200);
+    assert.ok(Array.isArray(locations.response.body.countries));
+    assert.ok(Array.isArray(locations.response.body.provinces));
+    assertSalesRestricted(locations.calls,['09']);
+    assert.ok(locations.calls.some(c=>c.sql.includes('c.codprovi') && c.params.includes('ES')));
+  }
+});
+
+test('live detail opts into all main rows, retains totals, authorization and legacy preview cap', async () => {
+  const db = makeDb();
+  const original = db.query.bind(db);
+  db.query = async (sql, params) => {
+    const response = await original(sql,params);
+    if (!sql.includes('facturas_enlazables AS')) return response;
+    return {rows:Array.from({length:205},(_,i)=>({pais:'ES',articulo:`ARE${i}`,descripcion:`Artículo ${i}`,marca:'ARE',representante:'09',unidades:1,lineas:1,importe:0,incompletas:0,cabeceras_ambiguas:1,marcas_ambiguas:1}))};
+  };
+  const query = {...queryFor('articulos_pais'), provincia:'28', representante:'09'};
+  const short = await request('/preview',commercial,query,db);
+  const full = await request('/preview',commercial,{...query,detail:'1'},db);
+  assert.equal(full.response.statusCode,200);
+  assert.equal(short.response.body.rows.length,150);
+  assert.equal(short.response.body.truncated,true);
+  assert.equal(full.response.body.rows.length,205);
+  assert.equal(short.response.body.representativeRows.length,150);
+  assert.equal(full.response.body.representativeRows.length,205);
+  assert.equal(full.response.body.totalRows,205);
+  assert.equal(full.response.body.truncated,false);
+  assert.deepEqual(full.response.body.summary,short.response.body.summary);
+  assert.deepEqual(full.response.body.charts,short.response.body.charts);
+  assertSalesRestricted(full.calls,['09']);
+  assert.equal((await request('/preview',commercial,{...query,representante:'99',detail:'1'})).response.statusCode,403);
 });

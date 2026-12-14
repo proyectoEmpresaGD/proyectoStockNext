@@ -1176,22 +1176,54 @@ test('Excel geográfico neutraliza prefijos invisibles en datos de clientes y pr
   assert.equal(sheets.Detalle['!autofilter'].ref,'A3:F4');
 });
 
-for(const type of ['paises','provincias','articulos_pais','articulos_cliente']) {
+for(const type of ['paises','provincias','articulos_pais','articulos_provincia','articulos_cliente']) {
   test(`Localización comercial ${type}: Excel y PDF conservan los datos`,async()=>{
     const col=n=>{let i=n+1,result='';while(i){i--;result=String.fromCharCode(65+i%26)+result;i=Math.floor(i/26);}return result;};
     const xlsx={utils:{book_new:()=>({SheetNames:[],Sheets:{}}),encode_col:col,encode_cell:({r,c})=>`${col(c)}${r+1}`,aoa_to_sheet:values=>{const sh={};values.forEach((row,r)=>row.forEach((v,c)=>{sh[`${col(c)}${r+1}`]={v,t:typeof v==='number'?'n':'s'};}));return sh;},book_append_sheet:(wb,sh,name)=>{wb.SheetNames.push(name);wb.Sheets[name]=sh;}},write:wb=>Buffer.from(JSON.stringify(wb))};
-    const f={...filters,type,pais:type==='provincias'?'ES':'',cliente:type==='articulos_cliente'?'C1':''};
-    const data=type.startsWith('articulos')?service.prepareProductsReport([{pais:'ES',cliente:'Resumen',cliente_codigo:'C1',representante:'07',articulo:'Cliente',descripcion:'Resumen',marca:'CJM',unidades:2,importe:140,lineas:1,marcas_ambiguas:0,cabeceras_ambiguas:1,incompletas:0}],f,{ownerRepresentative:'07'}):service.prepareGeographyReport([{pais:'ES',provincia:'28',representante:'07',actual:125.5,anterior:100,clientes_cartera:1,clientes_sin_actual:0,clientes_sin_anterior:0,clientes_sin_ambos:0,documentos_actual:1,documentos_anterior:1}],f,{ownerRepresentative:'07'});
-    const report={...data,filters:f};
+    const f={...filters,type,pais:type==='provincias'||type.startsWith('articulos')?'ES':'',provincia:type.startsWith('articulos')?'28':'',cliente:type==='articulos_cliente'?'C1':''};
+    const data=type.startsWith('articulos')?service.prepareProductsReport([{pais:'ES',provincia:'28',cliente:'Resumen',cliente_codigo:'C1',representante:'07',articulo:'Cliente',descripcion:'Resumen',marca:'CJM',unidades:2,importe:140,lineas:1,marcas_ambiguas:0,cabeceras_ambiguas:1,incompletas:0}],f,{ownerRepresentative:'07'}):service.prepareGeographyReport([{pais:'ES',provincia:'28',representante:'07',actual:125.5,anterior:100,clientes_cartera:1,clientes_sin_actual:0,clientes_sin_anterior:0,clientes_sin_ambos:0,documentos_actual:1,documentos_anterior:1}],f,{ownerRepresentative:'07'});
+    const report={...data,filters:f,provinceName:f.provincia?'Madrid':''};
     const [a,b]=await Promise.all(['es','en'].map(documentLanguage=>service.createCommercialGeoExcel({...report,documentLanguage},{xlsx})));
     const es=JSON.parse(a.buffer),en=JSON.parse(b.buffer);
     assert.deepEqual(en.SheetNames,es.SheetNames.map(n=>reportDocumentLanguage.documentLabel(n,'en')));
     const numeric=sh=>Object.values(sh).filter(c=>c?.t==='n').map(c=>c.v);
     for(const [i,n] of es.SheetNames.entries())assert.deepEqual(numeric(en.Sheets[en.SheetNames[i]]),numeric(es.Sheets[n]),n);
-    if(type.startsWith('articulos'))assert.ok(Object.values(en.Sheets.Detail).some(c=>c?.v==='Resumen'));
+    if(type.startsWith('articulos')) {
+      assert.ok(Object.values(en.Sheets.Detail).some(c=>c?.v==='Resumen'));
+      assert.ok(Object.values(es.Sheets.Criterios).some(c=>c?.v==='Madrid'));
+      assert.ok(Object.values(en.Sheets.Criteria).some(c=>c?.v==='Madrid'));
+      assert.match(a.filename,/_ES_28\.xlsx$/);
+    }
     let pdf; class LocalPdf {constructor(){pdf=this;this.pages=1;this.texts=[];}addPage(){this.pages++;}setPage(){}getNumberOfPages(){return this.pages;}setFillColor(){}rect(){}setFont(){}setFontSize(){}setTextColor(){}setDrawColor(){}line(){}addImage(){}text(v){this.texts.push(v);}splitTextToSize(v){return [v];}output(){return new Uint8Array([37,80,68,70,45]).buffer;}}
     const output=await createCommercialPdf({...report,documentLanguage:'en'},{PdfClass:LocalPdf});
     assert.match(output.filename,/_en\.pdf$/);
+    if(type.startsWith('articulos')) {
+      assert.match(output.filename,/_ES_28_en\.pdf$/);
+      assert.ok(pdf.texts.flat().some(t=>String(t).includes('Madrid')));
+    }
     assert.ok(pdf.texts.flat().some(t=>/Sales|Top-selling|Best-selling|products/i.test(String(t))));
   });
 }
+
+test('productos por provincia agrupan por provincia y representante y no mezclan las comparativas',()=>{
+  const opts={...filters,type:'articulos_provincia',orden:'cantidad'};
+  const q=service.buildCommercialProductsQuery(u,opts,schema);
+  assert.match(q.sql,/GROUP BY c\.pais, UPPER\(c\.provincia\)/);
+  assert.ok(q.params.includes('ES'));
+  const item=(provincia,unidades,representante='07')=>({pais:'ES',provincia,representante,marca:'ARE',articulo:'A',descripcion:'Tela A',unidades,importe:0,lineas:1});
+  const current=service.prepareProductsReport([item('28',12),item('28',3,'09'),item('08',-2)],opts);
+  const previous=service.prepareProductsReport([item('28',10),item('08',4),item('41',7)],opts);
+  const report=service.mergeProductYearComparison(current,previous);
+  assert.equal(report.rows.length,3);
+  assert.equal(report.rows.find(r=>r.provincia==='28').unidades,15);
+  assert.equal(report.rows.find(r=>r.provincia==='28').unidadesAnterior,10);
+  assert.equal(report.rows.find(r=>r.provincia==='08').unidades,-2);
+  assert.equal(report.rows.find(r=>r.provincia==='41').unidadesAnterior,7);
+  assert.equal(report.rows.find(r=>r.provincia==='41').lineas,0);
+  assert.equal(report.brandRows.length,3);
+  assert.equal(report.representativeRows.length,4);
+  assert.equal(report.summary.articulos,1);
+  const charts=commercialReportChartItems({...report,filters:opts});
+  assert.ok(charts.some(r=>r.label.includes('Madrid')));
+  assert.ok(charts.some(r=>r.label.includes('Barcelona') && r.value===-2));
+});

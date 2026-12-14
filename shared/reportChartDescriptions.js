@@ -16,7 +16,7 @@ export function commercialChartDescriptions(reportOrFilters = {}) {
   const isProvinceClients = reportOrFilters.mode === 'clientes_provincia' || (type === 'provincias' && !!filters.provincia);
   const clientsTerritory = isCountryClients || isProvinceClients;
   const geographic = type === 'paises' || type === 'provincias';
-  const products = type === 'articulos_pais' || type === 'articulos_cliente';
+  const products = type.startsWith('articulos_');
   const metricQuantity = products && orden === 'cantidad';
   const comparison = `Período actual: ${from} a ${to}. Período de referencia: ${previousFrom} a ${previousTo} (mismas fechas del año anterior).`;
   const base = 'La facturación se calcula sumando el importe bruto de las facturas permitidas, teniendo en cuenta los abonos y devoluciones. No representa dinero cobrado, beneficio ni importes convertidos a una moneda común.';
@@ -75,10 +75,11 @@ export function commercialChartDescriptions(reportOrFilters = {}) {
       break;
     }
     case 'articulos_pais':
+    case 'articulos_provincia':
     case 'articulos_cliente':
       mainTitle = metricQuantity ? 'Artículos facturados destacados por cantidad' : 'Artículos facturados destacados por importe de línea';
-      main = `Cada barra representa una referencia de producto, identificada con su marca y ${type === 'articulos_pais' ? 'país' : 'cliente'}, durante ${from} a ${to}. ${metricQuantity ? 'La longitud corresponde a la CANTIDAD facturada: diferentes referencias pueden tener unidades distintas, por lo que no debe interpretarse como una medida homogénea.' : 'La longitud corresponde al IMPORTE BRUTO de las líneas facturadas, conservando el signo de las devoluciones.'} Este gráfico NO compara ejercicios.`;
-      brand = `Cada barra del gráfico por marca representa la suma del IMPORTE de líneas facturadas de esa marca dentro del ${type === 'articulos_pais' ? 'país' : 'cliente'} correspondiente. No es un ranking por número de referencias ni por unidades. La marca se obtiene de la ficha del producto en CDI.`;
+      main = `Cada barra representa una referencia de producto, identificada con su marca y ${type === 'articulos_provincia' ? 'provincia' : type === 'articulos_pais' ? 'país' : 'cliente'}, durante ${from} a ${to}. ${metricQuantity ? 'La longitud corresponde a la CANTIDAD facturada: diferentes referencias pueden tener unidades distintas, por lo que no debe interpretarse como una medida homogénea.' : 'La longitud corresponde al IMPORTE BRUTO de las líneas facturadas, conservando el signo de las devoluciones.'} Este gráfico NO compara ejercicios.`;
+      brand = `Cada barra del gráfico por marca representa la suma del IMPORTE de líneas facturadas de esa marca ${type === 'articulos_provincia' ? 'en la provincia' : type === 'articulos_pais' ? 'en el país' : 'del cliente'} correspondiente. No es un ranking por número de referencias ni por unidades. La marca se obtiene de la ficha del producto en CDI.`;
       example = metricQuantity ? 'Si una referencia tiene una barra mayor, registra más unidades facturadas; revisa la unidad de medida antes de compararla con otros artículos.' : 'Una barra más larga refleja más importe facturado de esa referencia, no necesariamente más unidades.';
       break;
     default:
@@ -95,6 +96,7 @@ export function commercialChartDescriptions(reportOrFilters = {}) {
     paises: clientsTerritory ? 'Has elegido un país: cada barra muestra cuánto ha facturado uno de sus clientes.' : 'Has elegido todos los países: cada barra muestra el total facturado por los clientes de un país.',
     provincias: clientsTerritory ? 'Has elegido una provincia española: cada barra muestra cuánto ha facturado uno de sus clientes.' : 'Has elegido todas las provincias españolas: cada barra muestra el total facturado en una provincia.',
     articulos_pais: metricQuantity ? 'Cada barra muestra las unidades facturadas de un artículo en el país. No compares directamente telas, piezas u otras unidades distintas.' : 'Cada barra muestra cuánto se ha facturado por un artículo en el país. Se indica su marca.',
+    articulos_provincia: 'Cada barra muestra la cantidad neta facturada de una referencia en una provincia española. Compara solo unidades de medida iguales.',
     articulos_cliente: metricQuantity ? 'Cada barra muestra las unidades de un artículo facturadas al cliente. Revisa la unidad de medida antes de comparar.' : 'Cada barra muestra cuánto se ha facturado al cliente por un artículo. Se indica su marca.',
   };
   const easy = clientChartEasy || plainByType[type] || 'El gráfico resume los datos principales del informe.';
@@ -165,7 +167,7 @@ export function commercialReadingGuide(report = {}) {
   const prevFrom = filters.prevFrom || previousYear(from);
   const prevTo = filters.prevTo || previousYear(to);
   const previous = `Comparamos ${from} a ${to} con ${prevFrom} a ${prevTo}: son las mismas fechas del año pasado.`;
-  if (['articulos_pais','articulos_cliente'].includes(type) && filters.orden === 'cantidad') return [
+  if (['articulos_pais','articulos_provincia','articulos_cliente'].includes(type) && filters.orden === 'cantidad') return [
     ['¿Qué estoy viendo?', 'Referencias de artículos facturados, agrupadas por marca y mercado o cliente. No incluye pedidos pendientes ni portes.'],
     ['¿Cómo leer el ranking?', 'Las barras muestran las diez referencias con mayor cantidad neta positiva del período. Compara únicamente productos con la misma unidad de medida.'],
     ['¿Qué fechas se comparan?', previous],
@@ -189,6 +191,7 @@ export function commercialReadingGuide(report = {}) {
     paises: [['Si elijo «Todos los países»', 'Obtendré el total facturado por los clientes de cada país, sin listar todos los clientes juntos.'], ['Si elijo un país', 'Veré sus clientes uno por uno, cuánto ha facturado cada uno y su representante. Los clientes sin facturas también aparecen.']],
     provincias: [['Si elijo «Todas las provincias»', 'Veré un total por cada provincia española donde haya clientes de mi cartera. No se incluyen otros países.'], ['Si elijo una provincia', 'Veré sus clientes uno por uno, cuánto ha facturado cada uno y su representante. Los clientes sin facturas también aparecen.']],
     articulos_pais: [['¿Qué estoy viendo?', 'Artículos que aparecen en ventas ya facturadas a clientes del país. Están separados por su marca. No incluye pedidos todavía sin facturar.'], ['¿Importe o cantidad?', 'Importe = dinero facturado por artículo; cantidad = unidades facturadas. No compares cantidades si los artículos usan unidades distintas.']],
+    articulos_provincia: [['¿Qué estoy viendo?', 'Referencias facturadas por provincia española, marca y artículo.'], ['¿Cómo comparar?', 'Compara la misma referencia entre provincias y ejercicios.']],
     articulos_cliente: [['¿Qué estoy viendo?', 'Marcas y artículos que aparecen en las facturas del cliente elegido. No son sus pedidos pendientes.'], ['¿Importe o cantidad?', 'Importe = dinero facturado por artículo; cantidad = unidades facturadas. Comprueba las unidades antes de comparar productos diferentes.']],
   };
   const geography = ['paises','provincias'].includes(type);

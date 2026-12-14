@@ -30,7 +30,7 @@ test('las API de informes separan autorización comercial y contable y facturaci
 });
 
 test('los catálogos muestran las plantillas reales sin duplicarlas', () => {
-  assert.deepEqual(COMMERCIAL_REPORT_TYPES.map(({ id }) => id), ['analisis_clientes', 'paises', 'provincias', 'articulos_pais', 'articulos_cliente']);
+  assert.deepEqual(COMMERCIAL_REPORT_TYPES.map(({ id }) => id), ['analisis_clientes', 'paises', 'provincias', 'articulos_pais', 'articulos_provincia', 'articulos_cliente']);
   assert.equal(new Set(COMMERCIAL_REPORT_TYPES.map(({ id }) => id)).size, COMMERCIAL_REPORT_TYPES.length);
   const grouped = ACCOUNTING_SECTIONS.flatMap(group => group.reports.flatMap(report => report.modes.map(([id]) => id)));
   assert.equal(new Set(grouped).size, grouped.length);

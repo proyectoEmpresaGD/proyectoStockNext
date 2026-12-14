@@ -4,7 +4,7 @@ import { createCommercialPdf, commercialReportChartItems } from '../services/com
 import { createCommercialReportsAccess } from '../middlewares/requireCommercialReportsAccess.js';
 import { CommercialReportError, loadCommercialReport, createCommercialExcel, addRepresentativeNamesToCommercialReport, representativeDisplayName, resolveInvoiceRepresentativeColumn, searchCommercialReportClients, resolveCommercialScope } from '../services/commercialReportsService.js';
 import { loadCommercialGeographyReport, createCommercialGeoExcel, listPortfolioCountries, listPortfolioProvinces } from '../services/commercialGeoReportsService.js';
-const GEO_TYPES = new Set(['paises', 'provincias', 'articulos_pais', 'articulos_cliente']);
+const GEO_TYPES = new Set(['paises', 'provincias', 'articulos_pais', 'articulos_provincia', 'articulos_cliente']);
 const loadReport = async (req, db) => {
   const invoiceRepresentativeColumn = await resolveInvoiceRepresentativeColumn(db);
   const report = GEO_TYPES.has(String(req.query.type || ''))
@@ -64,11 +64,19 @@ export function createCommercialReportsRouter({ db = pool } = {}) {
   }));
   router.get('/ubicaciones', run(async (req, res) => {
     const invoiceRepresentativeColumn = await resolveInvoiceRepresentativeColumn(db);
-    if (req.query.type === 'provincias') {
+    if (['provincias','articulos_provincia'].includes(req.query.type)) {
       const provinces = await listPortfolioProvinces(req.user, req.query, { db, invoiceRepresentativeColumn });
       return res.json({ provinces });
     }
-    const countries = await listPortfolioCountries(req.user, req.query, { db, invoiceRepresentativeColumn });
+    const options = { db, invoiceRepresentativeColumn };
+    if (['articulos_pais', 'articulos_provincia', 'articulos_cliente'].includes(req.query.type)) {
+      const [countries, provinces] = await Promise.all([
+        listPortfolioCountries(req.user, req.query, options),
+        listPortfolioProvinces(req.user, req.query, options),
+      ]);
+      return res.json({ countries, provinces });
+    }
+    const countries = await listPortfolioCountries(req.user, req.query, options);
     return res.json({ countries });
   }));
   router.get('/clientes/search', run(async (req, res) => {
@@ -78,15 +86,18 @@ export function createCommercialReportsRouter({ db = pool } = {}) {
   }));
   router.get('/preview', run(async (req, res) => {
     const report = await loadReport(req, db);
-    return res.json({ summary: report.summary, rows: report.rows.slice(0, 150), totalRows: report.totalRows,
-      truncated: report.totalRows > 150, filters: report.filters, charts: commercialReportChartItems(report), brandRows: report.brandRows || [], brandCharts: report.brandCharts || [],
+    // Opt-in: detalle completo autorizado, sujeto a los límites existentes del servicio.
+    // Se conserva el contrato de vista previa reducida para otros consumidores.
+    const rows = req.query.detail === '1' ? report.rows : report.rows.slice(0, 150);
+    return res.json({ summary: report.summary, rows, totalRows: report.totalRows,
+      truncated: report.totalRows > rows.length, filters: report.filters, charts: commercialReportChartItems(report), brandRows: report.brandRows || [], brandCharts: report.brandCharts || [],
       mode: report.mode || null, monthly: report.monthly || [],
       // Las series por representante ya están agregadas en la misma consulta
       // autorizada. El detalle de clientes se incluye SOLO al filtrar territorio.
       representativeMonthly: report.representativeMonthly || [],
       inactiveClients: report.inactiveClients || [],
       portfolioClients: report.portfolioClients || [],
-      representativeRows: report.representativeRows?.slice(0, 150) || [],
+      representativeRows: req.query.detail === '1' ? (report.representativeRows || []) : (report.representativeRows?.slice(0, 150) || []),
       representativeTotalRows: report.representativeRows?.length || 0,
       missingInvoices: report.missingInvoices?.slice(0, 150) || [],
       missingInvoicesTotal: report.summary?.facturasSinImporte || 0,

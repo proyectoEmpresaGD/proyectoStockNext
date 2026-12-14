@@ -15,7 +15,7 @@ const MAX_GROUPS = 20000;
 const PREVIEW = 150;
 const clean = (v) => String(v ?? '').trim();
 const code = (v) => clean(v).toUpperCase();
-const LIMIT_ERROR = 'Demasiadas agrupaciones para exportar. Acota el país o selecciona un cliente.';
+const LIMIT_ERROR = 'Demasiadas agrupaciones para exportar. Acota el país, la provincia o selecciona un cliente.';
 // Códigos de marcas utilizados en el catálogo del proyecto. Códigos no catalogados
 // se identifican explícitamente, nunca se les asigna otra marca por aproximación.
 const BRAND_NAMES = Object.freeze({
@@ -56,7 +56,7 @@ function baseScope(user, filters, overrideScope) {
   const scope = overrideScope || resolveCommercialScope(user, filters);
   const params = [filters.from, filters.to, filters.prevFrom, filters.prevTo, canViewClientHInvoices(user)];
   const conditions = buildCommercialSalesScope({ ...scope, user },
-    filters.type === 'provincias' ? { ...filters, pais: 'ES' } : filters, params, 'f', 'c.pais');
+    (['provincias','articulos_provincia'].includes(filters.type) || (['articulos_pais','articulos_provincia','articulos_cliente'].includes(filters.type) && filters.provincia)) ? { ...filters, pais: 'ES' } : filters, params, 'f', 'c.pais');
   return { params, ...conditions, scope };
 }
 function clientCte(where, portfolio = 'TRUE') {
@@ -522,12 +522,17 @@ export function buildCommercialProductsQuery(user, filters, schema, portCodes = 
   ) p ON p.codigo = BTRIM(l.codprodu::text)`;
   const descr = 'COALESCE(MAX(p.descripcion), BTRIM(l.codprodu::text))';
   const brandGroup = "COALESCE(p.marca, '')";
-  const grouping = filters.type === 'articulos_pais'
+  const provinceGroup = "UPPER(c.provincia)";
+  const grouping = filters.type === 'articulos_provincia'
+    ? `c.pais, ${provinceGroup}, COALESCE(${invoice}, ''), ${brandGroup}, BTRIM(l.codprodu::text)`
+    : filters.type === 'articulos_pais'
     ? `c.pais, COALESCE(${invoice}, ''), ${brandGroup}, BTRIM(l.codprodu::text)`
     : `c.pais, c.codigo, c.cliente, COALESCE(${invoice}, ''), ${brandGroup}, BTRIM(l.codprodu::text)`;
-  const selectGroup = filters.type === 'articulos_pais'
-    ? "c.pais AS pais, ''::text AS cliente_codigo, ''::text AS cliente"
-    : "c.pais AS pais, c.codigo AS cliente_codigo, c.cliente AS cliente";
+  const selectGroup = filters.type === 'articulos_provincia'
+    ? `c.pais AS pais, ${provinceGroup} AS provincia, ''::text AS cliente_codigo, ''::text AS cliente`
+    : filters.type === 'articulos_pais'
+    ? "c.pais AS pais, ''::text AS provincia, ''::text AS cliente_codigo, ''::text AS cliente"
+    : "c.pais AS pais, ''::text AS provincia, c.codigo AS cliente_codigo, c.cliente AS cliente";
   const partition = joinFields.map(key => `BTRIM(f.${key}::text)`).join(', ');
   // Seleccionar primero claves del período y ámbito autorizado. Contar las
   // coincidencias de esas claves en TODO el histórico conserva la detección
@@ -587,20 +592,20 @@ export function prepareProductsReport(rows, filters, scope = {}) {
     if (numeric(r.incompletas ?? 0,'líneas') > 0)
       throw new CommercialReportError(filters.orden === 'cantidad' ? 'Hay líneas facturadas sin cantidad.' : 'Hay líneas facturadas sin importe o cantidad.',422,'COMMERCIAL_MISSING_AMOUNTS');
     const representante = clean(r.representante);
-    return { pais:code(r.pais), cliente_codigo:clean(r.cliente_codigo), cliente:clean(r.cliente),
+    return { pais:code(r.pais), provincia: filters.type === 'articulos_provincia' ? code(r.provincia) : '', cliente_codigo:clean(r.cliente_codigo), cliente:clean(r.cliente),
       representante, origenCartera:portfolioOrigin(representante, scope),
       articulo:clean(r.articulo), descripcion:clean(r.descripcion)||clean(r.articulo),
       marca:code(r.marca), marcaNombre: commercialBrandName(r.marca),
       unidades:numeric(r.unidades,'cantidades'), importe:numeric(r.importe,'líneas'),
       lineas:numeric(r.lineas ?? 0,'líneas'),
-      etiqueta: filters.type==='articulos_pais' ? geoLabel(r.pais):clean(r.cliente) };
+      etiqueta: filters.type==='articulos_provincia' ? spanishProvinceName(r.provincia) : filters.type==='articulos_pais' ? geoLabel(r.pais):clean(r.cliente) };
   });
   // El informe principal continúa agrupado por artículo/país o por
   // artículo/cliente. El desglose paralelo atribuye cada cifra a un solo
   // representante; nunca se agrega dos veces en el resumen.
   const combined = new Map();
   for (const item of representativeRows) {
-    const key = `${item.pais}\u0000${item.cliente_codigo}\u0000${item.marca}\u0000${item.articulo}`;
+    const key = `${item.pais}\u0000${item.provincia}\u0000${item.cliente_codigo}\u0000${item.marca}\u0000${item.articulo}`;
     if (!combined.has(key)) combined.set(key, { ...item, representante:'', origenCartera:'', unidades:0, importe:0, lineas:0 });
     const target = combined.get(key);
     target.unidades += item.unidades;
@@ -612,10 +617,10 @@ export function prepareProductsReport(rows, filters, scope = {}) {
   // y sin sumar unidades de artículos que pueden tener medidas diferentes.
   const perBrand = new Map();
   for (const item of combined.values()) {
-    const territory = filters.type === 'articulos_pais' ? item.pais : item.cliente_codigo;
+    const territory = filters.type === 'articulos_provincia' ? item.provincia : filters.type === 'articulos_pais' ? item.pais : item.cliente_codigo;
     const key = `${territory}\u0000${item.marca}`;
     if (!perBrand.has(key)) perBrand.set(key, {
-      pais: item.pais, cliente: item.cliente, cliente_codigo: item.cliente_codigo,
+      pais: item.pais, provincia: item.provincia, cliente: item.cliente, cliente_codigo: item.cliente_codigo,
       etiqueta: item.etiqueta, marca:item.marca, marcaNombre:item.marcaNombre,
       articulos:0, importe:0, lineas:0, topArticulo:'', topDescripcion:'', topValor:null,
     });
@@ -652,9 +657,9 @@ export function prepareProductsReport(rows, filters, scope = {}) {
  * Las referencias sin ventas actuales también aparecen para detectar pérdidas.
  * No se suman cantidades de distintas unidades de medida. */
 export function mergeProductYearComparison(current, previous) {
-  const key = (r) => [r.pais, r.cliente_codigo, r.representante || '', r.marca, r.articulo].join('\u0000');
-  const detailKey = (r) => [r.pais, r.cliente_codigo, r.marca, r.articulo].join('\u0000');
-  const brandKey = (r) => [r.pais, r.cliente_codigo, r.marca].join('\u0000');
+  const key = (r) => [r.pais, r.provincia, r.cliente_codigo, r.representante || '', r.marca, r.articulo].join('\u0000');
+  const detailKey = (r) => [r.pais, r.provincia, r.cliente_codigo, r.marca, r.articulo].join('\u0000');
+  const brandKey = (r) => [r.pais, r.provincia, r.cliente_codigo, r.marca].join('\u0000');
   function combine(currentRows, previousRows, byKey, measures) {
     const prior = new Map(previousRows.map(row => [byKey(row), row]));
     const seen = new Set();
@@ -704,8 +709,8 @@ export function mergeProductYearComparison(current, previous) {
 
 export async function loadCommercialGeographyReport(user, raw, { db=pool, invoiceRepresentativeColumn }={}) {
   const filters = parseCommercialFilters(raw);
-  if (['articulos_pais','articulos_cliente'].includes(filters.type)) filters.orden = 'cantidad';
-  if (!['paises','provincias','articulos_pais','articulos_cliente'].includes(filters.type))
+  if (['articulos_pais','articulos_provincia','articulos_cliente'].includes(filters.type)) filters.orden = 'cantidad';
+  if (!['paises','provincias','articulos_pais','articulos_provincia','articulos_cliente'].includes(filters.type))
     throw new CommercialReportError('Tipo de informe territorial no reconocido.');
   const source = ['paises','provincias'].includes(filters.type) ? 'geo' : 'product';
   const scope = { ...await resolveCommercialReportScope(user, filters, { db }), invoiceRepresentativeColumn };
@@ -725,7 +730,7 @@ export async function loadCommercialGeographyReport(user, raw, { db=pool, invoic
     const previousQuery = buildCommercialProductsQuery(user,previousFilters,productSchema,portCodes,scope);
     const previousRows = (await db.query(previousQuery.sql,previousQuery.params)).rows;
     const historical = prepareProductsReport(previousRows, previousFilters, scope);
-    return { ...mergeProductYearComparison(report, historical), filters };
+    return { ...mergeProductYearComparison(report, historical), filters, provinceName: filters.provincia ? spanishProvinceName(filters.provincia) : '' };
   }
   let invoices = [], diagnosisFailed = false;
   if (rows.some(row => Number(row.sin_importe || 0) > 0)) {
@@ -748,7 +753,7 @@ async function listPortfolioTerritories(user, raw, { db=pool, invoiceRepresentat
   const representative = clean(raw.representante);
   if (representative.length > 64) throw new CommercialReportError('Representante inválido.');
   const filters = {
-    type: province ? 'provincias' : ['articulos_pais','analisis_clientes'].includes(raw.type) ? raw.type : 'paises', representative,
+    type: ['articulos_pais','articulos_provincia','articulos_cliente'].includes(raw.type) ? raw.type : province ? 'provincias' : raw.type === 'analisis_clientes' ? raw.type : 'paises', representative,
     cartera: raw.cartera === 'propia' ? 'propia' : 'equipo',
     search: '', cliente: '', pais: province ? 'ES' : '', provincia: '',
   };
@@ -804,8 +809,8 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
   const provinceClients = report.mode === 'clientes_provincia';
   const selectedTerritoryClients = countryClients || provinceClients;
   const geographic=['paises','provincias'].includes(filters.type);
-  const products=['articulos_pais','articulos_cliente'].includes(filters.type);
-  const titles={paises:'Facturación por país',provincias:'Facturación por provincia',articulos_pais:'Artículos facturados por país',articulos_cliente:'Artículos facturados por cliente'};
+  const products=['articulos_pais','articulos_provincia','articulos_cliente'].includes(filters.type);
+  const titles={paises:'Facturación por país',provincias:'Facturación por provincia',articulos_pais:'Artículos facturados por país',articulos_provincia:'Artículos facturados por provincia',articulos_cliente:'Artículos facturados por cliente'};
   const title=selectedTerritoryClients ? `${english?'Customers in':'Clientes de'} ${territory(filters, provinceClients ? spanishProvinceName(filters.provincia) : geoLabel(filters.pais))}` : label(titles[filters.type]);
   const colors={navy:'17384D',teal:'147D82',stripe:'F3F8FA',warn:'9C2F36',white:'FFFFFF'};
   function sheet(name,headers,data,numberCols=[],percentCols=[]) {
@@ -866,6 +871,7 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
       : geographic ? 'La facturación por país o provincia según el representante de cada factura.'
       : 'Las marcas y artículos que más han vendido a los clientes seleccionados.'],
     ['¿De quién son estas ventas?', 'De las facturas de representantes autorizados y sus subordinados, con los permisos de cliente aplicables. Se incluye la facturación de clientes dados de baja o reasignados. Si interviene más de un representante, aparece un desglose separado.'],
+    ...(products ? [[english ? 'Country filter' : 'Filtro de país', filters.pais ? territory({ pais: filters.pais }, geoLabel(filters.pais)) : (english ? 'All authorized countries' : 'Todos los países autorizados')], [english ? 'Province filter (Spain)' : 'Filtro de provincia (España)', filters.provincia ? documentTerritory({ provincia: filters.provincia }, 'provincias', report.documentLanguage, spanishProvinceName(filters.provincia)) : (english ? 'No province restriction' : 'Sin restricción provincial')]] : []),
     ['¿Qué fechas se comparan?', `${filters.from} a ${filters.to} frente a ${filters.prevFrom} a ${filters.prevTo}.`],
     ['¿Cómo leer la variación (%)?', varianceReadingNote],
     ...(geographic ? [['¿Cómo interpretar un cambio?', 'Cambio = facturación actual menos facturación del mismo período del año pasado. Si es negativo, se ha facturado menos. Los abonos también reducen el importe.']] : [['¿Qué significa más vendido?', products ? 'El ranking muestra las referencias con más cantidad facturada. Comprueba sus unidades de medida antes de compararlas.' : 'El ranking muestra las referencias con mayor importe facturado. Más importe no significa necesariamente más unidades vendidas.']]),
@@ -913,12 +919,13 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
       ['Referencias solo en el período actual', summary.referenciasNuevas ?? '—'],
       ['Referencias solo en el período anterior', summary.referenciasSinActividadActual ?? '—'],
     ]);
-    const byCountry = filters.type === 'articulos_pais';
+    const byProvince = filters.type === 'articulos_provincia';
+    const byCountry = filters.type === 'articulos_pais' || byProvince;
     sheet('Detalle', byCountry
-      ? ['País', 'Marca', 'Referencia', 'Artículo', 'Cantidad actual', 'Cantidad anterior', 'Variación cantidad (%)']
+      ? [byProvince ? 'Provincia' : 'País', 'Marca', 'Referencia', 'Artículo', 'Cantidad actual', 'Cantidad anterior', 'Variación cantidad (%)']
       : ['Marca', 'Referencia', 'Artículo', 'Cantidad actual', 'Cantidad anterior', 'Variación cantidad (%)'],
       rows.map(r => byCountry
-        ? [territory(r,geoLabel(r.pais)), r.marcaNombre, r.articulo, r.descripcion, r.unidades, r.unidadesAnterior, r.unidadesVariacion ?? '']
+        ? [territory(r,byProvince ? spanishProvinceName(r.provincia) : geoLabel(r.pais)), r.marcaNombre, r.articulo, r.descripcion, r.unidades, r.unidadesAnterior, r.unidadesVariacion ?? '']
         : [r.marcaNombre, r.articulo, r.descripcion, r.unidades, r.unidadesAnterior, r.unidadesVariacion ?? '']),
       byCountry ? [4,5] : [3,4], byCountry ? [6] : [5]);
     addVisualChartSheet(XLSX, wb, {name:'Gráfico artículos', title:label('Top 10 · referencias por cantidad neta'), translateLabel:label,
@@ -939,8 +946,8 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
       report.representativeRows.map(r => [r.representanteNombre || representativeDisplayName(r.representante),
         territory(r,r.etiqueta), r.clientesCartera, r.clientesConActual, r.clientesConAnterior, r.clientesSinAmbos,
         r.actual, r.anterior, summary.totalesParciales ? '' : r.variacion ?? '']), [6, 7], [8]);
-    else sheet('Por representante', ['Representante responsable','País / Cliente','Marca','Referencia','Artículo','Cantidad actual','Cantidad anterior','Variación cantidad (%)'],
-      report.representativeRows.map(r=>[r.representanteNombre || representativeDisplayName(r.representante), filters.type==='articulos_pais'?territory(r,r.etiqueta):r.etiqueta, r.marcaNombre,r.articulo,r.descripcion,r.unidades,r.unidadesAnterior,r.unidadesVariacion ?? '']),[5,6],[7]);
+    else sheet('Por representante', ['Representante responsable',filters.type === 'articulos_provincia' ? 'Provincia' : 'País / Cliente','Marca','Referencia','Artículo','Cantidad actual','Cantidad anterior','Variación cantidad (%)'],
+      report.representativeRows.map(r=>[r.representanteNombre || representativeDisplayName(r.representante), filters.type!=='articulos_cliente'?territory(r,r.etiqueta):r.etiqueta, r.marcaNombre,r.articulo,r.descripcion,r.unidades,r.unidadesAnterior,r.unidadesVariacion ?? '']),[5,6],[7]);
   }
   if (geographic && (report.representativeMonthly || []).length) {
     sheet('Evolución representantes',
@@ -990,5 +997,5 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
   wb.Workbook={Views:[{activeTab:0}]};
   if (english) renameDocumentSheets(wb,label);
   wb.Props={Title:title,Subject:label('Cartera comercial autorizada'),Author:'CJM Group · Stock React',CreatedDate:new Date()};
-  return {buffer:XLSX.write(wb,{bookType:'xlsx',type:'buffer',compression:true}),filename:`CJM_Comercial_${filters.type}_${filters.orden === 'cantidad' ? 'cantidad_' : ''}${filters.from}_${filters.to}${english?'_en':''}.xlsx`};
+  return {buffer:XLSX.write(wb,{bookType:'xlsx',type:'buffer',compression:true}),filename:`CJM_Comercial_${filters.type}_${filters.orden === 'cantidad' ? 'cantidad_' : ''}${filters.from}_${filters.to}${products && filters.provincia ? `_ES_${filters.provincia}` : ''}${english?'_en':''}.xlsx`};
 }

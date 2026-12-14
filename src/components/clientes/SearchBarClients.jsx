@@ -23,6 +23,8 @@ export default function SearchBar({
     handleSearchEnter,
     searchScope = 'clientes',
     portfolioView = 'equipo',
+    country,
+    province,
     // Los informes reutilizan exactamente el buscador de Clientes, pero tienen
     // su propia ruta de consulta, protegida por permisos contables.
     loadSuggestions,
@@ -95,7 +97,7 @@ export default function SearchBar({
         setLoading(false);
         setSearchError(false);
         setSearchCompleted(false);
-    }, [token, portfolioView, searchScope, setSuggestions]);
+    }, [token, portfolioView, searchScope, country, province, setSuggestions]);
 
     function fuzzyFilter(client, term) {
         const haystack = normalizeString(`${client.razclien} ${client.codclien}`);
@@ -119,6 +121,10 @@ export default function SearchBar({
         const params = new URLSearchParams({ query: value });
         if (isReserva) params.set('limit', '50');
         else if (portfolioView === 'propia') params.set('cartera', 'propia');
+        if (!isReserva) {
+            if (country) params.set('codpais', country);
+            if (province) params.set('codprovi', province);
+        }
 
         try {
             let data;
@@ -261,7 +267,10 @@ export default function SearchBar({
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         onFocus={() => {
-                            if (!showOnFocus) return;
+                            if (!showOnFocus) {
+                                if (suggestions.length && normalizeString(searchTerm).length >= minSearchChars) setShowSuggestions(true);
+                                return;
+                            }
                             suggestionAbortRef.current?.abort();
                             clearTimeout(suggestionTimerRef.current);
                             setShowSuggestions(true);
@@ -287,7 +296,7 @@ export default function SearchBar({
                 {showSearchButton && (
                     <button
                         type="button"
-                        onClick={handleSearchEnter}
+                        onClick={() => { setShowSuggestions(false); handleSearchEnter(); }}
                         className="cjm-primary-button min-h-12 w-full rounded-xl px-5 py-3 text-sm font-semibold sm:w-auto"
                     >
                         <FiSearch aria-hidden="true" />

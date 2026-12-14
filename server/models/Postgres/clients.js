@@ -114,7 +114,7 @@ const addCodclienFilter = ({ queryText, params, codclien, tableAlias = '' }) => 
 
 // Un solo constructor para filtros de cartera, ubicación y búsqueda.
 // La lista, el total y la ordenación deben representar el mismo conjunto.
-const buildClientWhere = ({ codpais, codprovi, query, status, codrepres, codclien }, alias = 'c') => {
+const buildClientWhere = ({ codpais, codprovi, query, status, codrepres, codclien, cliente }, alias = 'c') => {
     let queryText = `WHERE ${buildActiveClientFilter(alias)}`;
     const params = [];
 
@@ -128,6 +128,10 @@ const buildClientWhere = ({ codpais, codprovi, query, status, codrepres, codclie
     if (codprovi) {
         queryText += ` AND ${alias}.codprovi = $${params.length + 1}`;
         params.push(codprovi);
+    }
+    if (cliente) {
+        queryText += ` AND BTRIM(${alias}.codclien::text) = $${params.length + 1}`;
+        params.push(String(cliente).trim());
     }
     if (query) {
         const normalizedQuery = normalizeClientSearchTerm(query);
@@ -157,11 +161,11 @@ const buildClientOrderAmountSql = (alias = 'p') => `GREATEST(
 )`;
 
 export class ClienteModel {
-    static async getAll({ offset, limit, codpais, codprovi, query, status, codrepres, codclien, canViewHInvoices = false }) {
+    static async getAll({ offset, limit, codpais, codprovi, query, status, codrepres, codclien, cliente, canViewHInvoices = false }) {
         if (hasEmptyCodrepresFilter(codrepres) || hasEmptyCodclienFilter(codclien)) {
             return [];
         }
-        const { queryText: whereSql, params } = buildClientWhere({ codpais, codprovi, query, status, codrepres, codclien });
+        const { queryText: whereSql, params } = buildClientWhere({ codpais, codprovi, query, status, codrepres, codclien, cliente });
         const queryText = `
             WITH pagina AS MATERIALIZED (
                 SELECT c.* FROM clientes c
@@ -218,11 +222,11 @@ export class ClienteModel {
         return rows;
     }
 
-    static async getCount({ codpais, codprovi, query, status, codrepres, codclien }) {
+    static async getCount({ codpais, codprovi, query, status, codrepres, codclien, cliente }) {
         if (hasEmptyCodrepresFilter(codrepres) || hasEmptyCodclienFilter(codclien)) {
             return 0;
         }
-        const { queryText: whereSql, params } = buildClientWhere({ codpais, codprovi, query, status, codrepres, codclien });
+        const { queryText: whereSql, params } = buildClientWhere({ codpais, codprovi, query, status, codrepres, codclien, cliente });
         const queryText = `SELECT COUNT(*)::int AS total FROM clientes c ${whereSql}`;
         try {
             const { rows } = await pool.query(queryText, params);
@@ -233,7 +237,7 @@ export class ClienteModel {
         }
     }
 
-    static async search({ query, limit = 10, codrepres, codclien }) {
+    static async search({ query, limit = 10, codrepres, codclien, codpais, codprovi }) {
         if (hasEmptyCodrepresFilter(codrepres) || hasEmptyCodclienFilter(codclien)) {
             return [];
         }
@@ -265,8 +269,16 @@ export class ClienteModel {
                 codrepres,
             });
 
+            if (codpais) {
+                searchQuery += ` AND codpais = $${params.length + 1}`;
+                params.push(codpais);
+            }
+            if (codprovi) {
+                searchQuery += ` AND codprovi = $${params.length + 1}`;
+                params.push(codprovi);
+            }
             searchQuery += `
-                ORDER BY razclien ASC
+                ORDER BY razclien ASC, codclien ASC
                 LIMIT $${params.length + 1}
             `;
 
@@ -695,13 +707,13 @@ export class ClienteModel {
         }
     }
 
-    static async getClientsWithBilling({ limit, offset, order = 'DESC', codpais, codprovi, query, status, codrepres, codclien, canViewHInvoices = false }) {
+    static async getClientsWithBilling({ limit, offset, order = 'DESC', codpais, codprovi, query, status, codrepres, codclien, cliente, canViewHInvoices = false }) {
         if (hasEmptyCodrepresFilter(codrepres) || hasEmptyCodclienFilter(codclien)) {
             return [];
         }
         const safeOrder = ['ASC', 'DESC'].includes(String(order).toUpperCase())
             ? String(order).toUpperCase() : 'DESC';
-        const { queryText: whereSql, params } = buildClientWhere({ codpais, codprovi, query, status, codrepres, codclien });
+        const { queryText: whereSql, params } = buildClientWhere({ codpais, codprovi, query, status, codrepres, codclien, cliente });
         const queryText = `
             SELECT c.codclien, c.razclien, c.localidad, c.email,
                 COALESCE(SUM(${buildClientOrderAmountSql('p')}), 0) AS total_billing,

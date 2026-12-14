@@ -50,7 +50,7 @@ export default function InformesPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Stock+ · Informes</p>
           <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">Centro de informes</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-            Elige el área y después el informe que necesites. Cada tipo explica qué analiza y permite generar su Excel desde aquí.
+            Elige el área y después el informe que necesites. Consulta los datos comerciales en pantalla y descarga los informes en Excel o PDF cuando lo necesites.
           </p>
         </div>
       </div>

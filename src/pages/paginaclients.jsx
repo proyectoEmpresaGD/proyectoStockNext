@@ -37,6 +37,8 @@ export default function Clients() {
 
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+    const [selectedClientCode, setSelectedClientCode] = useState('');
+    const [searchReset, setSearchReset] = useState(0);
     const [suggestions, setSuggestions] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -82,11 +84,11 @@ export default function Clients() {
         const country = searchParams.get('codpais');
         const provinceCode = searchParams.get('codprov');
 
-        if (country) setSelectedCountry(country);
-        if (provinceCode) {
-            const province = provinces.find((item) => item.value === provinceCode);
-            if (province) setSelectedProvince(province);
-        }
+        const province = provinces.find((item) => item.value === provinceCode) || null;
+        const effectiveCountry = country || (province ? 'ES' : null);
+        setSelectedCountry(effectiveCountry);
+        setSelectedProvince(effectiveCountry === 'ES' ? province : null);
+        setCurrentPage(1);
     }, [searchParams]);
 
     useEffect(() => {
@@ -116,7 +118,8 @@ export default function Clients() {
             try {
                 let url = `${import.meta.env.VITE_API_BASE_URL}/api/clients?page=${currentPage}&limit=${itemsPerPage}`;
                 if (sortByBilling) url = url.replace('/api/clients', '/api/clients/billing');
-                if (debouncedSearchTerm) url += `&query=${encodeURIComponent(debouncedSearchTerm)}`;
+                if (selectedClientCode) url += `&cliente=${encodeURIComponent(selectedClientCode)}`;
+                else if (debouncedSearchTerm) url += `&query=${encodeURIComponent(debouncedSearchTerm)}`;
                 if (selectedCountry) url += `&codpais=${selectedCountry}`;
                 if (selectedProvince) url += `&codprovi=${selectedProvince.value}`;
                 if (portfolioView === 'propia') url += '&cartera=propia';
@@ -162,6 +165,7 @@ export default function Clients() {
         currentPage,
         itemsPerPage,
         debouncedSearchTerm,
+        selectedClientCode,
         selectedCountry,
         selectedProvince,
         sortByBilling,
@@ -181,7 +185,10 @@ export default function Clients() {
     };
 
     const handleClearFilters = () => {
+        setSearchReset(value => value + 1);
         setSearchTerm('');
+        setDebouncedSearchTerm('');
+        setSelectedClientCode('');
         setSuggestions([]);
         setSelectedCountry(null);
         setSelectedProvince(null);
@@ -264,6 +271,9 @@ export default function Clients() {
                             aria-pressed={portfolioView === 'propia'}
                             onClick={() => {
                                 setOnlyOwnClients((value) => !value);
+                                setSelectedClientCode('');
+                                setSearchTerm('');
+                                setDebouncedSearchTerm('');
                                 setCurrentPage(1);
                                 setSuggestions([]);
                             }}
@@ -281,19 +291,22 @@ export default function Clients() {
                 )}
                 <div className="clients-directory__search">
                     <SearchBar
+                        key={`${portfolioView}-${selectedCountry || ""}-${selectedProvince?.value || ""}-${searchReset}`}
                         searchTerm={searchTerm}
-                        setSearchTerm={setSearchTerm}
+                        setSearchTerm={(value) => { setSearchTerm(value); setSelectedClientCode(''); }}
                         suggestions={suggestions}
                         setSuggestions={setSuggestions}
                         handleSuggestionClick={(client) => {
                             setSearchTerm(client.razclien);
-                            setClients([client]);
-                            setTotalClients(1);
+                            setSelectedClientCode(String(client.codclien).trim());
                             setCurrentPage(1);
                         }}
                         handleSearchEnter={() => setCurrentPage(1)}
                         debounceMs={250}
                         portfolioView={portfolioView}
+                        country={selectedCountry}
+                        province={selectedProvince?.value}
+                        trustServerMatches
                     />
                 </div>
 
@@ -320,9 +333,14 @@ export default function Clients() {
                             options={countryCodes}
                             value={countryCodes.find((option) => option.value === selectedCountry) || null}
                             onChange={(option) => {
-                                setSelectedCountry(option?.value || null);
+                                const country = option?.value || null;
+                                setSelectedCountry(country);
+                                if (country !== 'ES') setSelectedProvince(null);
+                                setSelectedClientCode('');
+                                setSearchTerm('');
+                                setDebouncedSearchTerm('');
                                 setCurrentPage(1);
-                                updateSearchParams({ codpais: option?.value || null });
+                                updateSearchParams({ codpais: country, ...(country !== 'ES' ? { codprov: null } : {}) });
                             }}
                             placeholder="Todos los países"
                             isClearable
@@ -337,10 +355,15 @@ export default function Clients() {
                             instanceId="cjm-clientes-provincia"
                             options={provinces}
                             value={selectedProvince}
+                            isDisabled={Boolean(selectedCountry && selectedCountry !== 'ES')}
                             onChange={(option) => {
                                 setSelectedProvince(option || null);
+                                if (option) setSelectedCountry('ES');
+                                setSelectedClientCode('');
+                                setSearchTerm('');
+                                setDebouncedSearchTerm('');
                                 setCurrentPage(1);
-                                updateSearchParams({ codprov: option?.value || null });
+                                updateSearchParams({ codprov: option?.value || null, ...(option ? { codpais: 'ES' } : {}) });
                             }}
                             placeholder="Todas las provincias"
                             isClearable

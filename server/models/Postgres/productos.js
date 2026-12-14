@@ -81,7 +81,7 @@ export class ProductModel {
 
   static async search({ query, limit = 20, offset = 0 }) {
     try {
-      const tokens = query.split(' ').filter(token => token.trim().length > 0);
+      const tokens = String(query || '').trim().split(/\s+/).filter(Boolean);
 
       let whereClause = '';
       const values = [];
@@ -89,11 +89,12 @@ export class ProductModel {
       if (tokens.length > 0) {
         whereClause = tokens.map((token, index) => {
           values.push(`%${token}%`);
-          return `p."desprodu" ILIKE $${index + 1}`;
+          return `(COALESCE(p."desprodu", '') ILIKE $${index + 1} OR p.codprodu::text ILIKE $${index + 1})`;
         }).join(' AND ');
       }
 
-      values.push(limit, offset);
+      values.push(String(query || '').trim(), limit, offset);
+      const exactParam = values.length - 2;
       const limitParam = values.length - 1;
       const offsetParam = values.length;
 
@@ -102,11 +103,15 @@ export class ProductModel {
         p.*,
         i.ficadjunto AS "imageBuena"
       FROM productos p
-      LEFT JOIN imagenesproductoswebp i
-        ON i.codprodu = p.codprodu
-        AND i.codclaarchivo = 'PRODUCTO_BUENA'
+      LEFT JOIN LATERAL (
+        SELECT ficadjunto, fecftpmod FROM imagenesproductoswebp
+        WHERE codprodu = p.codprodu AND codclaarchivo = 'PRODUCTO_BUENA'
+        ORDER BY fecftpmod DESC NULLS LAST, fecultmod DESC NULLS LAST, ficadjunto
+        LIMIT 1
+      ) i ON TRUE
       ${whereClause ? `WHERE ${whereClause}` : ''}
-      ORDER BY i.fecftpmod DESC NULLS LAST
+      ORDER BY CASE WHEN UPPER(BTRIM(p.codprodu::text)) = UPPER($${exactParam}) THEN 0 ELSE 1 END,
+        i.fecftpmod DESC NULLS LAST, p.codprodu
       LIMIT $${limitParam} OFFSET $${offsetParam}
     `;
 

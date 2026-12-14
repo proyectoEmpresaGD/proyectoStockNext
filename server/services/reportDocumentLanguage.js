@@ -4,7 +4,7 @@ import { clientReportLabel, clientReportChartEnglish } from './clientReportLangu
 // references/descriptions, representative names, or unstructured ERP fields.
 const english = Object.freeze({
   'Importe bruto sin informar en CDI':'Gross amount missing in CDI',
-  'Sin provincia asignada':'No assigned province','Sin país asignado':'No assigned country',
+  'Artículos facturados por provincia':'Invoiced products by province','Más vendidos por provincia y marca':'Best sellers by province and brand','Sin provincia asignada':'No assigned province','Sin país asignado':'No assigned country',
   '¿De quién son estos datos?':'Whose data are these?',
   'La cartera se obtiene de los clientes asignados actualmente. Las ventas se obtienen del representante de cada factura, incluidos tus subrepresentantes autorizados. Se respetan los permisos explícitos por cliente.':'The portfolio is based on currently assigned customers. Sales are attributed to the representative on each invoice, including authorized team representatives. Explicit customer permissions apply.',
   '¿Cómo empiezo?':'How do I start?', 'Abre «Resumen» para ver toda tu cartera y después «Clientes» para comprobar cuánto ha facturado cada uno.':'Open “Summary” to view your portfolio, then “Customers” to see sales by customer.',
@@ -120,7 +120,7 @@ export const documentLabel = (value, language) => language === 'en' && typeof va
 const englishRegions = new Intl.DisplayNames(['en-GB'], {type:'region'});
 export function documentTerritory(row, type, language, fallback) {
   if (language !== 'en') return fallback;
-  if (type === 'provincias') {
+  if (type === 'provincias' || type === 'articulos_provincia') {
     if (!row.provincia) return 'No assigned province';
     if (typeof fallback === 'string' && fallback.startsWith('Provincia ')) return `Province ${row.provincia} (not described in the catalogue)`;
     return fallback; // Preserve official province names.

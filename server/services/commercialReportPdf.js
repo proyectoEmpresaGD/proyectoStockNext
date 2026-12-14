@@ -21,12 +21,12 @@ export async function createCommercialPdf(report, options = {}) {
   const english = report.documentLanguage === 'en';
   const label = v => documentLabel(v, report.documentLanguage);
   const geo = filters.type === 'paises' || filters.type === 'provincias';
-  const products = filters.type === 'articulos_pais' || filters.type === 'articulos_cliente';
+  const products = filters.type.startsWith('articulos_');
   const titles = {
     cartera: 'Mi cartera comercial', analisis_clientes: 'Análisis de clientes', evolucion: 'Evolución de clientes',
     sin_facturacion: 'Clientes sin facturación', principales: 'Principales clientes',
     paises: 'Facturación por países', provincias: 'Facturación por provincias',
-    articulos_pais: 'Más vendidos por país y marca', articulos_cliente: 'Más vendidos por cliente y marca',
+    articulos_pais: 'Más vendidos por país y marca', articulos_provincia: 'Más vendidos por provincia y marca', articulos_cliente: 'Más vendidos por cliente y marca',
   };
   const countryClients = report.mode === 'clientes_pais';
   const provinceClients = report.mode === 'clientes_provincia';
@@ -105,7 +105,7 @@ export async function createCommercialPdf(report, options = {}) {
     : Number(b.actual || 0)-Number(a.actual || 0));
   const mainRows = products ? productRows.map(r => ({
     articulo: `${r.articulo} · ${r.descripcion || r.articulo}`, marca: r.marcaNombre || label('Sin marca registrada'),
-    territorio: filters.type === 'articulos_pais' ? documentTerritory(r,filters.type,report.documentLanguage,r.etiqueta || r.pais) : undefined,
+    territorio: filters.type !== 'articulos_cliente' ? documentTerritory(r,filters.type,report.documentLanguage,r.etiqueta || r.pais) : undefined,
     valor: Number(filters.orden === 'cantidad' ? r.unidades : r.importe),
     actual: Number(r.importe || 0), anterior: Number(r.importeAnterior || 0), variacion: r.importeVariacion ?? null,
     cantidadActual: Number(r.unidades || 0), cantidadAnterior: Number(r.unidadesAnterior || 0),
@@ -118,8 +118,8 @@ export async function createCommercialPdf(report, options = {}) {
   }));
   const productMetricCols = [{key:'cantidadActual',label:'Cantidad actual'},{key:'cantidadAnterior',label:'Cant. anterior'},{key:'variacionCantidad',label:'Var. cantidad (%)'}];
   const cols = products
-    ? (filters.type === 'articulos_pais'
-      ? [{key:'territorio',label:'País'},{key:'marca',label:'Marca'},{key:'articulo',label:'Artículo'},...productMetricCols]
+    ? (filters.type !== 'articulos_cliente'
+      ? [{key:'territorio',label:filters.type === 'articulos_provincia' ? 'Provincia' : 'País'},{key:'marca',label:'Marca'},{key:'articulo',label:'Artículo'},...productMetricCols]
       : [{key:'marca',label:'Marca'},{key:'articulo',label:'Artículo'},...productMetricCols])
     : geo
       ? [{key:'nombre',label:detailedTerritory?'Cliente':'Territorio'},{key:'actual',label:'Actual'},{key:'anterior',label:'Anterior'},{key:'diferencia',label:'Cambio'},{key:'variacion',label:'Variación (%)'}]
@@ -134,7 +134,7 @@ export async function createCommercialPdf(report, options = {}) {
     title: detailedTerritory ? `${english?'Customers in':'Clientes de'} ${provinceClients ? selectedProvinceLabel : `${english?'country':'país'} ${filters.pais}`}` : label(titles[filters.type] || 'Informe comercial'),
     documentLanguage:report.documentLanguage, translateLabel:label,
     period:`${filters.from} ${english?'to':'a'} ${filters.to}`,
-    scope:label('Cartera actual y facturas de vendedores autorizados, incluidos los subrepresentantes permitidos. Se respetan las series H/HH.') + (filters.type === 'analisis_clientes' ? ` ${english?'Country':'País'}: ${filters.pais || (english?'All':'Todos')}. ${english?'Activity':'Actividad'}: ${label(({todos:'Todos',cartera:'Cartera actual',activos:'Con facturas',inactivos:'Sin facturas',perdidos:'Sin facturas actuales, con anteriores',nuevos:'Solo facturas actuales',crecen:'En crecimiento',descienden:'En descenso'})[filters.actividad] || 'Todos')}.` : ''),
+    scope:label('Cartera actual y facturas de vendedores autorizados, incluidos los subrepresentantes permitidos. Se respetan las series H/HH.') + (filters.type === 'analisis_clientes' ? ` ${english?'Country':'País'}: ${filters.pais || (english?'All':'Todos')}. ${english?'Activity':'Actividad'}: ${label(({todos:'Todos',cartera:'Cartera actual',activos:'Con facturas',inactivos:'Sin facturas',perdidos:'Sin facturas actuales, con anteriores',nuevos:'Solo facturas actuales',crecen:'En crecimiento',descienden:'En descenso'})[filters.actividad] || 'Todos')}.` : '') + (products ? ` ${english?'Country':'País'}: ${filters.pais || (english?'All authorized':'Todos los autorizados')}. ${english?'Province (Spain)':'Provincia (España)'}: ${filters.provincia ? documentTerritory({provincia:filters.provincia}, 'provincias', report.documentLanguage, report.provinceName || filters.provincia) : (english?'No restriction':'Sin restricción')}.` : ''),
     summary:entries.map(([key,value])=>[label(readableSummaryNames[key] || key.replace(/([A-Z])/g,' $1')),value]),
     summaryLimit: geo ? entries.length : undefined, // Todos los indicadores de actividad, también con totales parciales.
     chart: products && chartMetric === 'importe' && report.brandCharts?.length ? report.brandCharts : graph,
@@ -162,7 +162,7 @@ export async function createCommercialPdf(report, options = {}) {
     readingTips:[...(products ? [['Cómo leer el informe','Referencias por marca, cantidades actuales y comparativa anual.']] : commercialReadingGuide(report).slice(0,1)), ['Variación frente al año anterior',varianceReadingNote]].map(pair=>pair.map(label)),
     limitations:products ? label('Las cantidades corresponden a ventas facturadas autorizadas. Los portes se excluyen. No se suman cantidades de referencias con unidades distintas. El Excel contiene todo el detalle.') : english ? `Figures come from issued invoices or their product lines. They do not represent cash collected or profit. Sales in different currencies are not automatically converted. Country is taken from the current customer record; sales are attributed to the representative on the invoice. This PDF shows the main results; Excel contains every authorized record.${summary.totalesParciales ? ' IMPORTANT: some invoices have no amount. No unknown amounts have been added: totals are PARTIAL. Check the indicated invoices in CDI.' : ''}` : `Las cifras proceden de facturas emitidas o de sus artículos. No significan dinero cobrado ni beneficio. Las ventas en distintas monedas no se convierten automáticamente. El país procede de la ficha actual del cliente; las ventas se atribuyen al representante de la factura. Este PDF muestra los resultados principales; el Excel contiene todos los registros permitidos.${summary.totalesParciales ? ' IMPORTANTE: algunas facturas no tienen importe informado. No se ha sumado ningún importe desconocido: los totales son PARCIALES. Consulta las facturas señaladas y revísalas en CDI.' : ''}`,
   },options);
-  return {buffer,filename:`CJM_Comercial_${filters.type}_${filters.from}_${filters.to}${filters.type === 'analisis_clientes' && filters.pais ? `_${filters.pais}` : ''}${english?'_en':''}.pdf`};
+  return {buffer,filename:`CJM_Comercial_${filters.type}_${filters.from}_${filters.to}${filters.type === 'analisis_clientes' && filters.pais ? `_${filters.pais}` : ''}${products && filters.provincia ? `_ES_${filters.provincia}` : ''}${english?'_en':''}.pdf`};
 }
 
 export function commercialChartTitle(report){
@@ -170,7 +170,7 @@ export function commercialChartTitle(report){
     case 'analisis_clientes': return commercialChartDescriptions(report).mainTitle;
     case 'evolucion': return 'Mayor variación de facturación por cliente';
     case 'sin_facturacion':return 'Facturación anterior de clientes sin facturas actuales';
-    case 'articulos_pais': case 'articulos_cliente': return 'Top 10 · referencias por cantidad neta';
+    case 'articulos_pais': case 'articulos_provincia': case 'articulos_cliente': return 'Top 10 · referencias por cantidad neta';
     case 'paises':return report.mode==='clientes_pais'?'Facturación por cliente del país':'Facturación por país';
     case 'provincias':return report.mode==='clientes_provincia'?'Facturación por cliente de la provincia':'Facturación por provincia';
     default:return 'Principales clientes por facturación';
@@ -190,9 +190,9 @@ export function commercialReportChartItems(report){
   }
   else if(filters.type==='evolucion') items=rows.map(r=>({label:r.cliente,value:Number(r.diferencia||0)})).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
   else if(filters.type==='sin_facturacion') items=rows.map(r=>({label:r.cliente,value:Number(r.anterior||0)})).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
-  else if(filters.type==='articulos_cliente'||filters.type==='articulos_pais') {
+  else if(filters.type.startsWith('articulos_')) {
     // No excluir abonos: los gráficos de pantalla, Excel y PDF deben reflejar su signo.
-    items=rows.filter(r=>Number(r.unidades)!==0).map(r=>({label:`${r.articulo} · ${filters.type==='articulos_cliente' ? (r.cliente_codigo || r.cliente || '') : (r.pais || '')} · ${r.marcaNombre || documentLabel('Sin marca',report.documentLanguage)}${r.descripcion && r.descripcion!==r.articulo ? ` · ${r.descripcion}` : ''}`,value:Number(r.unidades)}));
+    items=rows.filter(r=>Number(r.unidades)!==0).map(r=>({label:`${r.articulo} · ${filters.type==='articulos_cliente' ? (r.cliente_codigo || r.cliente || '') : (filters.type==='articulos_provincia' ? documentTerritory(r,filters.type,report.documentLanguage,r.etiqueta || r.provincia || 'Sin provincia asignada') : (r.pais || ''))} · ${r.marcaNombre || documentLabel('Sin marca',report.documentLanguage)}${r.descripcion && r.descripcion!==r.articulo ? ` · ${r.descripcion}` : ''}`,value:Number(r.unidades)}));
     items.sort((a,b)=>Math.abs(b.value)-Math.abs(a.value) || b.value-a.value || a.label.localeCompare(b.label,'es'));
   } else {
     items=rows.map(r=>({label: ['paises','provincias'].includes(filters.type)?(r.cliente||documentTerritory(r,filters.type,report.documentLanguage,r.etiqueta)):r.cliente,value:Number(r.actual||0)}));

@@ -778,3 +778,21 @@ for(const type of ['analisis_clientes','cartera','evolucion','sin_facturacion','
     assert.ok(pdf.texts.flat().some(t=>String(t).includes('Resumen')));
   });
 }
+
+test('product province filters default to ES, normalize codes and reject foreign or malformed filters', () => {
+  for (const type of ['articulos_pais','articulos_cliente']) {
+    const base = {from:'2026-01-01', to:'2026-12-01', type, cliente:type==='articulos_cliente'?'C001':''};
+    assert.equal(service.parseCommercialFilters({...base, provincia:' 08 '}).provincia,'08');
+    assert.equal(service.parseCommercialFilters({...base, provincia:'08'}).pais,'ES');
+    assert.equal(service.parseCommercialFilters({...base,pais:'FR'}).pais,'FR');
+    assert.throws(()=>service.parseCommercialFilters({...base,provincia:'08',pais:'FR'}),/España/);
+    assert.throws(()=>service.parseCommercialFilters({...base,provincia:'08;DROP'}),/inválido/);
+  }
+});
+
+test('productos por provincia fuerzan España incluso sin provincia seleccionada y rechazan otros países', () => {
+  const query = {from:'2026-01-01', to:'2026-12-01', type:'articulos_provincia'};
+  assert.equal(service.parseCommercialFilters(query).pais,'ES');
+  assert.equal(service.parseCommercialFilters({...query,provincia:'28'}).provincia,'28');
+  assert.throws(()=>service.parseCommercialFilters({...query,pais:'FR'}),/únicamente/);
+});

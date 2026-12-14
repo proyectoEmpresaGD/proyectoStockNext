@@ -13,6 +13,8 @@ const SearchBar = ({
     handleSearchKeyPress,
     handleSuggestionClick,
     handleSearchInputChange,
+    debounceMs = 300,
+    clearOnSearch = false,
 }) => {
     const [localTerm, setLocalTerm] = useState(searchTerm || '');
     const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -21,10 +23,12 @@ const SearchBar = ({
     const suggestionsRefs = useRef([]);
     const lastEmittedRef = useRef(searchTerm || '');
 
+    const latestInputHandler = useRef(handleSearchInputChange);
+    latestInputHandler.current = handleSearchInputChange;
     const debouncedUpdate = useMemo(() => debounce((value) => {
         lastEmittedRef.current = value;
-        handleSearchInputChange?.({ target: { value } });
-    }, 300), [handleSearchInputChange]);
+        latestInputHandler.current?.({ target: { value } });
+    }, debounceMs), [debounceMs]);
 
     useEffect(() => () => debouncedUpdate.cancel(), [debouncedUpdate]);
 
@@ -58,21 +62,39 @@ const SearchBar = ({
     const onInputChange = (event) => {
         const value = (event.target.value || '').toUpperCase();
         setLocalTerm(value);
-        debouncedUpdate(value);
+        setSuggestions([]);
+        if (debounceMs === 0) {
+            lastEmittedRef.current = value;
+            latestInputHandler.current?.({ target: { value } });
+        } else debouncedUpdate(value);
     };
 
     const doSearchNow = (event) => {
         const value = (localTerm || '').trim();
         if (!value) return;
 
+        debouncedUpdate.cancel();
         lastEmittedRef.current = value;
         setSearchTerm?.(value);
         handleSearchInputChange?.({ target: { value } });
         handleSearchKeyPress?.(event, value);
         setSuggestions([]);
+        if (clearOnSearch) setLocalTerm('');
+    };
+
+    const selectSuggestion = (selected) => {
+        debouncedUpdate.cancel();
+        handleSuggestionClick(selected);
+        setSuggestions([]);
+        if (clearOnSearch) setLocalTerm('');
     };
 
     const onKeyDown = (event) => {
+        if (event.key === 'Escape') {
+            setSuggestions([]);
+            setHighlightedIndex(0);
+            return;
+        }
         if (suggestions.length > 0) {
             if (event.key === 'ArrowDown') {
                 event.preventDefault();
@@ -90,8 +112,7 @@ const SearchBar = ({
                 event.preventDefault();
                 const selected = suggestions[highlightedIndex];
                 if (selected) {
-                    handleSuggestionClick(selected);
-                    setSuggestions([]);
+                    selectSuggestion(selected);
                 } else {
                     doSearchNow(event);
                 }
@@ -176,8 +197,7 @@ const SearchBar = ({
                                 }`}
                                 onMouseEnter={() => setHighlightedIndex(index)}
                                 onClick={() => {
-                                    handleSuggestionClick(suggestion);
-                                    setSuggestions([]);
+                                    selectSuggestion(suggestion);
                                 }}
                             >
                                 <span className="block text-sm font-semibold leading-5">

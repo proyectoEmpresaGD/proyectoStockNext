@@ -70,14 +70,14 @@ export class ClienteController {
 
     async getAll(req, res) {
         try {
-            const { page = 1, limit = 10, codpais, codprovi, query, status } = req.query;
+            const { page = 1, limit = 10, codpais, codprovi, query, status, cliente } = req.query;
             const safeLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 10, 1), 100);
             const offset = (Math.max(Number.parseInt(page, 10) || 1, 1) - 1) * safeLimit;
             const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera);
 
             // Ambas lecturas son independientes: ejecutarlas a la vez reduce
             // la latencia sin alterar los filtros ni la respuesta del API.
-            const filters = { codpais, codprovi, query, status, codclien, codrepres };
+            const filters = { codpais, codprovi, query, status, codclien, codrepres, cliente };
             const [clientes, totalClientes] = await Promise.all([
                 ClienteModel.getAll({ ...filters, offset, limit: safeLimit, canViewHInvoices: canViewClientHInvoices(req.user) }),
                 ClienteModel.getCount(filters),
@@ -188,12 +188,13 @@ export class ClienteController {
 
     async search(req, res) {
         try {
-            const { query = '', limit = 10 } = req.query;
+            const { query = '', limit = 10, codpais, codprovi } = req.query;
             const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera);
 
             const results = await ClienteModel.search({
                 query,
-                limit: Number(limit),
+                limit: Math.min(Math.max(Number.parseInt(limit, 10) || 10, 1), 100),
+                codpais, codprovi,
                 codclien,
                 codrepres,
             });
@@ -307,12 +308,12 @@ export class ClienteController {
 
     async getClientsWithBilling(req, res) {
         try {
-            const { page = 1, limit = 10, order = 'DESC', codpais, codprovi, query, status } = req.query;
+            const { page = 1, limit = 10, order = 'DESC', codpais, codprovi, query, status, cliente } = req.query;
             const safeLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 10, 1), 100);
             const offset = (Math.max(Number.parseInt(page, 10) || 1, 1) - 1) * safeLimit;
             const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera);
 
-            const filters = { codpais, codprovi, query, status, codclien, codrepres };
+            const filters = { codpais, codprovi, query, status, codclien, codrepres, cliente };
             const [clients, total] = await Promise.all([
                 ClienteModel.getClientsWithBilling({
                     ...filters, limit: safeLimit, offset, order,
