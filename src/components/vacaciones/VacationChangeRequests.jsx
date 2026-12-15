@@ -16,12 +16,12 @@ export default function VacationChangeRequests({ apiBase, token, year, isManager
         if (!token) return;
         setLoading(true); setError('');
         try {
-            const response = await fetch(`${apiBase}/api/vacaciones/change-requests?year=${year}`, { headers: { Authorization: `Bearer ${token}` } });
+            const response = await fetch(`${apiBase}/api/vacaciones/change-requests?year=${year}${isManager?'':'&mine=1'}`, { headers: { Authorization: `Bearer ${token}` } });
             const body = await response.json();
             if (!response.ok) throw new Error(body?.error || 'No se pudieron cargar las solicitudes de cambio.');
             setRows(Array.isArray(body) ? body : []);
         } catch (err) { setError(err.message); } finally { setLoading(false); }
-    }, [apiBase, token, year, refreshKey]);
+    }, [apiBase, token, year, refreshKey, isManager]);
 
     useEffect(() => { load(); }, [load]);
 

@@ -1,4 +1,22 @@
-import pool from '../../db/pool.js';
+import database from '../../db/pool.js';
+import { civilDay } from '../../utils/vacationDateRules.js';
+import { prepareFairBlocks2027 } from '../../utils/fairBlocks2027.js';
+import { prepareMontilla2027, missingMontillaDays } from '../../utils/montilla2027.js';
+
+// Limitar la conversión a las columnas DATE de este módulo. Conservar timestamps.
+const pool = {
+    connect: () => database.connect(),
+    async query(...args) {
+        const result = await database.query(...args);
+        for (const field of result.fields || []) {
+            if (field.dataTypeID !== 1082) continue;
+            for (const row of result.rows) {
+                if (row[field.name] instanceof Date) row[field.name] = civilDay(row[field.name]);
+            }
+        }
+        return result;
+    },
+};
 
 const DEFAULT_DIAS_ANUALES = 24;
 const DEFAULT_MANDATORY_MMDD = ['12-24', '12-31'];
@@ -290,6 +308,8 @@ export class VacacionesModel {
         `);
             await client.query(`CREATE UNIQUE INDEX IF NOT EXISTS vacaciones_cambios_pendiente_uniq ON vacaciones_cambios_solicitados(solicitud_id) WHERE estado = 'pendiente';`);
 
+            await prepareMontilla2027(client);
+            await prepareFairBlocks2027(client);
             const ajustesTable = this.getAjustesTable();
 
             // ✅ Ajustes: estructura esperada (más flexible gracias a resolveAjustesColumns)
@@ -604,7 +624,7 @@ export class VacacionesModel {
     static async listParticipants() {
         const { rows } = await pool.query(
             `SELECT
-               u.id AS empleado_id,
+               u.id AS empleado_id, u.departamento AS departamento_real,
                COALESCE(NULLIF(TRIM(CONCAT_WS(' ', NULLIF(TRIM(u.nombre), ''), NULLIF(TRIM(u.apellido1), ''), NULLIF(TRIM(u.apellido2), ''))), ''), NULLIF(TRIM(u.username), ''), NULLIF(TRIM(u.email), ''), 'Empleado ' || u.id::text) AS empleado_nombre,
                COALESCE(NULLIF(TRIM(u.role), ''), 'user') AS role,
                COALESCE(NULLIF(TRIM(u.departamento), ''), NULLIF(TRIM(u.role), ''), 'general') AS departamento,
@@ -688,7 +708,7 @@ export class VacacionesModel {
 
         if (month && /^\d{4}-\d{2}$/.test(month)) {
             params.push(`${month}-01`);
-            where.push(`date_trunc('month', v.fecha_inicio) = date_trunc('month', $${params.length}::date)`);
+            where.push(`v.fecha_fin >= $${params.length}::date AND v.fecha_inicio < ($${params.length}::date + interval '1 month')`);
         } else if (year && /^\d{4}$/.test(String(year))) {
             params.push(Number(year));
             where.push(`EXTRACT(YEAR FROM v.fecha_inicio) = $${params.length}`);
@@ -1046,6 +1066,8 @@ export class VacacionesModel {
 
     static async generateCarryovers({ sourceYear, createdBy = null }) {
         const year = Number(sourceYear);
+        // 2026 fue una prueba. No convertir sus saldos en derechos de 2027.
+        if (year === 2026) return { created: 0, totalDias: 0, targetYear: 2027 };
         const config = await this.getAnnualConfig(year);
         const maxDays = Number(config.arrastre_max_dias || 0);
         if (!config.arrastre_permitido || maxDays <= 0) return { created: 0, totalDias: 0, targetYear: year + 1 };
@@ -1594,7 +1616,7 @@ export class VacacionesModel {
             antelacion_minima_dias: Number(row?.antelacion_minima_dias ?? 21),
             max_dias_consecutivos: Number(row?.max_dias_consecutivos ?? 30),
             fechas_obligatorias: hasConfiguredDates ? fechas : [...DEFAULT_MANDATORY_MMDD],
-            permitir_solicitudes: row?.permitir_solicitudes !== false && row?.cerrado !== true,
+            permitir_solicitudes: Number(year)!==2026 && row?.permitir_solicitudes !== false && row?.cerrado !== true,
             cerrado: row?.cerrado === true,
             cerrado_at: row?.cerrado_at || null,
             cerrado_by: row?.cerrado_by || null,
@@ -1663,17 +1685,21 @@ export class VacacionesModel {
         const config=await this.getAnnualConfig(targetYear);
         const participants=await this.listParticipants();
         const active=participants.filter(r=>r.participa!==false);
-        const missingDepartment=active.filter(r=>!String(r.departamento||'').trim()).length;
+        const missingGroup=active.filter(r=>!String(r.departamento||'').trim()).length;
+        const missingDepartment=active.filter(r=>!String(r.departamento_real||'').trim()).length;
         const missingRole=active.filter(r=>!String(r.role||'').trim()).length;
         const nonWorking=await this.listNonWorkingDays({year:targetYear,activeOnly:true});
         const rules=await this.listCapacityRules({activeOnly:true});
         const frozen=await this.getAnnualAllowanceSnapshotStats(targetYear);
+        const missing=targetYear===2027 ? missingMontillaDays(nonWorking) : [];
         const checks=[
           {key:'participantes',label:'Hay empleados participantes',ok:active.length>0,critical:true,detail:`${active.length} participantes`},
-          {key:'departamentos',label:'Todos los participantes tienen departamento',ok:missingDepartment===0,critical:true,detail:missingDepartment?`${missingDepartment} sin departamento`:'Correcto'},
+          ...(missingGroup ? [{key:'grupo',label:'Grupo de cobertura',ok:false,critical:true,detail:missingGroup+' sin grupo'}] : []),
+          {key:'departamentos',label:'Departamento asignado',ok:missingDepartment===0,critical:false,detail:missingDepartment?`${missingDepartment} sin departamento`:'Correcto'},
+          {key:'accesos',label:'Acceso al módulo',ok:active.every(r=>r.acceso_modulo),critical:false,detail:active.filter(r=>r.acceso_modulo).length+' de '+active.length+' con acceso'},
           {key:'roles',label:'Todos los participantes tienen rol',ok:missingRole===0,critical:true,detail:missingRole?`${missingRole} sin rol`:'Correcto'},
           {key:'politica',label:'Política anual revisada',ok:Boolean(config.updated_by),critical:false,detail:config.updated_by?'Revisada':'Pendiente'},
-          {key:'festivos',label:'Festivos/no laborables revisados',ok:nonWorking.length>0,critical:false,detail:`${nonWorking.length} configurados`},
+          {key:'festivos',label:'Festivos/no laborables revisados',ok:nonWorking.length>0 && !missing.length,critical:false,detail:missing.length ? 'Faltan '+missing.join(', ') : nonWorking.length+' configurados'},
           {key:'cupos',label:'Cobertura revisada',ok:rules.length>0,critical:false,detail:rules.length?`${rules.length} reglas activas`:'Se usarán cupos automáticos'},
         ];
         const blockers=checks.filter(x=>x.critical&&!x.ok);

@@ -1,5 +1,5 @@
 import { VacacionesModel } from '../models/Postgres/vacaciones.js';
-import { countCompanyWorkingDays, validateVacationEndpoints } from '../utils/vacationDateRules.js';
+import { civilDay as normalizeDateKey, countCompanyWorkingDays, validateVacationEndpoints } from '../utils/vacationDateRules.js';
 
 const MANAGER_ROLES = ['admin', 'rrhh'];
 
@@ -7,34 +7,25 @@ function canManage(role) {
     return MANAGER_ROLES.includes(String(role || '').toLowerCase());
 }
 
-function normalizeDateKey(date) {
-    const d = new Date(date);
-    if (Number.isNaN(d.getTime())) return '';
-    return d.toISOString().slice(0, 10);
+function resolveYear(value) {
+    return Number(normalizeDateKey(value).slice(0,4)) || new Date().getFullYear();
 }
 
-function resolveYear(dateValue) {
-    const date = new Date(dateValue);
-    return Number.isNaN(date.getTime()) ? new Date().getFullYear() : date.getFullYear();
+function madridToday() {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
 }
 
 function hasMinimumNotice(fechaInicio, minDays) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const start = new Date(fechaInicio);
-    start.setHours(0, 0, 0, 0);
-
-    const minDate = new Date(today);
-    minDate.setDate(minDate.getDate() + Number(minDays || 0));
-    return start >= minDate;
+    const minDate = new Date(madridToday() + 'T12:00:00Z');
+    minDate.setUTCDate(minDate.getUTCDate() + Number(minDays || 0));
+    return normalizeDateKey(fechaInicio) >= minDate.toISOString().slice(0,10);
 }
 
 async function getWorkingDays(startDate, endDate, annualConfig) {
     const start = new Date(startDate);
     if (Number.isNaN(start.getTime())) return 0;
 
-    const nonWorkingRows = await VacacionesModel.listNonWorkingDays({ year: start.getFullYear(), activeOnly: true });
+    const nonWorkingRows = await VacacionesModel.listNonWorkingDays({ year: resolveYear(startDate), activeOnly: true });
     return countCompanyWorkingDays(startDate, endDate, {
         nonWorkingDates: nonWorkingRows.map((row) => normalizeDateKey(row.fecha)),
         mandatoryMmDd: Array.isArray(annualConfig?.fechas_obligatorias) ? annualConfig.fechas_obligatorias : [],
@@ -282,7 +273,7 @@ export class VacacionesController {
 
             const rows = await VacacionesModel.list({
                 requesterId: req.user.id,
-                requesterRole: req.user.role,
+                requesterRole: req.query.mine === '1' ? 'user' : req.user.role,
                 estado: req.query.estado,
                 departamento: req.query.departamento,
                 month: req.query.month,
@@ -309,6 +300,9 @@ export class VacacionesController {
             const year = Number(req.query.year) || new Date().getFullYear();
 
             const annualConfig = await VacacionesModel.getAnnualConfig(year);
+            const holidays = await VacacionesModel.listNonWorkingDays({year,activeOnly:true});
+            const department = await VacacionesModel.getUserDepartment({userId:req.user.id, fallbackRole:req.user.role});
+            const blocks = await VacacionesModel.listBlockedWeeks({year,activeOnly:true});
             const allowanceInfo = await VacacionesModel.getUserAllowanceForYear({
                 userId: req.user.id,
                 year,
@@ -348,7 +342,7 @@ export class VacacionesController {
                 const late = Number(split.dias_tardios || 0);
                 const baseUsedEarly = Math.max(early - diasArrastre, 0);
                 const baseRemaining = Math.max(diasLibres - baseUsedEarly - late, 0);
-                const todayKey = normalizeDateKey(new Date());
+                const todayKey = madridToday();
                 diasArrastreDisponibles = todayKey <= arrastreLimiteFecha
                     ? Math.max(diasArrastre - early, 0)
                     : 0;
@@ -357,6 +351,9 @@ export class VacacionesController {
 
             return res.json({
                 year,
+                bloqueos: blocks.filter(r=>!r.departamento || r.departamento.toLowerCase()===department.toLowerCase())
+                    .map(({id,fecha_inicio,fecha_fin,motivo})=>({id,fecha_inicio,fecha_fin,motivo})),
+                festivos: holidays.map(({fecha,descripcion}) => ({fecha,descripcion})),
                 allowance,
                 ajustes,
                 allowance_efectivo: effectiveAllowance,
@@ -395,13 +392,14 @@ export class VacacionesController {
                 return res.status(400).json({ error: 'Rango de fechas inválido para la solicitud.' });
             }
 
+            if (resolveYear(fecha_inicio) === 2026) return res.status(409).json({error:'2026 fue un año de pruebas. Selecciona 2027.'});
             const endpointError = validateVacationEndpoints(fecha_inicio, fecha_fin);
             if (endpointError) {
                 return res.status(400).json({ error: endpointError });
             }
 
-            const startYear = startDate.getFullYear();
-            const endYear = endDate.getFullYear();
+            const startYear = startDate.getUTCFullYear();
+            const endYear = endDate.getUTCFullYear();
             if (startYear !== endYear) {
                 return res.status(400).json({
                     error: 'Una solicitud no puede cruzar dos años. Divide las vacaciones en una solicitud por cada año.',
@@ -727,7 +725,7 @@ export class VacacionesController {
 
             const stats = await VacacionesModel.getStats({
                 requesterId: req.user.id,
-                requesterRole: req.user.role,
+                requesterRole: req.query.mine === '1' ? 'user' : req.user.role,
                 year: req.query.year,
             });
 
@@ -996,8 +994,8 @@ export class VacacionesController {
                 : (req.user.role || '');
 
             const mandatoryDates = [];
-            const startYear = fromDate.getFullYear();
-            const endYear = toDate.getFullYear();
+            const startYear = fromDate.getUTCFullYear();
+            const endYear = toDate.getUTCFullYear();
             for (let year = startYear; year <= endYear; year += 1) {
                 const config = await VacacionesModel.getAnnualConfig(year);
                 mandatoryDates.push(...buildMandatoryDates(year, config));
@@ -1505,14 +1503,15 @@ export class VacacionesController {
             if (!fechaInicio || !fechaFin || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
                 return res.status(400).json({ error: 'Rango de fechas inválido.' });
             }
-            if (start.getFullYear() !== end.getFullYear()) {
+            if (start.getUTCFullYear() !== end.getUTCFullYear()) {
                 return res.status(400).json({ error: 'La ausencia no puede cruzar dos ejercicios. Crea una solicitud por año.' });
             }
 
             const endpointError = validateVacationEndpoints(fechaInicio, fechaFin);
             if (endpointError) return res.status(400).json({ error: endpointError });
 
-            const year = start.getFullYear();
+            const year = start.getUTCFullYear();
+            if (year === 2026) return res.status(409).json({error:'2026 fue un año de pruebas. Selecciona 2027.'});
             releaseWriteLock = await VacacionesModel.acquireYearWriteLock(year);
             const annualConfig = await VacacionesModel.getAnnualConfig(year);
             if (annualConfig.cerrado) return res.status(409).json({ error: `El ejercicio ${year} está cerrado. Reábrelo antes de registrar vacaciones.` });
@@ -1648,11 +1647,15 @@ export class VacacionesController {
                 if (!fechaInicioNueva || !fechaFinNueva || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
                     return res.status(400).json({ error: 'Las nuevas fechas no son válidas.' });
                 }
-                if (start.getFullYear() !== year || end.getFullYear() !== year) {
+                if (start.getUTCFullYear() !== year || end.getUTCFullYear() !== year) {
                     return res.status(400).json({ error: `El cambio debe mantenerse dentro del ejercicio ${year}.` });
                 }
                 const endpointError = validateVacationEndpoints(fechaInicioNueva, fechaFinNueva);
                 if (endpointError) return res.status(400).json({ error: endpointError });
+                const blocked = await VacacionesModel.isBlockedWeek({
+                    fecha_inicio: fechaInicioNueva, fecha_fin: fechaFinNueva, departamento:current.departamento
+                });
+                if (blocked) return res.status(409).json({error:'Las fechas coinciden con un bloqueo activo. ' + (blocked.motivo || '')});
                 diasNuevos = await getWorkingDays(fechaInicioNueva, fechaFinNueva, config);
                 if (diasNuevos <= 0) return res.status(400).json({ error: 'El nuevo rango no contiene días laborables seleccionables.' });
 
@@ -1704,7 +1707,7 @@ export class VacacionesController {
             await VacacionesModel.ensureTable();
             const rows = await VacacionesModel.listChangeRequests({
                 requesterId: req.user.id,
-                requesterRole: req.user.role,
+                requesterRole: req.query.mine === '1' ? 'user' : req.user.role,
                 year: req.query.year ? Number(req.query.year) : null,
                 estado: req.query.estado || null,
             });
@@ -1774,6 +1777,9 @@ export class VacacionesController {
                 if (overlap) return res.status(409).json({ error: 'Las nuevas fechas se solapan con otra solicitud del empleado.' });
 
                 const days = await getWorkingDays(change.fecha_inicio_nueva, change.fecha_fin_nueva, config);
+                if (days <= 0 || days > config.max_dias_consecutivos) {
+                    return res.status(409).json({error:'Revisa los días laborables del nuevo periodo.'});
+                }
                 const balance = await getBalanceProjection({
                     empleadoId: change.empleado_id,
                     year,

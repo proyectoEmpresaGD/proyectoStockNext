@@ -1,9 +1,10 @@
+import FairBlock from '../components/vacaciones/FairBlock';
 import { getActiveLocale } from '../i18n/locale.js';
 import { translateCurrent } from '../i18n/translations.js';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, CheckCircle2, Clock3, LayoutDashboard, ListChecks, LockKeyhole, PlaneTakeoff, RefreshCw, Settings2, ShieldCheck, UserCircle2, UsersRound, XCircle } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, ListChecks, LockKeyhole, RefreshCw, Settings2, ShieldCheck, UserCircle2, UsersRound } from 'lucide-react';
 import { useAuthContext } from '../Auth/AuthContext';
 import PageShell from '../common/PageShell';
 import VacacionesCalendar from '../components/vacaciones/VacacionesCalendar';
@@ -20,7 +21,9 @@ import VacationYearReadiness from '../components/vacaciones/VacationYearReadines
 import VacationDailyCoverage from '../components/vacaciones/VacationDailyCoverage';
 import VacationExports from '../components/vacaciones/VacationExports';
 import useVacationModuleAccess from '../hooks/useVacationModuleAccess';
-import { COMPANY_WORK_SCHEDULE, isWeekendDate, validateVacationEndpoints } from '../utils/vacationWorkSchedule';
+import { isWeekendDate, validateVacationEndpoints } from '../utils/vacationWorkSchedule';
+import { VacationPlanner, HolidayList } from '../components/vacaciones/VacationPlanner';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 const VACATION_SYSTEM_START_YEAR = 2026;
@@ -34,25 +37,14 @@ const statusStyles = {
 
 const defaultStats = { pendientes: 0, aprobadas: 0, rechazadas: 0, canceladas: 0, dias_aprobados: 0 };
 
-// Vacaciones: 24 total, 2 obligatorias => 22 libres (por defecto en UI, el backend manda el valor real)
-const defaultBalance = {
-    allowance: 24,
-    ajustes: 0,
-    allowance_efectivo: 24,
-    dias_obligatorios: 2,
-    dias_libres: 22,
-    dias_aprobados: 0,
-    dias_pendientes: 0,
-    dias_disponibles: 22,
-    year: new Date().getFullYear()
-};
+const defaultBalance = {year:null, configuracion:{permitir_solicitudes:false}};
 
 const defaultBlockedWeek = { departamento: '', fecha_inicio: '', fecha_fin: '', motivo: '' };
 const defaultNonWorkingDay = { fecha: '', descripcion: '', ambito: 'Montilla, Córdoba, España' };
 
 function formatDate(dateValue) {
     if (!dateValue) return '—';
-    const d = new Date(dateValue);
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? dateValue+'T12:00:00' : dateValue);
     if (Number.isNaN(d.getTime())) return '—';
     return d.toLocaleDateString(getActiveLocale());
 }
@@ -82,8 +74,15 @@ function RecursosHumanosContent() {
     const currentYear = new Date().getFullYear();
     const [activeTab, setActiveTab] = useState(() => (isManager ? 'rrhh' : 'usuario'));
     const [managerSection, setManagerSection] = useState('resumen');
-    const [managementYear, setManagementYear] = useState(currentYear);
-    const [personalYear, setPersonalYear] = useState(currentYear);
+    const [managementYear, setManagementYear] = useState(Math.max(2027,currentYear));
+    const [personalYear, setPersonalYear] = useState(Math.max(2027,currentYear));
+    const [personalSection, setPersonalSection] = useState('plan');
+    const [settings, setSettings] = useState('year');
+    const [success, setSuccess] = useState('');
+    const {language} = useLanguage();
+    const english = language === 'en';
+    const copy = (es,en) => english ? en : es;
+    const loadId = useRef(0);
     const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
     const [calendarMutation, setCalendarMutation] = useState(null);
 
@@ -112,7 +111,15 @@ function RecursosHumanosContent() {
         return Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index);
     }, [currentYear]);
 
-    const isSelectedYearClosed = Boolean(balance?.configuracion?.cerrado);
+    const isSelectedYearClosed = selectedYear===2026 || Boolean(balance?.configuracion?.cerrado);
+    const personal = activeTab==='usuario';
+    const ready = balance.year===selectedYear && Array.isArray(balance.festivos);
+    const switchTab = tab => {
+        if(tab===activeTab) return;
+        setFiltros({estado:'',month:'',empleado:''});
+        setSolicitudes([]);
+        setActiveTab(tab);
+    };
 
     useEffect(() => {
         if (filtros.month && !filtros.month.startsWith(`${selectedYear}-`)) {
@@ -122,13 +129,14 @@ function RecursosHumanosContent() {
 
     useEffect(() => {
         setForm({ fecha_inicio: '', fecha_fin: '', motivo: '' });
+        setSuccess('');
         setDecision({ id: null, estado: 'aprobada', comentario_rrhh: '', forzar_excepcion: false, motivo_excepcion: '' });
         setChangeRequest({ item: null, tipo: 'modificacion', fecha_inicio_nueva: '', fecha_fin_nueva: '', motivo: '' });
         if (isManager) {
             setBlockedWeekForm(defaultBlockedWeek);
             setNonWorkingDayForm(defaultNonWorkingDay);
         }
-    }, [selectedYear, isManager]);
+    }, [selectedYear, isManager, activeTab]);
 
     const departmentOptions = useMemo(
         () => [...new Set(employeesSummary.map((item) => String(item.departamento || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')),
@@ -138,11 +146,15 @@ function RecursosHumanosContent() {
     const queryParams = useMemo(() => {
         const params = new URLSearchParams();
         params.set('year', String(selectedYear));
+        if (personal) params.set('mine','1');
         if (filtros.estado) params.set('estado', filtros.estado);
+
         if (filtros.month) params.set('month', filtros.month);
-        if (isManager && filtros.empleado.trim()) params.set('empleado', filtros.empleado.trim());
+        if (isManager && !personal && filtros.empleado.trim()) params.set('empleado', filtros.empleado.trim());
+
         return params.toString();
-    }, [filtros, isManager, selectedYear]);
+    }, [filtros, personal, isManager, selectedYear]);
+
 
     const setSafeFallback = useCallback(() => {
         setSolicitudes([]);
@@ -157,7 +169,7 @@ function RecursosHumanosContent() {
 
     const fetchData = useCallback(async () => {
         if (!token) return;
-
+        const id=++loadId.current;
         setIsLoading(true);
         setError('');
 
@@ -166,7 +178,7 @@ function RecursosHumanosContent() {
                 fetch(`${API_BASE}/api/vacaciones${queryParams ? `?${queryParams}` : ''}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 }),
-                fetch(`${API_BASE}/api/vacaciones/stats?year=${selectedYear}`, {
+                fetch(`${API_BASE}/api/vacaciones/stats?year=${selectedYear}${personal?'&mine=1':''}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 }),
                 fetch(`${API_BASE}/api/vacaciones/balance?year=${selectedYear}`, {
@@ -174,7 +186,8 @@ function RecursosHumanosContent() {
                 })
             ];
 
-            if (isManager) {
+
+            if (isManager && !personal) {
                 requests.push(
                     fetch(`${API_BASE}/api/vacaciones/blocked-weeks?year=${selectedYear}`, {
                         headers: { Authorization: `Bearer ${token}` }
@@ -212,12 +225,12 @@ function RecursosHumanosContent() {
             let nonWorkingDaysData = [];
             let employeesSummaryData = [];
 
-            if (isManager) {
+            if (isManager && !personal) {
                 blockedWeeksData = await responses[3].json();
                 nonWorkingDaysData = await responses[4].json();
                 employeesSummaryData = await responses[5].json();
             }
-
+            if(id!==loadId.current) return;
             setSolicitudes(Array.isArray(solicitudesData) ? solicitudesData : []);
             setStats(statsData || defaultStats);
             setBalance(balanceData || defaultBalance);
@@ -228,23 +241,17 @@ function RecursosHumanosContent() {
             setEmployeesSummary(summaryRows);
             setCalendarRefreshKey((value) => value + 1);
 
-            // Si no hay seleccionado, elige el primero (solo RRHH)
-            if (isManager && !selectedEmployeeId && summaryRows.length > 0) {
-                setSelectedEmployeeId(String(summaryRows[0].empleado_id));
-            }
-
-            // Si el seleccionado ya no existe, resetea (por ejemplo si cambia el año)
-            if (isManager && selectedEmployeeId) {
-                const exists = summaryRows.some((r) => String(r.empleado_id) === String(selectedEmployeeId));
-                if (!exists) setSelectedEmployeeId(summaryRows[0] ? String(summaryRows[0].empleado_id) : '');
-            }
+            if (isManager && !personal) setSelectedEmployeeId(old =>
+                summaryRows.some(r=>String(r.empleado_id)===old) ? old : String(summaryRows[0]?.empleado_id ?? ''));
         } catch (err) {
+            if(id!==loadId.current) return;
             setError(err?.message || 'Error inesperado al cargar vacaciones.');
             setSafeFallback();
         } finally {
-            setIsLoading(false);
+            if (id===loadId.current) setIsLoading(false);
         }
-    }, [token, queryParams, selectedYear, isManager, selectedEmployeeId, setSafeFallback]);
+    }, [token, queryParams, selectedYear, isManager, personal, setSafeFallback]);
+
 
     useEffect(() => {
         fetchData();
@@ -266,6 +273,7 @@ function RecursosHumanosContent() {
         e.preventDefault();
         if (personalRequestLock.current || !token || balance.configuracion?.permitir_solicitudes === false) return;
         setError('');
+        setSuccess('');
 
         const endpointError = validateVacationEndpoints(form.fecha_inicio, form.fecha_fin);
         if (endpointError) {
@@ -289,6 +297,9 @@ function RecursosHumanosContent() {
             if (!res.ok) throw new Error(data.error || 'No se pudo guardar la solicitud.');
 
             setForm({ fecha_inicio: '', fecha_fin: '', motivo: '' });
+            setSuccess(copy('Solicitud enviada. RRHH revisará tus fechas.','Request submitted for HR review.'));
+            setPersonalSection('history');
+            if (filtros.estado || filtros.month || filtros.empleado) setFiltros({estado:'',month:'',empleado:''});
             handleVacationDataChanged({ solicitud: data?.solicitud || data });
         } catch (err) {
             setError(err.message);
@@ -381,23 +392,22 @@ function RecursosHumanosContent() {
         }
     };
 
+    const saveBlock = async (period) => {
+        const res = await fetch(`${API_BASE}/api/vacaciones/blocked-weeks`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+            body:JSON.stringify(period)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No se pudo guardar el bloqueo.');
+        await fetchData();
+    };
+
     const handleBlockedWeekSubmit = async (e) => {
         e.preventDefault();
         try {
-            const res = await fetch(`${API_BASE}/api/vacaciones/blocked-weeks`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify(blockedWeekForm)
-            });
-
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'No se pudo crear la semana bloqueada.');
-
+            await saveBlock(blockedWeekForm);
             setBlockedWeekForm(defaultBlockedWeek);
-            fetchData();
         } catch (err) {
             setError(err.message);
         }
@@ -504,7 +514,7 @@ function RecursosHumanosContent() {
     );
 
     const fetchEmployeeTimeline = useCallback(async () => {
-        if (!token || !isManager || !selectedEmployeeId) {
+        if (!token || !isManager || personal || managerSection!=='empleados' || !selectedEmployeeId) {
             setEmployeeTimeline([]);
             return;
         }
@@ -535,20 +545,13 @@ function RecursosHumanosContent() {
         } finally {
             setEmployeeTimelineLoading(false);
         }
-    }, [token, isManager, selectedEmployeeId, selectedYear]);
+    }, [token, isManager, selectedEmployeeId, selectedYear, personal, managerSection, calendarRefreshKey]);
 
     useEffect(() => {
         fetchEmployeeTimeline();
     }, [fetchEmployeeTimeline]);
 
-    const myNextVacations = useMemo(
-        () =>
-            solicitudes
-                .filter((item) => item.estado === 'aprobada' && new Date(item.fecha_inicio) >= new Date())
-                .sort((a, b) => new Date(a.fecha_inicio) - new Date(b.fecha_inicio))
-                .slice(0, 3),
-        [solicitudes]
-    );
+
 
     if (!token) {
         return (
@@ -563,31 +566,15 @@ function RecursosHumanosContent() {
 
     return (
         <PageShell maxWidth="max-w-7xl" className="cjm-phase5b-rrhh">
-            <section className="relative rounded-3xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-200/50 sm:p-7">
-                <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
-                    <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-slate-100/80 blur-2xl" />
+            <header className="vp-head">
+                <div><h1>{copy('Vacaciones','Leave')}</h1>
+                    <select aria-label={copy('Año','Year')} value={selectedYear} onChange={e=>(personal?setPersonalYear:setManagementYear)(Number(e.target.value))}>
+                        {yearOptions.map(y=><option key={y} value={y}>{y}{y===2026?copy(' · Pruebas',' · Test'):''}</option>)}
+                    </select>
+                    {ready && <small>{isSelectedYearClosed ? copy('HISTÓRICO','HISTORY') : balance.configuracion.permitir_solicitudes ? copy('SOLICITUDES ABIERTAS','OPEN') : copy('EN PREPARACIÓN','PLANNING')}</small>}
                 </div>
-                <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                    <div className="max-w-3xl">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">
-                                <CalendarDays size={14} /> <TranslatedText>Recursos Humanos</TranslatedText>
-                            </span>
-                            {isManager && (
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-                                    <ShieldCheck size={13} /> <TranslatedText>Modo gestión activo</TranslatedText>
-                                </span>
-                            )}
-                        </div>
-                        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl"><TranslatedText>Vacaciones y ausencias</TranslatedText></h1>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
-                            <TranslatedText>{isManager
-                                ? 'Controla solicitudes, disponibilidad, bloqueos, festivos y límites de personas desde un único calendario.'
-                                : 'Consulta tu saldo, comprueba la disponibilidad y solicita tus vacaciones directamente desde el calendario.'}</TranslatedText>
-                        </p>
-                    </div>
-
-                    <div className="flex w-fit items-center gap-2">
+                <div>
+                    <div className="flex flex-wrap items-center gap-2">
                         <VacationNotifications
                             apiBase={API_BASE}
                             token={token}
@@ -595,12 +582,12 @@ function RecursosHumanosContent() {
                             onOpenNotification={(notification) => {
                                 const notificationYear = Number(notification?.solicitud_year);
                                 if (isManager && activeTab === 'rrhh') {
-                                    if (Number.isInteger(notificationYear)) setManagementYear(notificationYear);
+                                    if (Number.isInteger(notificationYear) && notificationYear>=2026) setManagementYear(notificationYear);
                                     setManagerSection('solicitudes');
                                     requestAnimationFrame(() => document.getElementById('rrhh-solicitudes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
                                 } else {
-                                    if (Number.isInteger(notificationYear)) setPersonalYear(notificationYear);
-                                    setActiveTab('usuario');
+                                    if (Number.isInteger(notificationYear) && notificationYear>=2026) setPersonalYear(notificationYear);
+                                    setPersonalSection('history');
                                     requestAnimationFrame(() => document.getElementById('mis-solicitudes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
                                 }
                             }}
@@ -615,72 +602,25 @@ function RecursosHumanosContent() {
                     </div>
                 </div>
 
-                <div className="relative z-10 mt-6 flex w-fit rounded-2xl border border-slate-200 bg-slate-50 p-1">
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('usuario')}
-                        aria-pressed={activeTab === 'usuario'}
-                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${activeTab === 'usuario' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                    >
-                        <UserCircle2 size={16} /> <TranslatedText>Mi espacio</TranslatedText>
-                    </button>
-                    {isManager && (
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('rrhh')}
-                            aria-pressed={activeTab === 'rrhh'}
-                            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${activeTab === 'rrhh' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-                        >
-                            <UsersRound size={16} /> <TranslatedText>Panel RRHH</TranslatedText>
-                        </button>
-                    )}
-                </div>
-            </section>
-
-            {activeTab === 'usuario' && (
-                <>
-                    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                        <LocalizedElement><StatCard icon={<Clock3 size={18} />} label="Pendientes" value={stats.pendientes || 0} /></LocalizedElement>
-                        <LocalizedElement><StatCard icon={<CheckCircle2 size={18} />} label="Aprobadas" value={stats.aprobadas || 0} /></LocalizedElement>
-                        <LocalizedElement><StatCard icon={<XCircle size={18} />} label="Rechazadas" value={stats.rechazadas || 0} /></LocalizedElement>
-                        <LocalizedElement><StatCard icon={<PlaneTakeoff size={18} />} label="Días aprobados" value={stats.dias_aprobados || 0} /></LocalizedElement>
-                        <StatCard icon={<UserCircle2 size={18} />} label={`Mi saldo ${balance.year || ''}`} value={balance.dias_disponibles ?? 0} />
-                    </div>
-
-                    <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-100">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400"><TranslatedText>Mi saldo anual</TranslatedText> {balance.year || ''}</p>
-                                    <select value={personalYear} onChange={(e) => setPersonalYear(Number(e.target.value))} className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600">
-                                        {yearOptions.map((value) => <option key={value} value={value}>{value}</option>)}
-                                    </select>
-                                </div>
-                                <p className="mt-1 text-sm text-slate-600">
-                                    <strong className="text-slate-900">{balance.dias_disponibles ?? 0} <TranslatedText>días disponibles</TranslatedText></strong> <TranslatedText>de</TranslatedText> {balance.dias_libres ?? Math.max((balance.allowance ?? 24) - (balance.dias_obligatorios ?? 2), 0)} <TranslatedText>de libre elección.</TranslatedText>
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
-                                <span><TranslatedText>Total efectivo</TranslatedText> <strong className="text-slate-700">{balance.allowance_efectivo ?? balance.allowance ?? 24}</strong></span>
-                                {Number(balance.ajustes || 0) !== 0 && <span><TranslatedText>Ajustes</TranslatedText> <strong className={Number(balance.ajustes) > 0 ? 'text-emerald-700' : 'text-rose-700'}>{Number(balance.ajustes) > 0 ? '+' : ''}{Number(balance.ajustes)}</strong></span>}
-                                <span><TranslatedText>Obligatorios</TranslatedText> <strong className="text-slate-700">{balance.dias_obligatorios ?? 2}</strong></span>
-                                {Number(balance.dias_arrastre || 0) > 0 && (
-                                    <span><TranslatedText>Arrastre</TranslatedText> <strong className="text-violet-700">+{Number(balance.dias_arrastre_disponibles ?? balance.dias_arrastre)}</strong>{balance.arrastre_limite_fecha ? ` hasta ${formatDate(balance.arrastre_limite_fecha)}` : ''}</span>
-                                )}
-                                <span><TranslatedText>Pendientes</TranslatedText> <strong className="text-amber-700">{balance.dias_pendientes ?? 0}</strong></span>
-                                <span><TranslatedText>Aprobados</TranslatedText> <strong className="text-emerald-700">{balance.dias_aprobados ?? 0}</strong></span>
-                            </div>
-                        </div>
-                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
-                            <div className="h-full rounded-full bg-slate-900 transition-all" style={{ width: `${Math.max(0, Math.min(100, ((Number(balance.dias_aprobados || 0) + Number(balance.dias_pendientes || 0)) / Math.max(Number(balance.dias_libres || 1), 1)) * 100))}%` }} />
-                        </div>
-                    </div>
-                </>
-            )}
-
-            {activeTab === 'usuario' && (
-                <div className="mt-8 space-y-6">
-                    <VacacionesCalendar
+            </header>
+            {isManager && <nav className="vp-nav" aria-label="Vista">
+                <button aria-pressed={personal} onClick={()=>switchTab('usuario')}>{copy('Mis vacaciones','My leave')}</button>
+                <button aria-pressed={!personal} onClick={()=>switchTab('rrhh')}>{copy('Gestionar equipo','Manage team')}</button>
+                {!personal && <button onClick={()=>setShowGuide(true)}>{copy('Ayuda','Help')}</button>}
+            </nav>}
+            {error && <p className="my-3 rounded-xl bg-rose-50 p-4 text-rose-800" role="alert">{error}</p>}
+            {success && personal && <p role="status" className="my-3 rounded-xl bg-emerald-50 p-4 text-emerald-800">{success}</p>}
+            {!ready && !error && <p role="status">{isLoading || !balance.year ? copy('Cargando vacaciones…','Loading…') : copy('Actualiza el servidor de vacaciones para consultar el calendario.','Update the leave server.')}</p>}
+            {selectedYear===2026 && <p className="vp-note">{copy('Año de pruebas. Los saldos de 2026 no pasan a 2027.','Test year. Balances do not carry into 2027.')}</p>}
+            {ready && personal && (<div>
+                <nav className="vp-nav" aria-label={copy('Mis vacaciones','My leave')}>
+                    {Object.entries({plan:copy('Planificar','Plan leave'),calendar:copy('Disponibilidad','Availability'),history:copy('Mis solicitudes','My requests'),days:copy('Festivos','Holidays')}).map(([key,title])=>
+                        <button key={key} aria-pressed={personalSection===key} onClick={()=>{setPersonalSection(key);setSuccess('');setError('');}}>{title}</button>)}
+                </nav>
+                {personalSection==='plan' && <VacationPlanner english={english} balance={balance} form={form} setForm={setForm} busy={personalSubmitting||isLoading} onSubmit={handleSubmit} onCalendar={()=>setPersonalSection('calendar')} error={error}/>}
+                {personalSection==='days' && <HolidayList english={english} balance={balance}/>}
+                {personalSection==='calendar' && (
+                    <VacacionesCalendar key={selectedYear}
                         apiBase={API_BASE}
                         token={token}
                         isManager={false}
@@ -690,95 +630,12 @@ function RecursosHumanosContent() {
                         onSelectRange={({ fecha_inicio, fecha_fin }) => {
                             if (personalRequestLock.current) return;
                             setForm((current) => ({ ...current, fecha_inicio, fecha_fin }));
-                            requestAnimationFrame(() => document.getElementById('vacaciones-request-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+                            setPersonalSection('plan'); setSuccess('');
+                            requestAnimationFrame(() => document.getElementById('vacaciones-request-form')?.scrollIntoView({block:'center'}));
                         }}
                     />
-                    <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
-                    <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                        <h2 className="text-lg font-semibold text-slate-900"><TranslatedText>Nueva solicitud</TranslatedText></h2>
-                        <p className="mt-1 text-xs text-slate-500"><TranslatedText>Política</TranslatedText> {selectedYear}<TranslatedText>: mínimo</TranslatedText> {balance.configuracion?.antelacion_minima_dias ?? 21} <TranslatedText>días de antelación y hasta</TranslatedText> {balance.configuracion?.max_dias_consecutivos ?? 30} <TranslatedText>días laborables por solicitud.</TranslatedText></p>
-                        <p className="mt-1 text-xs font-medium text-slate-600"><TranslatedText>Jornada habitual:</TranslatedText> {COMPANY_WORK_SCHEDULE.label}<TranslatedText>. Sábados y domingos no se pueden usar como inicio o fin y nunca consumen vacaciones.</TranslatedText></p>
-                        <form id="vacaciones-request-form" className="mt-4 space-y-3" onSubmit={handleSubmit}>
-                            <LocalizedElement><Field label="Fecha inicio">
-                                <input
-                                    type="date"
-                                    required
-                                    value={form.fecha_inicio}
-                                    min={`${selectedYear}-01-01`}
-                                    max={`${selectedYear}-12-31`}
-                                    disabled={personalSubmitting || balance.configuracion?.permitir_solicitudes === false}
-                                    onChange={(e) => {
-                                        const value = e.target.value;
-                                        if (value && isWeekendDate(value)) {
-                                            setError(translateCurrent('La fecha de inicio debe ser de lunes a viernes. Sábados y domingos no son laborables.'));
-                                            setForm((p) => ({ ...p, fecha_inicio: '' }));
-                                            return;
-                                        }
-                                        setError('');
-                                        setForm((p) => ({ ...p, fecha_inicio: value }));
-                                    }}
-                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-400"
-                                />
-                            </Field></LocalizedElement>
-                            <LocalizedElement><Field label="Fecha fin">
-                                <input
-                                    type="date"
-                                    required
-                                    value={form.fecha_fin}
-                                    min={`${selectedYear}-01-01`}
-                                    max={`${selectedYear}-12-31`}
-                                    disabled={personalSubmitting || balance.configuracion?.permitir_solicitudes === false}
-                                    onChange={(e) => {
-                                        const value = e.target.value;
-                                        if (value && isWeekendDate(value)) {
-                                            setError(translateCurrent('La fecha de fin debe ser de lunes a viernes. Sábados y domingos no son laborables.'));
-                                            setForm((p) => ({ ...p, fecha_fin: '' }));
-                                            return;
-                                        }
-                                        setError('');
-                                        setForm((p) => ({ ...p, fecha_fin: value }));
-                                    }}
-                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-400"
-                                />
-                            </Field></LocalizedElement>
-                            <LocalizedElement><Field label="Motivo (opcional)">
-                                <textarea
-                                    rows={3}
-                                    value={form.motivo}
-                                    disabled={personalSubmitting || balance.configuracion?.permitir_solicitudes === false}
-                                    onChange={(e) => setForm((p) => ({ ...p, motivo: e.target.value }))}
-                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-400"
-                                />
-                            </Field></LocalizedElement>
-                            {balance.configuracion?.permitir_solicitudes === false && (
-                                <p className={`rounded-xl border px-3 py-2 text-xs leading-5 ${isSelectedYearClosed ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
-                                    {isSelectedYearClosed
-                                        ? `El ejercicio ${selectedYear} está cerrado por RRHH. Puedes consultar tu histórico, pero ya no se admiten cambios.`
-                                        : `RRHH todavía no ha abierto las solicitudes de ${selectedYear}. Puedes consultar la planificación, pero no enviar fechas hasta que se habilite el año.`}
-                                </p>
-                            )}
-                            <button type="submit" disabled={personalSubmitting || balance.configuracion?.permitir_solicitudes === false} className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300">
-                                <TranslatedText>{personalSubmitting ? 'Guardando…' : 'Enviar solicitud'}</TranslatedText>
-                            </button>
-                        </form>
-
-                        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-3 text-sm">
-                            <h3 className="font-semibold text-slate-800"><TranslatedText>Próximas vacaciones aprobadas</TranslatedText></h3>
-                            {myNextVacations.length === 0 ? (
-                                <p className="mt-2 text-slate-500"><TranslatedText>No tienes vacaciones aprobadas próximas.</TranslatedText></p>
-                            ) : (
-                                <ul className="mt-2 space-y-2">
-                                    {myNextVacations.map((item) => (
-                                        <li key={item.id} className="rounded-lg bg-slate-50 px-2 py-1 text-slate-600">
-                                            {formatDate(item.fecha_inicio)} - {formatDate(item.fecha_fin)} ({getDaysLabel(item.dias_solicitados)})
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
-                    </section>
-
-                    <div className="space-y-6">
+                )}
+                {personalSection==='history' && <div className="space-y-5">
                         <RequestsTable
                             isLoading={isLoading}
                             solicitudes={solicitudes}
@@ -799,38 +656,14 @@ function RecursosHumanosContent() {
                             isManager={false}
                             refreshKey={calendarRefreshKey}
                         />
-                    </div>
-                    </div>
+                </div>}
                 </div>
             )}
 
-            {activeTab === 'rrhh' && isManager && (
-                <div className="mt-8 space-y-6">
-                    <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-400"><TranslatedText>Gestión de vacaciones</TranslatedText></p>
-                                <h2 className="mt-1 text-lg font-semibold text-slate-900"><TranslatedText>Panel RRHH ·</TranslatedText> {selectedYear}</h2>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <select
-                                    value={managementYear}
-                                    onChange={(e) => setManagementYear(Number(e.target.value))}
-                                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
-                                >
-                                    {yearOptions.map((value) => <option key={value} value={value}>{value}</option>)}
-                                </select>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowGuide(true)}
-                                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-                                >
-                                    <TranslatedText>Guía de uso RRHH</TranslatedText>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {ready && !personal && isManager && (
+                <div className="space-y-5" key={selectedYear}>
+                    <section className="rounded-2xl bg-white p-3">
+                        <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
                             <LocalizedElement><ManagerSectionButton icon={<LayoutDashboard size={16} />} label="Resumen" active={managerSection === 'resumen'} onClick={() => setManagerSection('resumen')} /></LocalizedElement>
                             <LocalizedElement><ManagerSectionButton icon={<CalendarDays size={16} />} label="Calendario" active={managerSection === 'calendario'} onClick={() => setManagerSection('calendario')} /></LocalizedElement>
                             <ManagerSectionButton icon={<ListChecks size={16} />} label={`Solicitudes (${stats.pendientes || 0})`} active={managerSection === 'solicitudes'} onClick={() => setManagerSection('solicitudes')} />
@@ -839,7 +672,21 @@ function RecursosHumanosContent() {
                         </div>
                     </section>
 
-                    {managerSection === 'resumen' && (
+                    {managerSection==='resumen' && <>
+                        <section className="vp-note">
+                            <div><strong>{copy('Solicitudes pendientes','Pending requests')} · {stats.pendientes}</strong>
+                            <p>{nonWorkingDays.filter(d=>d.activa).length} {copy('festivos activos','active holidays')} · {employeesSummary.length} {copy('participantes','participants')}</p></div>
+                            <button onClick={()=>{setFiltros({estado:'pendiente',month:'',empleado:''});setManagerSection('solicitudes');}}>{copy('Revisar solicitudes','Review requests')} →</button>
+                        </section>
+                        {selectedYear!==2026 && !balance.configuracion.permitir_solicitudes && !isSelectedYearClosed && <>
+                            <VacationYearReadiness apiBase={API_BASE} token={token} year={selectedYear} refreshKey={calendarRefreshKey}/>
+                            <nav className="vp-nav">
+                            <button onClick={()=>setManagerSection('empleados')}>{copy('1. Revisar accesos','1. Check access')}</button>
+                            <button onClick={()=>{setSettings('days');setManagerSection('configuracion');}}>{copy('2. Ver festivos','2. Check holidays')}</button>
+                            <button onClick={()=>{setSettings('year');setManagerSection('configuracion');}}>{copy('3. Configurar apertura','3. Configure opening')}</button>
+                            </nav>
+                        </>}
+                        <details className="vp-fold" open={balance.configuracion.permitir_solicitudes}><summary>{copy('Planificación y cobertura','Planning and coverage')}</summary>
                         <VacationManagerDashboard
                             apiBase={API_BASE}
                             token={token}
@@ -848,7 +695,9 @@ function RecursosHumanosContent() {
                             nonWorkingDays={nonWorkingDays}
                             onOpenSection={setManagerSection}
                         />
-                    )}
+
+                        </details>
+                    </>}
 
                     {managerSection === 'calendario' && (
                         <div id="rrhh-calendario" className="scroll-mt-24 space-y-6">
@@ -871,6 +720,7 @@ function RecursosHumanosContent() {
 
                     {managerSection === 'solicitudes' && (
                         <div id="rrhh-solicitudes" className="scroll-mt-24 space-y-6">
+                            {!isSelectedYearClosed && <details className="vp-fold"><summary>{copy('Registrar vacaciones para un empleado','Add employee leave')}</summary>
                             <VacationManagerCreateRequest
                                 apiBase={API_BASE}
                                 token={token}
@@ -878,6 +728,7 @@ function RecursosHumanosContent() {
                                 yearClosed={isSelectedYearClosed}
                                 onChanged={handleVacationDataChanged}
                             />
+                            </details>}
                             <VacationChangeRequests
                                 apiBase={API_BASE}
                                 token={token}
@@ -902,7 +753,9 @@ function RecursosHumanosContent() {
 
                     {managerSection === 'empleados' && (
                         <div className="space-y-6">
+                        <details className="vp-fold" open={!balance.configuracion.permitir_solicitudes}><summary>{copy('Participación y permisos de acceso','Participation and access')}</summary>
                         <VacationParticipantsPanel apiBase={API_BASE} token={token} onChanged={fetchData} />
+                        </details>
                         <section id="rrhh-empleados" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5">
                         <h2 className="text-lg font-semibold text-slate-900"><TranslatedText>Consulta de vacaciones por empleado</TranslatedText></h2>
                         <p className="mt-1 text-sm text-slate-500">
@@ -1015,11 +868,22 @@ function RecursosHumanosContent() {
 
                     {managerSection === 'configuracion' && (
                         <div id="rrhh-reglas" className="scroll-mt-24 space-y-6">
+                    <nav className="vp-nav" aria-label="Ajustes">
+                        {Object.entries({year:copy('Apertura y normas','Year settings'),days:copy('Festivos','Holidays'),limits:copy('Cupos y bloqueos','Limits and blocks'),reports:copy('Informes e historial','Reports and logs')}).map(([key,title])=>
+                            <button key={key} aria-pressed={settings===key} onClick={()=>setSettings(key)}>{title}</button>)}
+                    </nav>
+                    {settings==='year' && selectedYear!==2026 && <>
                     <VacationYearReadiness apiBase={API_BASE} token={token} year={selectedYear} refreshKey={calendarRefreshKey} />
                     <VacationYearSettings apiBase={API_BASE} token={token} year={selectedYear} onChanged={fetchData} />
+
+                    </>}
+                    {settings==='reports' && <>
                     <VacationExports apiBase={API_BASE} token={token} year={selectedYear} />
-                    <CapacityRulesPanel apiBase={API_BASE} token={token} onChanged={fetchData} />
                     <VacationAuditLog apiBase={API_BASE} token={token} year={selectedYear} refreshKey={calendarRefreshKey} />
+
+                    </>}
+                    {settings==='limits' && <>
+                    <CapacityRulesPanel apiBase={API_BASE} token={token} onChanged={fetchData} />
 
                     <section className="rounded-2xl border border-slate-200 bg-white p-5">
                         <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-slate-900">
@@ -1034,6 +898,8 @@ function RecursosHumanosContent() {
                         )}
 
                         <fieldset disabled={isSelectedYearClosed} className="disabled:opacity-60">
+                        <FairBlock year={selectedYear} departments={departmentOptions} blocks={blockedWeeks} onSave={saveBlock}/>
+                        <h3 className="font-semibold">Bloqueo manual por fechas</h3>
                         <form className="mt-4 grid gap-3 md:grid-cols-4" onSubmit={handleBlockedWeekSubmit}>
                             <select
                                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
@@ -1115,7 +981,8 @@ function RecursosHumanosContent() {
                             )}
                         </div>
                     </section>
-
+                    </>}
+                    {settings==='days' && <>
                     <section className="rounded-2xl border border-slate-200 bg-white p-5">
                         <h2 className="text-lg font-semibold text-slate-900"><TranslatedText>Días no laborables (Montilla, Córdoba)</TranslatedText></h2>
                         <p className="mt-1 text-sm text-slate-500"><TranslatedText>Estos días se excluyen automáticamente del cálculo de días de vacaciones.</TranslatedText></p>
@@ -1192,6 +1059,7 @@ function RecursosHumanosContent() {
                             )}
                         </div>
                     </section>
+                    </>}
                     </div>
                     )}
                 </div>
@@ -1199,17 +1067,14 @@ function RecursosHumanosContent() {
 
             {showGuide && (
                 <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/30 p-4">
-                    <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+                    <div className="max-h-[90vh] overflow-y-auto w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
                         <h3 className="text-lg font-semibold text-slate-900"><TranslatedText>Guía rápida de uso del módulo RRHH</TranslatedText></h3>
                         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-600">
-                            <li><TranslatedText>Empieza por la</TranslatedText> <strong><TranslatedText>política anual</TranslatedText></strong><TranslatedText>: días base, antelación, máximo por solicitud y días obligatorios de empresa.</TranslatedText></li>
-                            <li><TranslatedText>Configura los</TranslatedText> <strong><TranslatedText>días no laborables</TranslatedText></strong> <TranslatedText>para que festivos y cierres no consuman días de vacaciones.</TranslatedText></li>
-                            <li><TranslatedText>Crea</TranslatedText> <strong><TranslatedText>límites simultáneos</TranslatedText></strong> <TranslatedText>por rol o departamento cuando necesites garantizar cobertura mínima.</TranslatedText></li>
-                            <li><TranslatedText>Usa los</TranslatedText> <strong><TranslatedText>periodos bloqueados</TranslatedText></strong> <TranslatedText>para cierres, inventarios, campañas o semanas críticas.</TranslatedText></li>
-                            <li><TranslatedText>Revisa las solicitudes pendientes desde el calendario o la tabla y aprueba/rechaza con comentario de RRHH.</TranslatedText></li>
-                            <li><TranslatedText>En la ficha de cada empleado puedes consultar su historial y aplicar</TranslatedText> <strong><TranslatedText>ajustes de saldo</TranslatedText></strong> <TranslatedText>positivos o negativos.</TranslatedText></li>
-                            <li><TranslatedText>La vista de cobertura del calendario permite seleccionar un departamento y/o rol para comprobar visualmente los días con cupo.</TranslatedText></li>
-                            <li><TranslatedText>En departamentos unipersonales (CEO, Compras, Marketing y Confección) se mantiene la excepción automática si no creas una regla específica.</TranslatedText></li>
+                            <li>{copy('En Empleados, comprueba quién participa y quién puede entrar. Revisa el filtro de personas sin departamento.','Review participation, access and missing departments under Employees.')}</li>
+                            <li>{copy('En Configuración → Festivos, verifica las fechas de Montilla. Los días de empresa se gestionan en Apertura y normas.','Check holidays in Settings. Company days are in Year settings.')}</li>
+                            <li>{copy('En Cupos y bloqueos, revisa cuántas personas pueden coincidir.','Review simultaneous leave limits and blocked periods.')}</li>
+                            <li>{copy('En Apertura y normas, activa las solicitudes y guarda solo cuando quieras abrir el año. Se fijará el cupo de cada participante.','Enable requests and save only when ready to open. This locks in each allowance.')}</li>
+                            <li>{copy('En Solicitudes, revisa las pendientes y los cambios. Para registrar una ausencia, despliega el formulario superior.','Review requests and changes. Expand the top form to add leave.')}</li>
                         </ol>
                         <div className="mt-4 flex justify-end">
                             <button type="button" onClick={() => setShowGuide(false)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
@@ -1324,7 +1189,7 @@ function RecursosHumanosContent() {
                 </div>
             )}
 
-            {error && <p className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p>}
+
         </PageShell>
     );
 }
@@ -1348,7 +1213,7 @@ function RequestsTable({ isLoading, solicitudes, filtros, setFiltros, isManager,
             <div className="grid gap-2 border-b border-slate-100 pb-4 sm:grid-cols-3">
                 <select
                     className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                    value={filtros.estado}
+                    aria-label="Estado" value={filtros.estado}
                     onChange={(e) => setFiltros((p) => ({ ...p, estado: e.target.value }))}
                 >
                     <option value=""><TranslatedText>Todos</TranslatedText></option>
@@ -1360,7 +1225,7 @@ function RequestsTable({ isLoading, solicitudes, filtros, setFiltros, isManager,
                 <input
                     type="month"
                     className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                    value={filtros.month}
+                    aria-label="Mes" value={filtros.month}
                     min={year ? `${year}-01` : undefined}
                     max={year ? `${year}-12` : undefined}
                     onChange={(e) => setFiltros((p) => ({ ...p, month: e.target.value }))}
@@ -1370,7 +1235,7 @@ function RequestsTable({ isLoading, solicitudes, filtros, setFiltros, isManager,
                         type="text"
                         placeholder="Filtrar por empleado"
                         className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                        value={filtros.empleado}
+                        aria-label="Empleado" value={filtros.empleado}
                         onChange={(e) => setFiltros((p) => ({ ...p, empleado: e.target.value }))}
                     /></LocalizedElement>
                 )}
@@ -1483,15 +1348,6 @@ function MiniStat({ label, value }) {
     );
 }
 
-function StatCard({ icon, label, value }) {
-    return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">{icon}</div>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
-        </div>
-    );
-}
 
 class VacacionesErrorBoundary extends React.Component {
     constructor(props) {

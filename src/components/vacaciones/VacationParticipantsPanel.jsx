@@ -36,6 +36,7 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
     const filtered = useMemo(() => {
         const query = search.trim().toLowerCase();
         return rows.filter((row) => {
+            if (filter === 'sin-departamento' && (row.participa === false || row.departamento_real?.trim())) return false;
             if (filter === 'sin-acceso' && row.acceso_modulo !== false) return false;
             if (filter === 'no-participa' && row.participa !== false) return false;
             if (filter === 'acceso-activo' && row.acceso_modulo === false) return false;
@@ -95,6 +96,7 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
                 <select value={filter} onChange={(event) => setFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
                     <option value="todos"><TranslatedText>Todos los usuarios</TranslatedText></option>
                     <option value="acceso-activo"><TranslatedText>Con acceso</TranslatedText></option>
+                    <option value="sin-departamento">Participantes sin departamento</option>
                     <option value="sin-acceso"><TranslatedText>Sin acceso</TranslatedText></option>
                     <option value="no-participa"><TranslatedText>No participan</TranslatedText></option>
                 </select>
@@ -132,7 +134,7 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
                                         <p className="font-medium text-slate-800">{row.empleado_nombre}</p>
                                         <p className="text-xs text-slate-500">{row.email || 'Sin email'}</p>
                                     </td>
-                                    <td className="px-3 py-3 text-slate-600">{row.departamento || '—'}</td>
+                                    <td className="px-3 py-3 text-slate-600">{row.departamento_real?.trim() || <span className="text-amber-800">Sin asignar</span>}</td>
                                     <td className="px-3 py-3 text-slate-600">{row.role || '—'}</td>
                                     <td className="px-3 py-3">
                                         <div className="flex min-w-48 items-center justify-between gap-3">

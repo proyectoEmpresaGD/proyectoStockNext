@@ -119,10 +119,10 @@ export default function VacationManagerDashboard({ apiBase, token, year, employe
     const activeRules = capacityRules.filter((rule) => rule.activa);
     const frozenAllowances = Number((yearConfig?.cerrado ? yearConfig?.cupos_anuales?.total_historico : yearConfig?.cupos_anuales?.total) || 0);
     const readiness = [
-        { ok: Boolean(yearConfig?.updated_by), label: 'Política anual revisada por RRHH', action: 'configuracion' },
-        { ok: nonWorkingDays.length > 0, label: 'Festivos/no laborables revisados', action: 'configuracion' },
-        { ok: activeRules.length > 0, label: 'Cupos específicos revisados', action: 'configuracion' },
-        { ok: employeesSummary.length > 0, label: 'Plantilla participante revisada', action: 'empleados' },
+        { ok: Boolean(yearConfig?.updated_by), label: 'Política guardada por RRHH', action: 'configuracion' },
+        { ok: nonWorkingDays.some(r=>r.activa), label: 'Hay festivos activos', action: 'configuracion' },
+        { ok: activeRules.length > 0, label: 'Hay reglas de cupo', action: 'configuracion' },
+        { ok: employeesSummary.length > 0, label: 'Hay participantes', action: 'empleados' },
         { ok: employeesSummary.length > 0 && frozenAllowances >= employeesSummary.length, label: 'Cupos anuales fijados', action: 'configuracion' }
     ];
     const readinessDone = readiness.filter((item) => item.ok).length;
@@ -170,10 +170,10 @@ export default function VacationManagerDashboard({ apiBase, token, year, employe
                 </div>
 
                 <div className="rounded-3xl border border-slate-200 bg-slate-900 p-5 text-white shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400"><TranslatedText>Preparación</TranslatedText> {year}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400"><TranslatedText>Configuración</TranslatedText> {year}</p>
                     <div className="mt-2 flex items-end gap-2">
                         <span className="text-4xl font-semibold">{readinessDone}/{readiness.length}</span>
-                        <span className="pb-1 text-sm text-slate-300"><TranslatedText>puntos preparados</TranslatedText></span>
+                        <span className="pb-1 text-sm text-slate-300"><TranslatedText>opciones configuradas</TranslatedText></span>
                     </div>
                     <div className="mt-5 space-y-2">
                         {readiness.map((item) => (

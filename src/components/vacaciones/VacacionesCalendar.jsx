@@ -96,8 +96,8 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
     }, [year]);
 
     const range = useMemo(() => {
-        const from = subDays(startOfMonth(currentDate), 7);
-        const to = addDays(endOfMonth(currentDate), 7);
+        const from = currentDate.getMonth() === 0 ? startOfMonth(currentDate) : subDays(startOfMonth(currentDate), 7);
+        const to = currentDate.getMonth() === 11 ? endOfMonth(currentDate) : addDays(endOfMonth(currentDate), 7);
         return { from: toIso(from), to: toIso(to) };
     }, [currentDate]);
 
@@ -121,7 +121,7 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
                 fetch(`${apiBase}/api/vacaciones/availability?${availabilityParams.toString()}`, {
                     signal, headers: { Authorization: `Bearer ${token}` }
                 }),
-                fetch(`${apiBase}/api/vacaciones?year=${currentDate.getFullYear()}`, {
+                fetch(`${apiBase}/api/vacaciones?year=${currentDate.getFullYear()}${isManager ? '' : '&mine=1'}`, {
                     signal, headers: { Authorization: `Bearer ${token}` }
                 }),
                 fetch(`${apiBase}/api/vacaciones/year-config/${currentDate.getFullYear()}`, {
@@ -154,7 +154,7 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
             setAvailability(availabilityBody.days);
             setMeta({ departamento: availabilityBody?.departamento || '', role: availabilityBody?.role || '' });
             setRequests(Array.isArray(requestsBody) ? requestsBody : []);
-            setYearConfig({ antelacion_minima_dias: 21, permitir_solicitudes: true, ...configBody });
+            setYearConfig({ antelacion_minima_dias: 21, ...configBody, permitir_solicitudes: currentDate.getFullYear() >= 2027 && !!configBody.permitir_solicitudes });
 
             if (isManager) {
                 setGroups({
@@ -263,7 +263,7 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
             setError(t('La jornada de la empresa es {schedule}. Las vacaciones deben empezar y terminar en un día laborable.', { schedule: COMPANY_WORK_SCHEDULE.label }));
             return;
         }
-        if (start.getFullYear() !== finalDate.getFullYear()) {
+        if (start.getFullYear() !== finalDate.getFullYear() || start.getFullYear() !== currentDate.getFullYear()) {
             setError(translateCurrent('Selecciona un rango dentro del mismo año. Si tus vacaciones cruzan de año, crea dos solicitudes.'));
             return;
         }
@@ -276,7 +276,7 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
         let selectable = true;
         while (cursor <= finalDate) {
             const info = availabilityMap.get(toIso(cursor));
-            if (info && Number(info.iso_dow) < 6 && !info.disponible) {
+            if (!info || (Number(info.iso_dow) < 6 && !info.no_laborable && !info.obligatorio_empresa && !info.disponible)) {
                 selectable = false;
                 break;
             }
