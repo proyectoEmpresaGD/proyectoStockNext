@@ -8,6 +8,7 @@ import { FiClock, FiGrid, FiMonitor, FiTable, FiUser } from 'react-icons/fi';
 import { useAuthContext } from '../../Auth/AuthContext';
 import VisitModal from './VisitModal';
 import EmptyState from '../../common/EmptyState.jsx';
+import { getDistinctCommercialName } from '../../utils/clientSearch.js';
 
 const formatBilling = (value) => localeNumberFormatter( {
     style: 'currency',
@@ -141,6 +142,7 @@ export default function ClientTable({
                                                 className="max-w-[22rem] text-left font-semibold app-text hover:text-[var(--cjm-primary-deep)]"
                                             >
                                                 {client.razclien}
+                                                {getDistinctCommercialName(client) && <span className="block break-words text-xs font-normal cjm-muted"><TranslatedText>Nombre comercial</TranslatedText>: {getDistinctCommercialName(client)}</span>}
                                             </button>
                                         </td>
                                         <td>{client.localidad || '—'}</td>
@@ -205,6 +207,7 @@ export default function ClientTable({
                                             <span className={`inline-block h-3 w-3 shrink-0 rounded-full ${getClientColor(billing)}`} aria-hidden="true" />
                                             <span className="truncate text-base font-semibold app-text">{client.razclien}</span>
                                         </div>
+                                        {getDistinctCommercialName(client) && <p className="mt-1 break-words text-xs cjm-muted"><TranslatedText>Nombre comercial</TranslatedText>: {getDistinctCommercialName(client)}</p>}
                                         <div className="mt-2 flex flex-wrap items-center gap-2">
                                             <span className="cjm-badge"><TranslatedText>Cliente</TranslatedText> {client.codclien}</span>
                                             {client.localidad && <span className="cjm-badge">{client.localidad}</span>}

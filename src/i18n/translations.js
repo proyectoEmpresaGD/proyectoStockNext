@@ -12,6 +12,8 @@ export const english = Object.freeze({
   ...additionalEnglish,
   ...moduleEnglish,
   ...auditEnglish,
+  "Razón social, nombre comercial o código": "Legal name, trading name or code",
+  "Nombre comercial": "Trading name",
   "No se ha generado el archivo.": "The file was not generated.",
   "El servidor no ha devuelto un análisis de incidencias válido.": "The server did not return valid validation results.",
   "No se han detectado descuadres en las facturas analizadas.": "No discrepancies were detected in the invoices analysed.",

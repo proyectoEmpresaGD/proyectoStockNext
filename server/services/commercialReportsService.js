@@ -282,7 +282,10 @@ export function buildCommercialPortfolioWhere(scope, filters, params) {
     where.push(`(regexp_replace(translate(lower(COALESCE(c.razclien::text, '')),
        'áàäâãåéèëêíìïîóòöôõúùüûñç', 'aaaaaaeeeeiiiiooooouuuunc'),
        '[^a-z0-9]', '', 'g') LIKE $${params.length}
-       OR regexp_replace(lower(c.codclien::text), '[^a-z0-9]', '', 'g') LIKE $${params.length})`);
+       OR regexp_replace(lower(c.codclien::text), '[^a-z0-9]', '', 'g') LIKE $${params.length}
+       OR regexp_replace(translate(lower(COALESCE(to_jsonb(c)->>'nomcomer', '')),
+       'áàäâãåéèëêíìïîóòöôõúùüûñç', 'aaaaaaeeeeiiiiooooouuuunc'),
+       '[^a-z0-9]', '', 'g') LIKE $${params.length})`);
   }
   if (filters.cliente) {
     params.push(filters.cliente);
@@ -367,7 +370,8 @@ export async function searchCommercialReportClients(user, raw, { db = pool, invo
         OR (UPPER(BTRIM(COALESCE(f.codserfacventa::text, ''))) IN ('H','HH')
           AND f.fecha::date < DATE '${CLIENT_H_INVOICE_CUTOFF_DATE}')))`;
   const allowed = onlyPortfolio ? portfolio : `(${portfolio} OR ${history})`;
-  const { rows } = await db.query(`SELECT BTRIM(c.codclien::text) AS codclien, MAX(c.razclien::text) AS razclien
+  const { rows } = await db.query(`SELECT BTRIM(c.codclien::text) AS codclien, MAX(c.razclien::text) AS razclien,
+      MAX(NULLIF(BTRIM(to_jsonb(c)->>'nomcomer'), '')) AS nomcomer
     FROM public.clientes c
     WHERE (${where}) AND (${allowed})
     GROUP BY BTRIM(c.codclien::text) ORDER BY razclien, codclien LIMIT 50`, params);

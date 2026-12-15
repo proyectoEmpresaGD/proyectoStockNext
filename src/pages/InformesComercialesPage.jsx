@@ -552,7 +552,7 @@ function CommercialReportsWorkspace({ embedded, access, token }) {
       {type !== 'paises' && <div className="mt-4 max-w-xl">
         <SearchBarClients
           key={`${type}-${cartera}-${representante}-${pais}-${provincia}-${from}-${to}`}
-          inputId="comercial-report-search" label={type === 'articulos_cliente' ? 'Selecciona el cliente (obligatorio)' : 'Buscar cliente (opcional)'} placeholder="Razón social o código"
+          inputId="comercial-report-search" label={type === 'articulos_cliente' ? 'Selecciona el cliente (obligatorio)' : 'Buscar cliente (opcional)'} placeholder="Razón social, nombre comercial o código"
           searchTerm={search} setSearchTerm={(val)=>{setSearch(val); setSelectedClient(''); searchSelectionRef.current=''; invalidateReport();}}
           suggestions={suggestions} setSuggestions={setSuggestions} portfolioView={cartera}
           loadSuggestions={loadReportClientSuggestions}

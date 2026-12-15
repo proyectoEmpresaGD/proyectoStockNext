@@ -4,15 +4,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { FiSearch, FiX } from 'react-icons/fi';
 import { useAuthContext } from '../../Auth/AuthContext';
 
-function normalizeString(str) {
-    return String(str || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, ' ');
-}
+import { normalizeClientSearchText as normalizeString, getDistinctCommercialName, matchesClientSearch } from '../../utils/clientSearch.js';
 
 export default function SearchBar({
     searchTerm,
@@ -30,7 +22,7 @@ export default function SearchBar({
     loadSuggestions,
     inputId: providedInputId,
     label = 'Buscar cliente',
-    placeholder = 'Nombre o código de cliente',
+    placeholder = 'Razón social, nombre comercial o código',
     showSearchButton = true,
     debounceMs = 0,
     minSearchChars = 2,
@@ -99,13 +91,6 @@ export default function SearchBar({
         setSearchCompleted(false);
     }, [token, portfolioView, searchScope, country, province, setSuggestions]);
 
-    function fuzzyFilter(client, term) {
-        const haystack = normalizeString(`${client.razclien} ${client.codclien}`);
-        const searched = normalizeString(term);
-        return searched.split(' ').every((part) => haystack.includes(part))
-            || haystack.replaceAll(' ', '').includes(searched.replaceAll(' ', ''));
-    }
-
     async function fetchSuggestions(value) {
         suggestionAbortRef.current?.abort();
         const controller = new AbortController();
@@ -130,7 +115,7 @@ export default function SearchBar({
             let data;
             if (typeof loadSuggestions === 'function') {
                 // Resultados con el mismo formato que /api/clients/search:
-                // { codclien, razclien }. La carga se cancela al seguir escribiendo.
+                // { codclien, razclien, nomcomer? }. La carga se cancela al seguir escribiendo.
                 data = await loadSuggestions(value, { signal: controller.signal });
             } else {
                 const response = await fetch(
@@ -148,7 +133,7 @@ export default function SearchBar({
             }
             if (!controller.signal.aborted) {
                 if (!Array.isArray(data)) throw new Error("Respuesta de búsqueda inválida");
-                setSuggestions(trustServerMatches ? data : data.filter((item) => fuzzyFilter(item, value)));
+                setSuggestions(trustServerMatches ? data : data.filter((item) => matchesClientSearch(item, value)));
                 setSearchCompleted(true);
             }
         } catch (error) {
@@ -319,6 +304,7 @@ export default function SearchBar({
                 >
                     {suggestions.map((client, index) => {
                         const active = index === activeIndex;
+                        const commercialName = getDistinctCommercialName(client);
                         return (
                             <li
                                 key={`${client.codclien}-${index}`}
@@ -335,6 +321,7 @@ export default function SearchBar({
                             >
                                 <span className="min-w-0 truncate text-sm font-semibold">
                                     {client.razclien}
+                                    {commercialName && <span className="block whitespace-normal break-words text-xs font-normal text-[var(--cjm-muted)]"><TranslatedText>Nombre comercial</TranslatedText>: {commercialName}</span>}
                                     {suggestionDetail && <span className="block whitespace-normal text-xs font-normal">{suggestionDetail(client)}</span>}
                                 </span>
                                 <span className="cjm-badge shrink-0">{client.codclien}</span>

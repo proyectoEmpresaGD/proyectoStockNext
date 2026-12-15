@@ -138,6 +138,7 @@ const buildClientWhere = ({ codpais, codprovi, query, status, codrepres, codclie
         queryText += ` AND (
             ${buildNormalizedClientSearch(`${alias}.razclien`)} LIKE $${params.length + 1}
             OR ${buildNormalizedClientSearch(`${alias}.codclien::text`)} LIKE $${params.length + 1}
+            OR ${buildNormalizedClientSearch(`to_jsonb(${alias})->>'nomcomer'`)} LIKE $${params.length + 1}
         )`;
         params.push(`%${normalizedQuery}%`);
     }
@@ -252,6 +253,7 @@ export class ClienteModel {
                 AND (
                     ${buildNormalizedClientSearch('razclien')} LIKE $1
                     OR ${buildNormalizedClientSearch('codclien::text')} LIKE $1
+                    OR ${buildNormalizedClientSearch("to_jsonb(clientes)->>'nomcomer'")} LIKE $1
                 )
             `;
 
