@@ -379,11 +379,12 @@ test('Arturo diagnostics use the same amount calculation and exclusions as repor
 const rafaelTeam = ['001','002','004','006','007','011','020','010','023'];
 const rafaelUser = {role:'comercial',codrepre:'001',codrepres:[...rafaelTeam,'003','008','009','024','014']};
 function assertRafaelRule(sql, { adminTerritories = false } = {}) {
-  assert.match(sql,/fecha::date < DATE '2026-09-01'/);
-  assert.match(sql,/fecha::date >= DATE '2026-09-01'/);
-  assert.match(sql,/IN \('001','002','004','006','007','011','020'\)/);
+  // La cartera actual debe aplicarse a las ventas del período y del año anterior,
+  // sin cortar las facturas de Mata o Javier Navarro a partir de septiembre.
+  assert.doesNotMatch(sql,/2026-09-01/);
+  assert.doesNotMatch(sql,/IN \('001','002','004','006','007','011','020'\)/);
   assert.match(sql,/IN \('001','002','004','006','007','011','020','010','023'\)/);
-  assert.match(sql,/NOT IN \('29','23','11'\)/);
+  assert.doesNotMatch(sql,/NOT IN \('29','23','11'\)/);
   assert.match(sql,/NOT IN \('29'\)/);
   assert.match(sql,/NOT IN \('GEI',''\)/);
   assert.match(sql,/BTRIM\(COALESCE\(c\.codclien::text, ''\)\) NOT IN \('430003069','430079015'\)/);
@@ -485,5 +486,28 @@ test('Admin with no selected representative keeps the general scope even if own-
     assert.equal(response.statusCode,200);
     assert.equal(response.body.filters.cartera,'equipo');
     assert.ok(calls.every(c=>!c.sql.includes('arturo_amount')&&!c.sql.includes('rafael_amount')));
+  }
+});
+
+// La asignación actual de Rafael se aplica a ambos ejercicios, también si
+// el comercial elige individualmente Mata o Javier Navarro en el selector.
+for (const representative of ['010','023']) test(`Rafael ${representative}: full-year current portfolio and prior-year comparison`, async()=>{
+  for (const type of types) {
+    const query={...queryFor(type),from:'2026-01-01',to:'2026-12-15',representante:representative,cartera:'equipo'};
+    for (const path of formats) {
+      const {response,calls}=await request(path,rafaelUser,query);
+      assert.equal(response.statusCode,200,`${type} ${path}: ${JSON.stringify(response.body)}`);
+      const data=calls.filter(c=>!isMetadata(c.sql));
+      assert.ok(data.some(c=>c.params[0]==='2026-01-01'));
+      if(type.startsWith('articulos_')) assert.ok(data.some(c=>c.params[0]==='2025-01-01'));
+      for(const {sql,params} of data) {
+        assertRafaelRule(sql);
+        assert.ok(params.some(p=>JSON.stringify(p)===JSON.stringify([representative])));
+        assert.equal(params[4],false,'The historical H/HH permission must not be expanded');
+        const period=params.slice(0,2);
+        assert.ok(JSON.stringify(period)==='["2026-01-01","2026-12-15"]' || (type.startsWith('articulos_') && JSON.stringify(period)==='["2025-01-01","2025-12-15"]'));
+        assert.deepEqual(params.slice(2,4),['2025-01-01','2025-12-15']);
+      }
+    }
   }
 });

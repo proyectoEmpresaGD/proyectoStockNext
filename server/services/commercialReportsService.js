@@ -103,14 +103,13 @@ function arturoPortfolioRule() {
   return `(BTRIM(c.codrepre::text) = '024' OR (BTRIM(c.codrepre::text) IN (${ARTURO_CURRENT_TEAM.filter(c => c !== '024').map(c => `'${c}'`).join(',')})
     AND ${arturoTerritory('c.codpais', 'c.codprovi', ARTURO_PROVINCES_AFTER)}))`;
 }
-// Rafael García (001): cambio de reparto nacional el 01/09/2026.
+// Rafael García (001): análisis de la cartera actual durante todo el período.
+// Mata (010) y Javier Navarro (023) se incluyen también antes del 01/09/2026.
+// No es un informe de atribución histórica ni de liquidación.
 // GEI y ambos códigos de Buccara quedan fuera; H/HH conserva el control
 // general por usuario y fecha (a diferencia del criterio específico de Arturo).
-const RAFAEL_BEFORE_TEAM = Object.freeze(['001','002','004','006','007','011','020']);
-const RAFAEL_TEAM = Object.freeze([...RAFAEL_BEFORE_TEAM,'010','023']);
-const RAFAEL_CUTOFF = '2026-09-01';
-const RAFAEL_PROVINCES_BEFORE = "'29','23','11'";
-const RAFAEL_PROVINCES_AFTER = "'29'";
+const RAFAEL_TEAM = Object.freeze(['001','002','004','006','007','011','020','010','023']);
+const RAFAEL_EXCLUDED_PROVINCES = "'29'";
 const RAFAEL_EXCLUDED_CLIENTS = "'430003069','430079015'";
 const isRafael = value => ['001','1'].includes(clean(value));
 function hasRafaelRules(scope) {
@@ -122,16 +121,14 @@ function rafaelClientRule(alias) {
 }
 function rafaelInvoiceRule(invoice, alias) {
   const country = `${alias}.codpais`, province = `${alias}.codprovi`;
-  return `(((${alias}.fecha::date < DATE '${RAFAEL_CUTOFF}' AND ${invoice} IN (${RAFAEL_BEFORE_TEAM.map(c => `'${c}'`).join(',')})
-    AND ${arturoTerritory(country, province, RAFAEL_PROVINCES_BEFORE)})
-    OR (${alias}.fecha::date >= DATE '${RAFAEL_CUTOFF}' AND ${invoice} IN (${RAFAEL_TEAM.map(c => `'${c}'`).join(',')})
-    AND ${arturoTerritory(country, province, RAFAEL_PROVINCES_AFTER)}))
+  return `(${invoice} IN (${RAFAEL_TEAM.map(c => `'${c}'`).join(',')})
+    AND ${arturoTerritory(country, province, RAFAEL_EXCLUDED_PROVINCES)}
     AND UPPER(BTRIM(COALESCE(${alias}.codserfacventa::text, ''))) NOT IN ('GEI','')
     AND ${rafaelClientRule(alias)})`;
 }
 function rafaelPortfolioRule() {
   return `(BTRIM(c.codrepre::text) IN (${RAFAEL_TEAM.map(c => `'${c}'`).join(',')})
-    AND ${arturoTerritory('c.codpais', 'c.codprovi', RAFAEL_PROVINCES_AFTER)}
+    AND ${arturoTerritory('c.codpais', 'c.codprovi', RAFAEL_EXCLUDED_PROVINCES)}
     AND ${rafaelClientRule('c')})`;
 }
 // Una única agregación de líneas por factura, con todas las claves del ERP.
@@ -940,14 +937,14 @@ export async function createCommercialExcel(report, { xlsx } = {}) {
           : 'Revisar la actividad de la cartera y contactar con los clientes sin facturas recientes.'],
     ['Importante', 'Facturación no significa dinero cobrado ni beneficio. La cartera refleja su asignación actual; las ventas se atribuyen al representante de la factura. No se convierten monedas; los datos no deben sumarse entre divisas distintas.'],
     ...((filters.arturoRules || filters.rafaelRules) ? [[english ? 'National team: reading the figures' : 'Equipo nacional: interpretación de cifras', english
-      ? 'Territorial eligibility uses the invoice location; report filters and groups use the current customer record. Carrá can appear under both managers: do not add their individual reports to obtain the overall total. Product reports cover only the five official brands.'
-      : 'La atribución territorial usa la ubicación de la factura; los filtros y grupos del informe usan la ficha actual del cliente. Carrá puede figurar en ambos responsables: no sumes sus informes individuales para obtener el total general. Los informes de productos solo incluyen las cinco marcas oficiales.']] : []),
+      ? 'Territorial eligibility uses the invoice location; report filters and groups use the current customer record. Shared representatives and territories reassigned to Rafael can appear in both reports for historical periods. Do not add the individual reports to obtain the overall total. Product reports cover only the five official brands.'
+      : 'La atribución territorial usa la ubicación de la factura; los filtros y grupos del informe usan la ficha actual del cliente. Los representantes compartidos y las zonas reasignadas a Rafael pueden figurar en ambos informes de períodos históricos. No sumes sus informes individuales para obtener el total general. Los informes de productos solo incluyen las cinco marcas oficiales.']] : []),
     ...(filters.arturoRules ? [[english ? 'Arturo Hidalgo: scope' : 'Arturo Hidalgo: criterio de facturación', english
       ? 'Historical representative and province rules change on 1 September 2026. Peppa Studio (024) is included without territorial exclusions. GEI, H/HH and freight lines are excluded. Rules before January 2026 and after October 2026 are provisional.'
       : 'Las reglas de representantes y provincias cambian el 01/09/2026. Peppa Studio (024) se incluye sin exclusiones territoriales. Se excluyen GEI, H/HH y líneas de portes. Las reglas anteriores a enero y posteriores a octubre de 2026 son provisionales.']] : []),
     ...(filters.rafaelRules ? [[english ? 'Rafael García: scope' : 'Rafael García: criterio de facturación', english
-      ? 'Historical representative and province rules change on 1 September 2026. GEI, both Buccara client codes and freight lines are excluded. H/HH follows the existing access rules. Rules outside January–October 2026 are provisional.'
-      : 'Las reglas de representantes y provincias cambian el 01/09/2026. Se excluyen GEI, los dos códigos de cliente de Buccara y las líneas de portes. H/HH sigue las reglas generales de acceso. Los criterios fuera de enero–octubre de 2026 son provisionales.']] : []),
+      ? 'The current team and territory rules apply to the entire selected period and the prior-year comparison, including Mata (010) and Javier Navarro (023). Málaga, GEI, both Buccara client codes and freight lines are excluded. H/HH follows the existing access rules. This is a current-portfolio analysis, not historical assignment.'
+      : 'Se aplica la cartera actual a todo el período seleccionado y a la comparativa anterior, incluyendo a Mata (010) y Javier Navarro (023). Se excluyen Málaga, GEI, los dos códigos de cliente de Buccara y las líneas de portes. H/HH sigue las reglas generales de acceso. Es un análisis de cartera actual, no de atribución histórica.']] : []),
     ['¿Cómo se aplican los permisos?', 'Se respetan la cartera, los subrepresentantes y las restricciones de las series H/HH del usuario.'],
   ]);
   const englishChart = english ? (filters.type === 'analisis_clientes' ? clientReportChartEnglish(report, chartHelp) : {...commercialDocumentChart(report,chartHelp), title:commercialDocumentChart(report,chartHelp).mainTitle}) : null;
