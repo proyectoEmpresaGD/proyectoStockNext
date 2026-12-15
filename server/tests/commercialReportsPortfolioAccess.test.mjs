@@ -293,3 +293,197 @@ test('live detail opts into all main rows, retains totals, authorization and leg
   assertSalesRestricted(full.calls,['09']);
   assert.equal((await request('/preview',commercial,{...query,representante:'99',detail:'1'})).response.statusCode,403);
 });
+
+// Arturo: criterios históricos de facturación, no la lista general de usuarios.
+const arturoTeam = ['003','008','009','010','020','023','024'];
+const arturoUser = {role:'comercial',codrepre:'003',codrepres:[...arturoTeam,'001','002','011','014'],route_access:{'/clients/series-h-hh':'allow'}};
+function assertArturoRule(sql) {
+  assert.match(sql,/fecha::date < DATE '2026-09-01'/);
+  assert.match(sql,/fecha::date >= DATE '2026-09-01'/);
+  assert.match(sql,/IN \('003','008','009','010','020','023'\)/);
+  assert.match(sql,/IN \('003','008','009','020'\)/);
+  assert.match(sql,/NOT IN \('04','14','18','21','41'\)/);
+  assert.match(sql,/NOT IN \('04','11','14','18','21','23','41'\)/);
+  assert.match(sql,/codrepre::text\) = '024' OR/);
+  assert.match(sql,/NOT IN \('GEI','H','HH',''\)/);
+}
+for (const type of types) test(`Arturo ${type}: identical historical rule in preview, Excel and PDF`, async()=>{
+  const query={...queryFor(type),representante:'003',cartera:'equipo'};
+  const responses=[];
+  for(const path of formats) {
+    const result=await request(path,{role:'admin'},query);
+    assert.equal(result.response.statusCode,200,JSON.stringify(result.response.body));
+    const data=result.calls.filter(c=>!isMetadata(c.sql));
+    assert.equal(data.length,type.startsWith('articulos_')?2:1);
+    for(const {sql,params} of data) {
+      assertArturoRule(sql);
+      assert.ok(params.some(p=>JSON.stringify(p)===JSON.stringify(arturoTeam)));
+      assert.equal(params[4],true); // the specific rule still excludes H/HH for admins
+      if(type.startsWith('articulos_')) {
+        assert.match(sql,/NOT LIKE 'POR%'/);
+        assert.ok(params.some(p=>JSON.stringify(p)==='["ARE","BAS","FLA","HAR","CJM"]'));
+      } else {
+        assert.match(sql,/LEFT JOIN LATERAL/);
+        assert.match(sql,/SUM\(al\.impbruto::numeric\)/);
+        assert.match(sql,/al\.ejercicio = f[v]?\.ejercicio/);
+        assert.match(sql,/al\.canal = f[v]?\.canal/);
+        assert.match(sql,/NOT LIKE 'POR%'/);
+      }
+    }
+    responses.push(data);
+  }
+  assert.deepEqual(responses[0],responses[1]);assert.deepEqual(responses[0],responses[2]);
+});
+test('Arturo self: team permission is intersected, not expanded; direct subrep also respects the rule',async()=>{
+  const scope=service.resolveCommercialScope(arturoUser,{cartera:'equipo'});
+  assert.deepEqual(Array.from(scope.codrepres),arturoTeam);
+  const restricted={...arturoUser,codrepres:['008','024','001']};
+  assert.deepEqual(Array.from(service.resolveCommercialScope(restricted,{cartera:'equipo'}).codrepres),['003','008','024']);
+  const forbidden=await request('/preview',restricted,{...queryFor('analisis_clientes'),representante:'001'});
+  assert.equal(forbidden.response.statusCode,403);
+  const direct=await request('/preview',restricted,{...queryFor('analisis_clientes'),representante:'024'});
+  assert.equal(direct.response.statusCode,200);
+  const data=direct.calls.filter(c=>!isMetadata(c.sql));
+  for(const {sql,params} of data){assertArturoRule(sql);assert.ok(params.some(p=>JSON.stringify(p)==='["024"]'));}
+});
+test('Arturo own-only selection remains individual; unrelated reports remain unchanged',async()=>{
+  const own=await request('/preview',{role:'admin'},{...queryFor('analisis_clientes'),representante:'003',cartera:'propia'});
+  assert.equal(own.response.statusCode,200);
+  assert.ok(own.calls.some(c=>c.params.some(p=>JSON.stringify(p)==='["003"]')));
+  for(const [user,query] of [[{role:'admin'},queryFor('analisis_clientes')],[{role:'admin'},{...queryFor('analisis_clientes'),representante:'012'}],[commercial,queryFor('analisis_clientes')]]) {
+    const result=await request('/preview',user,query);
+    assert.equal(result.response.statusCode,200);
+    assert.ok(result.calls.every(c=>!c.sql.includes("NOT IN ('GEI','H','HH','')")&&!c.sql.includes('arturo_amount')));
+  }
+});
+test('Arturo location and client suggestions use authorized historical rules',async()=>{
+  for(const path of ['/ubicaciones','/clientes/search']) {
+    const result=await request(path,arturoUser,queryFor('articulos_provincia'));
+    assert.equal(result.response.statusCode,200);
+    for(const {sql,params} of result.calls.filter(c=>!isMetadata(c.sql))) {
+      assertArturoRule(sql);
+      assert.ok(params.some(p=>JSON.stringify(p)===JSON.stringify(arturoTeam)));
+    }
+  }
+});
+test('Arturo diagnostics use the same amount calculation and exclusions as report totals',async()=>{
+  const filters=service.parseCommercialFilters(queryFor('analisis_clientes'));
+  const scope={...await service.resolveCommercialReportScope({role:'admin'},{...filters,representative:'003'},{db:makeDb()}),user:{role:'admin'},invoiceRepresentativeColumn:'codrepre'};
+  const query=service.buildCommercialMissingInvoicesQuery(scope,filters);
+  assertArturoRule(query.sql);assert.match(query.sql,/arturo_amount\.importe IS NULL/);
+  const geographic=geo.buildCommercialMissingAmountsQuery({role:'admin'},{...filters,type:'paises'},scope);
+  assertArturoRule(geographic.sql);assert.match(geographic.sql,/arturo_amount\.importe IS NULL/);
+});
+
+// Rafael: el cambio de cartera no debe conceder permiso sobre otros equipos.
+const rafaelTeam = ['001','002','004','006','007','011','020','010','023'];
+const rafaelUser = {role:'comercial',codrepre:'001',codrepres:[...rafaelTeam,'003','008','009','024','014']};
+function assertRafaelRule(sql, { adminTerritories = false } = {}) {
+  assert.match(sql,/fecha::date < DATE '2026-09-01'/);
+  assert.match(sql,/fecha::date >= DATE '2026-09-01'/);
+  assert.match(sql,/IN \('001','002','004','006','007','011','020'\)/);
+  assert.match(sql,/IN \('001','002','004','006','007','011','020','010','023'\)/);
+  assert.match(sql,/NOT IN \('29','23','11'\)/);
+  assert.match(sql,/NOT IN \('29'\)/);
+  assert.match(sql,/NOT IN \('GEI',''\)/);
+  assert.match(sql,/BTRIM\(COALESCE\(c\.codclien::text, ''\)\) NOT IN \('430003069','430079015'\)/);
+  assert.match(sql,/BTRIM\(COALESCE\(f[v]?\.codclien::text, ''\)\) NOT IN \('430003069','430079015'\)/);
+  // H/HH no se excluye por la regla de Arturo: se aplica el permiso general.
+  if (!adminTerritories) assert.match(sql,/2026-11-12/);
+  assert.doesNotMatch(sql,/NOT IN \('GEI','H','HH',''\)/);
+}
+for (const type of types) test(`Rafael ${type}: identical scope in preview, Excel and PDF`, async()=>{
+  const query={...queryFor(type),representante:'001',cartera:'equipo'};
+  const responses=[];
+  for(const path of formats) {
+    const result=await request(path,{role:'admin'},query);
+    assert.equal(result.response.statusCode,200,JSON.stringify(result.response.body));
+    const data=result.calls.filter(c=>!isMetadata(c.sql));
+    assert.equal(data.length,type.startsWith('articulos_')?2:1);
+    for(const {sql,params} of data) {
+      assertRafaelRule(sql);
+      assert.ok(params.some(p=>JSON.stringify(p)===JSON.stringify(rafaelTeam)));
+      assert.equal(params[4],true);
+      if(type.startsWith('articulos_')) {
+        assert.match(sql,/NOT LIKE 'POR%'/);
+        assert.ok(params.some(p=>JSON.stringify(p)==='["ARE","BAS","FLA","HAR","CJM"]'));
+      } else {
+        assert.match(sql,/LEFT JOIN LATERAL/);
+        assert.match(sql,/SUM\(al\.impbruto::numeric\)/);
+        assert.match(sql,/al\.ejercicio = f[v]?\.ejercicio/);
+        assert.match(sql,/al\.canal = f[v]?\.canal/);
+        assert.match(sql,/NOT LIKE 'POR%'/);
+        assert.match(sql,/rafael_amount\.importe/);
+      }
+    }
+    if(path==='/preview') assert.equal(result.response.body.filters.rafaelRules,true);
+    responses.push(data);
+  }
+  assert.deepEqual(responses[0],responses[1]);assert.deepEqual(responses[0],responses[2]);
+});
+test('Rafael login: intersections, individual selection and standard H/HH permission',async()=>{
+  assert.deepEqual(Array.from(service.resolveCommercialScope(rafaelUser,{cartera:'equipo'}).codrepres),rafaelTeam);
+  const restricted={...rafaelUser,codrepres:['020','023','003','024']};
+  assert.deepEqual(Array.from(service.resolveCommercialScope(restricted,{cartera:'equipo'}).codrepres),['001','020','023']);
+  const forbidden=await request('/preview',restricted,{...queryFor('analisis_clientes'),representante:'003'});
+  assert.equal(forbidden.response.statusCode,403);
+  const direct=await request('/preview',restricted,{...queryFor('analisis_clientes'),representante:'020'});
+  assert.equal(direct.response.statusCode,200);
+  for(const {sql,params} of direct.calls.filter(c=>!isMetadata(c.sql))) {
+    assertRafaelRule(sql);assert.ok(params.some(p=>JSON.stringify(p)==='["020"]'));assert.equal(params[4],false);
+  }
+});
+test('Rafael own-only admin selection remains individual; Arturo and unselected admin retain their previous rules',async()=>{
+  const own=await request('/preview',{role:'admin'},{...queryFor('analisis_clientes'),representante:'001',cartera:'propia'});
+  assert.equal(own.response.statusCode,200);
+  assert.ok(own.calls.some(c=>c.params.some(p=>JSON.stringify(p)==='["001"]')));
+  for(const [user,query] of [[{role:'admin'},queryFor('analisis_clientes')],[{role:'admin'},{...queryFor('analisis_clientes'),representante:'003'}],[commercial,queryFor('analisis_clientes')]]) {
+    const result=await request('/preview',user,query);
+    assert.equal(result.response.statusCode,200);
+    assert.ok(result.calls.every(c=>!c.sql.includes('430003069')&&!c.sql.includes('rafael_amount')));
+  }
+});
+test('Rafael location and client suggestions apply the same exclusions, even with direct client filter',async()=>{
+  for(const path of ['/ubicaciones','/clientes/search']) {
+    const result=await request(path,rafaelUser,{...queryFor('articulos_provincia'),cliente:'430003069'});
+    assert.equal(result.response.statusCode,200);
+    for(const {sql,params} of result.calls.filter(c=>!isMetadata(c.sql))) {
+      assertRafaelRule(sql);assert.ok(params.some(p=>JSON.stringify(p)===JSON.stringify(rafaelTeam)));
+    }
+  }
+});
+test('Rafael diagnostics keep incomplete lines visible; no implicit fallback to header gross',async()=>{
+  const filters=service.parseCommercialFilters(queryFor('analisis_clientes'));
+  const scope={...await service.resolveCommercialReportScope({role:'admin'},{...filters,representative:'001'},{db:makeDb()}),user:{role:'admin'},invoiceRepresentativeColumn:'codrepre'};
+  const query=service.buildCommercialMissingInvoicesQuery(scope,filters);
+  assertRafaelRule(query.sql);assert.match(query.sql,/rafael_amount\.importe IS NULL/);assert.match(query.sql,/COUNT\(al\.impbruto\) = 0/);
+  const geographic=geo.buildCommercialMissingAmountsQuery({role:'admin'},{...filters,type:'paises'},scope);
+  assertRafaelRule(geographic.sql);assert.match(geographic.sql,/rafael_amount\.importe IS NULL/);
+});
+
+// El alcance elegido por Administración debe ser idéntico en TODOS los informes
+// y en los selectores auxiliares. Antes, los informes territoriales ignoraban propia.
+for (const representative of ['003','001']) for (const type of types) {
+  test(`National ${representative} ${type}: admin own-only scope is consistent in report and selectors`, async () => {
+    for (const path of [...formats, '/ubicaciones', '/clientes/search']) {
+      const {response,calls} = await request(path,{role:'admin'},{...queryFor(type),representante:representative,cartera:'propia'});
+      assert.equal(response.statusCode,200, `${path}: ${JSON.stringify(response.body)}`);
+      const data=calls.filter(c=>!isMetadata(c.sql));
+      assert.ok(data.length);
+      for (const {sql,params} of data) {
+        assert.ok(params.some(p=>JSON.stringify(p)===JSON.stringify([representative])), `${path}: ${JSON.stringify(params)}`);
+        assert.ok(!params.some(p=>Array.isArray(p)&&p.includes('020')), 'Own-only must not include Carrá');
+        if(representative==='003') assertArturoRule(sql); else assertRafaelRule(sql, {adminTerritories:path === '/ubicaciones'});
+      }
+    }
+  });
+}
+
+test('Admin with no selected representative keeps the general scope even if own-only was sent', async()=>{
+  for(const type of types){
+    const {response,calls}=await request('/preview',{role:'admin'},{...queryFor(type),cartera:'propia'});
+    assert.equal(response.statusCode,200);
+    assert.equal(response.body.filters.cartera,'equipo');
+    assert.ok(calls.every(c=>!c.sql.includes('arturo_amount')&&!c.sql.includes('rafael_amount')));
+  }
+});

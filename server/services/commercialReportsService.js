@@ -70,10 +70,93 @@ export function parseCommercialFilters(query = {}) {
   return { from, to, prevFrom: previousCommercialYearDate(from), prevTo: previousCommercialYearDate(to), type, cartera, representative, search, pais, provincia, cliente, orden, ordenClientes, actividad };
 }
 
+// Reglas documentadas del responsable nacional Arturo Hidalgo (003).
+// El cambio del 01/09/2026 se aplica a la fecha de cada factura, no a la
+// fecha de generación. Antes de 2026 se usa provisionalmente el primer
+// tramo para las comparativas; después de octubre se prolonga el segundo.
+const ARTURO_TEAM = Object.freeze(['003','008','009','010','020','023','024']);
+const ARTURO_CURRENT_TEAM = Object.freeze(['003','008','009','020','024']);
+const ARTURO_CUTOFF = '2026-09-01';
+const ARTURO_PROVINCES_BEFORE = "'04','14','18','21','41'";
+const ARTURO_PROVINCES_AFTER = "'04','11','14','18','21','23','41'";
+const isArturo = value => ['003','3'].includes(clean(value));
+function hasArturoRules(scope) {
+  return scope.arturoRules === true || (scope.role === 'admin'
+    && isArturo(scope.selectedRepresentative || scope.representative));
+}
+function arturoTerritory(country, province, excluded) {
+  return `(UPPER(BTRIM(COALESCE(${country}::text, ''))) <> 'ES'
+    OR LPAD(BTRIM(COALESCE(${province}::text, '')), 2, '0') NOT IN (${excluded}))`;
+}
+function arturoInvoiceRule(invoice, alias) {
+  const country = `${alias}.codpais`, province = `${alias}.codprovi`;
+  return `(${invoice} = '024' OR (
+    (${alias}.fecha::date < DATE '${ARTURO_CUTOFF}' AND ${invoice} IN ('003','008','009','010','020','023')
+      AND ${arturoTerritory(country, province, ARTURO_PROVINCES_BEFORE)})
+    OR (${alias}.fecha::date >= DATE '${ARTURO_CUTOFF}' AND ${invoice} IN ('003','008','009','020')
+      AND ${arturoTerritory(country, province, ARTURO_PROVINCES_AFTER)})))
+    AND UPPER(BTRIM(COALESCE(${alias}.codserfacventa::text, ''))) NOT IN ('GEI','H','HH','')`;
+}
+// La cartera sin actividad sigue siendo la actual. Los representantes
+// históricos se recuperan por sus facturas, no por una cartera ya reasignada.
+function arturoPortfolioRule() {
+  return `(BTRIM(c.codrepre::text) = '024' OR (BTRIM(c.codrepre::text) IN (${ARTURO_CURRENT_TEAM.filter(c => c !== '024').map(c => `'${c}'`).join(',')})
+    AND ${arturoTerritory('c.codpais', 'c.codprovi', ARTURO_PROVINCES_AFTER)}))`;
+}
+// Rafael García (001): cambio de reparto nacional el 01/09/2026.
+// GEI y ambos códigos de Buccara quedan fuera; H/HH conserva el control
+// general por usuario y fecha (a diferencia del criterio específico de Arturo).
+const RAFAEL_BEFORE_TEAM = Object.freeze(['001','002','004','006','007','011','020']);
+const RAFAEL_TEAM = Object.freeze([...RAFAEL_BEFORE_TEAM,'010','023']);
+const RAFAEL_CUTOFF = '2026-09-01';
+const RAFAEL_PROVINCES_BEFORE = "'29','23','11'";
+const RAFAEL_PROVINCES_AFTER = "'29'";
+const RAFAEL_EXCLUDED_CLIENTS = "'430003069','430079015'";
+const isRafael = value => ['001','1'].includes(clean(value));
+function hasRafaelRules(scope) {
+  return scope.rafaelRules === true || (scope.role === 'admin'
+    && isRafael(scope.selectedRepresentative || scope.representative));
+}
+function rafaelClientRule(alias) {
+  return `BTRIM(COALESCE(${alias}.codclien::text, '')) NOT IN (${RAFAEL_EXCLUDED_CLIENTS})`;
+}
+function rafaelInvoiceRule(invoice, alias) {
+  const country = `${alias}.codpais`, province = `${alias}.codprovi`;
+  return `(((${alias}.fecha::date < DATE '${RAFAEL_CUTOFF}' AND ${invoice} IN (${RAFAEL_BEFORE_TEAM.map(c => `'${c}'`).join(',')})
+    AND ${arturoTerritory(country, province, RAFAEL_PROVINCES_BEFORE)})
+    OR (${alias}.fecha::date >= DATE '${RAFAEL_CUTOFF}' AND ${invoice} IN (${RAFAEL_TEAM.map(c => `'${c}'`).join(',')})
+    AND ${arturoTerritory(country, province, RAFAEL_PROVINCES_AFTER)}))
+    AND UPPER(BTRIM(COALESCE(${alias}.codserfacventa::text, ''))) NOT IN ('GEI','')
+    AND ${rafaelClientRule(alias)})`;
+}
+function rafaelPortfolioRule() {
+  return `(BTRIM(c.codrepre::text) IN (${RAFAEL_TEAM.map(c => `'${c}'`).join(',')})
+    AND ${arturoTerritory('c.codpais', 'c.codprovi', RAFAEL_PROVINCES_AFTER)}
+    AND ${rafaelClientRule('c')})`;
+}
+// Una única agregación de líneas por factura, con todas las claves del ERP.
+// Se conserva el NULL si faltan importes; las filas vacías del sincronizador
+// (sin artículo, cantidad ni importe) no son líneas económicas.
+function nationalReportAmount(alias, amountAlias) {
+  const keys = ['ejercicio','canal','codserfacventa','nfacventa','codclien'];
+  const match = keys.map(k => `al.${k} = ${alias}.${k}`).join(' AND ');
+  return {
+    amountExpression: `${amountAlias}.importe`,
+    amountJoin: `LEFT JOIN LATERAL (
+      SELECT CASE WHEN ${alias}.impbruto IS NULL OR COUNT(al.impbruto) = 0
+        OR COUNT(*) FILTER (WHERE al.impbruto IS NULL AND
+          (NULLIF(BTRIM(al.codprodu::text), '') IS NOT NULL OR al.cantidad IS NOT NULL)) > 0
+        THEN NULL ELSE COALESCE(SUM(al.impbruto::numeric) FILTER (WHERE
+          UPPER(BTRIM(COALESCE(al.codprodu::text, ''))) NOT LIKE 'POR%'), 0) END AS importe
+      FROM public.albventa_linea al WHERE ${match}
+    ) ${amountAlias} ON TRUE`,
+  };
+}
+
 // No se admiten roles genéricos ni se aceptan códigos de cartera suministrados por un comercial.
 export function resolveCommercialScope(user, filters) {
   const role = clean(user?.role).toLowerCase();
-  if (role === 'admin') return { role, representative: filters.representative || null, codrepres: undefined, codclien: undefined, ownerRepresentative: filters.representative || null };
+  if (role === 'admin') return { role, representative: filters.representative || null, codrepres: undefined, codclien: undefined, ownerRepresentative: filters.representative || null, ...(isArturo(filters.representative) && { arturoRules: true }), ...(isRafael(filters.representative) && { rafaelRules: true }) };
   if (!['comercial', 'decoandyou'].includes(role)) throw new CommercialReportError('Informes reservados a comerciales y administradores.', 403, 'COMMERCIAL_REPORT_FORBIDDEN');
   const individual = filters.representative;
   if (individual && role !== 'comercial') throw new CommercialReportError('No puedes seleccionar otro representante.', 403, 'COMMERCIAL_REPORT_FORBIDDEN');
@@ -81,6 +164,10 @@ export function resolveCommercialScope(user, filters) {
   const access = filters.cartera === 'propia'
     ? resolveClientDirectoryAccess(scopedUser, 'propia')
     : normalizeUserClientAccess(scopedUser);
+  const arturoRules = role === 'comercial' && isArturo(scopedUser.codrepre) && access.codclien === undefined;
+  const rafaelRules = role === 'comercial' && isRafael(scopedUser.codrepre) && access.codclien === undefined;
+  if (arturoRules && Array.isArray(access.codrepres)) access.codrepres = access.codrepres.filter(code => ARTURO_TEAM.includes(code));
+  if (rafaelRules && Array.isArray(access.codrepres)) access.codrepres = access.codrepres.filter(code => RAFAEL_TEAM.includes(code));
   if (role === 'comercial' && (access.codclien !== undefined || !Array.isArray(access.codrepres) || !access.codrepres.length)) {
     throw new CommercialReportError('Tu usuario no tiene cartera asignada. Contacta con Administración.', 403, 'COMMERCIAL_NO_PORTFOLIO');
   }
@@ -91,9 +178,9 @@ export function resolveCommercialScope(user, filters) {
   if (individual) {
     if (access.codclien !== undefined || !access.codrepres?.includes(individual))
       throw new CommercialReportError('No puedes seleccionar otro representante.', 403, 'COMMERCIAL_REPORT_FORBIDDEN');
-    return { role, representative: null, ownerRepresentative: individual === owner ? owner : null, ...access, codrepres: [individual] };
+    return { role, representative: null, ownerRepresentative: individual === owner ? owner : null, ...access, codrepres: [individual], ...(arturoRules && { arturoRules: true }), ...(rafaelRules && { rafaelRules: true }) };
   }
-  return { role, representative: null, ownerRepresentative: owner, ...access };
+  return { role, representative: null, ownerRepresentative: owner, ...access, ...(arturoRules && { arturoRules: true }), ...(rafaelRules && { rafaelRules: true }) };
 }
 
 // Una selección del administrador identifica al responsable de un equipo, no
@@ -115,8 +202,14 @@ export async function resolveCommercialReportScope(user, filters, { db = pool } 
   const scope = resolveCommercialScope(user, filters);
   if (scope.role !== 'admin' || !scope.representative) return scope;
   const selected = scope.representative;
-  if (filters.cartera === 'propia' && ['articulos_pais', 'articulos_provincia', 'articulos_cliente', 'analisis_clientes'].includes(filters.type))
+  if (filters.cartera === 'propia')
     return { ...scope, representative: null, selectedRepresentative: selected, codrepres: [selected], ownerRepresentative: selected };
+  // Para Arturo, el administrador aplica los códigos históricos aprobados,
+  // no el listado de usuarios que también contiene otros comerciales.
+  if (hasArturoRules(scope)) return { ...scope, representative: null, selectedRepresentative: selected,
+    codrepres: [...ARTURO_TEAM], ownerRepresentative: selected };
+  if (hasRafaelRules(scope)) return { ...scope, representative: null, selectedRepresentative: selected,
+    codrepres: [...RAFAEL_TEAM], ownerRepresentative: selected };
   const { rows } = await db.query(`SELECT codrepres FROM public.usuarios
     WHERE BTRIM(codrepre::text) = $1`, [selected]);
   const permitted = new Set([selected]);
@@ -345,9 +438,22 @@ export function buildCommercialSalesScope(scope, filters, params, alias = 'f', c
       AND UPPER(BTRIM(COALESCE(${alias}.codserfacventa::text, ''))) NOT IN ('H','HH',''))`;
     sales.splice(0, sales.length, `((${originalSales}) AND NOT ${manuel} OR ${exceptional})`);
   }
+  const arturo = hasArturoRules(scope);
+  if (arturo) {
+    portfolio.push(arturoPortfolioRule());
+    sales.push(arturoInvoiceRule(invoice, alias));
+  }
   // Los clientes explícitamente autorizados (p.ej. DECOANDYOU) siguen limitados.
-  const where = buildCommercialPortfolioWhere({ ...scope, codrepres: undefined, representative: null }, filters, params);
-  return { where, portfolio: portfolio.join(' AND ') || 'TRUE', sales: sales.join(' AND ') || 'TRUE', invoice };
+  const rafael = hasRafaelRules(scope);
+  if (rafael) {
+    portfolio.push(rafaelPortfolioRule());
+    sales.push(rafaelInvoiceRule(invoice, alias));
+  }
+  const baseWhere = buildCommercialPortfolioWhere({ ...scope, codrepres: undefined, representative: null }, filters, params);
+  const where = rafael ? `${baseWhere} AND ${rafaelClientRule('c')}` : baseWhere;
+  const netFreight = arturo || rafael;
+  return { where, portfolio: portfolio.join(' AND ') || 'TRUE', sales: sales.join(' AND ') || 'TRUE', invoice, arturo, rafael, netFreight,
+    ...(netFreight ? nationalReportAmount(alias, arturo ? 'arturo_amount' : 'rafael_amount') : { amountExpression: `${alias}.impbruto`, amountJoin: '' }) };
 }
 
 // Buscador exclusivo de informes: no amplía permisos sobre la ficha del cliente.
@@ -356,7 +462,7 @@ export async function searchCommercialReportClients(user, raw, { db = pool, invo
   const type = raw.type === 'sin_facturacion' ? 'sin_facturacion'
     : ['provincias','articulos_provincia'].includes(raw.type) ? raw.type : ['articulos_pais', 'articulos_provincia', 'articulos_cliente'].includes(raw.type) ? 'articulos_pais' : 'cartera';
   const filters = parseCommercialFilters({ ...raw, type, search: raw.query, cliente: '' });
-  const scopeFilters = ['articulos_pais', 'articulos_provincia', 'articulos_cliente', 'analisis_clientes'].includes(raw.type) ? { ...filters, type: raw.type } : filters;
+  const scopeFilters = REPORT_TYPES.has(raw.type) ? { ...filters, type: raw.type } : filters;
   const scope = { ...await resolveCommercialReportScope(user, scopeFilters, { db }), user, invoiceRepresentativeColumn };
   if (filters.search.length < 2) return [];
   const onlyPortfolio = type === 'sin_facturacion';
@@ -380,7 +486,7 @@ export async function searchCommercialReportClients(user, raw, { db = pool, invo
 
 export function buildCommercialQuery(scope, filters) {
   const params = [filters.from, filters.to, filters.prevFrom, filters.prevTo, canViewClientHInvoices(scope.user)];
-  const { where, portfolio, sales, invoice } = buildCommercialSalesScope(scope, filters, params, 'fv');
+  const { where, portfolio, sales, invoice, amountExpression, amountJoin } = buildCommercialSalesScope(scope, filters, params, 'fv');
   const sql = `
     SELECT BTRIM(c.codclien::text) AS codigo,
       MAX(c.razclien::text) AS cliente,
@@ -394,13 +500,13 @@ export function buildCommercialQuery(scope, filters) {
       BOOL_OR((${portfolio}) IS TRUE) AS en_cartera,
       MAX(CASE WHEN (${portfolio}) THEN BTRIM(c.codrepre::text) END) AS representante_cartera,
       COALESCE(SUM(CASE WHEN fv.fecha::date BETWEEN $1::date AND $2::date
-                         THEN fv.impbruto::numeric ELSE 0 END), 0) AS actual,
+                         THEN ${amountExpression}::numeric ELSE 0 END), 0) AS actual,
       COALESCE(SUM(CASE WHEN fv.fecha::date BETWEEN $3::date AND $4::date
-                         THEN fv.impbruto::numeric ELSE 0 END), 0) AS anterior,
-      COUNT(fv.codclien) FILTER (WHERE fv.impbruto IS NULL)::int AS documentos_sin_importe,
-      COUNT(fv.codclien) FILTER (WHERE fv.impbruto IS NULL
+                         THEN ${amountExpression}::numeric ELSE 0 END), 0) AS anterior,
+      COUNT(fv.codclien) FILTER (WHERE ${amountExpression} IS NULL)::int AS documentos_sin_importe,
+      COUNT(fv.codclien) FILTER (WHERE ${amountExpression} IS NULL
         AND fv.fecha::date BETWEEN $1::date AND $2::date)::int AS sin_importe_actual,
-      COUNT(fv.codclien) FILTER (WHERE fv.impbruto IS NULL
+      COUNT(fv.codclien) FILTER (WHERE ${amountExpression} IS NULL
         AND fv.fecha::date BETWEEN $3::date AND $4::date)::int AS sin_importe_anterior,
       COUNT(fv.codclien) FILTER (WHERE fv.fecha::date BETWEEN $1::date AND $2::date)::int AS documentos_actual,
       COUNT(fv.codclien) FILTER (WHERE fv.fecha::date BETWEEN $3::date AND $4::date)::int AS documentos_anterior,
@@ -414,6 +520,7 @@ export function buildCommercialQuery(scope, filters) {
       AND ( $5::boolean OR UPPER(BTRIM(COALESCE(fv.codserfacventa::text, ''))) NOT IN ('H', 'HH', '')
         OR (UPPER(BTRIM(COALESCE(fv.codserfacventa::text, ''))) IN ('H', 'HH')
           AND fv.fecha::date < DATE '${CLIENT_H_INVOICE_CUTOFF_DATE}') )
+    ${amountJoin}
     WHERE ${where}${filters.type === 'sin_facturacion' ? ` AND (${portfolio})` : portfolio === 'TRUE' ? '' : ` AND ((${portfolio}) OR fv.codclien IS NOT NULL)`}
     GROUP BY BTRIM(c.codclien::text)
     ORDER BY MAX(c.razclien::text), BTRIM(c.codclien::text)
@@ -427,7 +534,7 @@ export function buildCommercialQuery(scope, filters) {
 export function buildCommercialMissingInvoicesQuery(scope, filters) {
   const params = [filters.from, filters.to, filters.prevFrom, filters.prevTo,
     canViewClientHInvoices(scope.user)];
-  const { where, portfolio, sales, invoice } = buildCommercialSalesScope(scope, filters, params, 'fv');
+  const { where, portfolio, sales, invoice, amountExpression, amountJoin } = buildCommercialSalesScope(scope, filters, params, 'fv');
   const sql = `SELECT BTRIM(c.codclien::text) AS cliente_codigo,
       COALESCE(BTRIM(c.razclien::text), '') AS cliente,
       COALESCE(${invoice}, '') AS representante,
@@ -444,7 +551,8 @@ export function buildCommercialMissingInvoicesQuery(scope, filters) {
       AND ($5::boolean OR UPPER(BTRIM(COALESCE(fv.codserfacventa::text, ''))) NOT IN ('H', 'HH', '')
         OR (UPPER(BTRIM(COALESCE(fv.codserfacventa::text, ''))) IN ('H','HH')
           AND fv.fecha::date < DATE '${CLIENT_H_INVOICE_CUTOFF_DATE}'))
-    WHERE ${where}${filters.type === 'sin_facturacion' ? ` AND (${portfolio})` : ''} AND fv.impbruto IS NULL
+    ${amountJoin}
+    WHERE ${where}${filters.type === 'sin_facturacion' ? ` AND (${portfolio})` : ''} AND ${amountExpression} IS NULL
     ORDER BY fv.fecha DESC, BTRIM(c.codclien::text)
     LIMIT 20001`;
   return { sql, params };
@@ -551,7 +659,10 @@ export function makeCommercialReport(rows = [], filters = {}, scope = {}) {
 
 export async function loadCommercialReport(user, raw, { db = pool, invoiceRepresentativeColumn } = {}) {
   const filters = parseCommercialFilters(raw);
+  if (clean(user?.role).toLowerCase() === 'admin' && !filters.representative) filters.cartera = 'equipo';
   const scope = { ...await resolveCommercialReportScope(user, filters, { db }), invoiceRepresentativeColumn };
+  if (scope.arturoRules) filters.arturoRules = true;
+  if (scope.rafaelRules) filters.rafaelRules = true;
   // Usuario de la sesión solo se utiliza al construir el SQL y nunca se envía al cliente.
   const { sql, params } = buildCommercialQuery({ ...scope, user }, filters);
   const { rows } = await db.query(sql, params);
@@ -828,6 +939,15 @@ export async function createCommercialExcel(report, { xlsx } = {}) {
           ? 'Cuidar los clientes principales y comprobar si la cartera depende demasiado de unos pocos.'
           : 'Revisar la actividad de la cartera y contactar con los clientes sin facturas recientes.'],
     ['Importante', 'Facturación no significa dinero cobrado ni beneficio. La cartera refleja su asignación actual; las ventas se atribuyen al representante de la factura. No se convierten monedas; los datos no deben sumarse entre divisas distintas.'],
+    ...((filters.arturoRules || filters.rafaelRules) ? [[english ? 'National team: reading the figures' : 'Equipo nacional: interpretación de cifras', english
+      ? 'Territorial eligibility uses the invoice location; report filters and groups use the current customer record. Carrá can appear under both managers: do not add their individual reports to obtain the overall total. Product reports cover only the five official brands.'
+      : 'La atribución territorial usa la ubicación de la factura; los filtros y grupos del informe usan la ficha actual del cliente. Carrá puede figurar en ambos responsables: no sumes sus informes individuales para obtener el total general. Los informes de productos solo incluyen las cinco marcas oficiales.']] : []),
+    ...(filters.arturoRules ? [[english ? 'Arturo Hidalgo: scope' : 'Arturo Hidalgo: criterio de facturación', english
+      ? 'Historical representative and province rules change on 1 September 2026. Peppa Studio (024) is included without territorial exclusions. GEI, H/HH and freight lines are excluded. Rules before January 2026 and after October 2026 are provisional.'
+      : 'Las reglas de representantes y provincias cambian el 01/09/2026. Peppa Studio (024) se incluye sin exclusiones territoriales. Se excluyen GEI, H/HH y líneas de portes. Las reglas anteriores a enero y posteriores a octubre de 2026 son provisionales.']] : []),
+    ...(filters.rafaelRules ? [[english ? 'Rafael García: scope' : 'Rafael García: criterio de facturación', english
+      ? 'Historical representative and province rules change on 1 September 2026. GEI, both Buccara client codes and freight lines are excluded. H/HH follows the existing access rules. Rules outside January–October 2026 are provisional.'
+      : 'Las reglas de representantes y provincias cambian el 01/09/2026. Se excluyen GEI, los dos códigos de cliente de Buccara y las líneas de portes. H/HH sigue las reglas generales de acceso. Los criterios fuera de enero–octubre de 2026 son provisionales.']] : []),
     ['¿Cómo se aplican los permisos?', 'Se respetan la cartera, los subrepresentantes y las restricciones de las series H/HH del usuario.'],
   ]);
   const englishChart = english ? (filters.type === 'analisis_clientes' ? clientReportChartEnglish(report, chartHelp) : {...commercialDocumentChart(report,chartHelp), title:commercialDocumentChart(report,chartHelp).mainTitle}) : null;

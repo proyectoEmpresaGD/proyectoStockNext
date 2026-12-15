@@ -78,7 +78,8 @@ function clientCte(where, portfolio = 'TRUE') {
 // País sin elegir: grupos por país + representante. País elegido: CADA cliente
 // de ese país, incluso si no ha tenido facturas durante el período.
 export function buildCommercialGeographyQuery(user, filters, overrideScope) {
-  const { params, where, portfolio, sales, invoice } = baseScope(user, filters, overrideScope);
+  const { params, where, portfolio, sales, invoice, netFreight, amountExpression = 'f.impbruto', amountJoin = '' } = baseScope(user, filters, overrideScope);
+  const totalAmount = netFreight ? 'f.report_importe' : 'f.impbruto';
   const isProvince = filters.type === 'provincias';
   const byClient = (filters.type === 'paises' && !!filters.pais) || (isProvince && !!filters.provincia);
   const dimensions = byClient
@@ -90,14 +91,15 @@ export function buildCommercialGeographyQuery(user, filters, overrideScope) {
   const monthly = Array.from({ length: 12 }, (_, index) => {
     const month = String(index + 1).padStart(2, '0');
     return [`COALESCE(SUM(CASE WHEN f.fecha::date BETWEEN $1::date AND $2::date
-          AND EXTRACT(MONTH FROM f.fecha::date) = ${index + 1} THEN f.impbruto::numeric ELSE 0 END),0) AS mes_actual_${month}`,
+          AND EXTRACT(MONTH FROM f.fecha::date) = ${index + 1} THEN ${totalAmount}::numeric ELSE 0 END),0) AS mes_actual_${month}`,
       `COALESCE(SUM(CASE WHEN f.fecha::date BETWEEN $3::date AND $4::date
-          AND EXTRACT(MONTH FROM f.fecha::date) = ${index + 1} THEN f.impbruto::numeric ELSE 0 END),0) AS mes_anterior_${month}`].join(',\n       ');
+          AND EXTRACT(MONTH FROM f.fecha::date) = ${index + 1} THEN ${totalAmount}::numeric ELSE 0 END),0) AS mes_anterior_${month}`].join(',\n       ');
   }).join(',\n       ');
   const sql = `${clientCte(where, portfolio)},
     facturas_autorizadas AS (
-      SELECT f.*, COALESCE(${invoice}, '') AS representante_factura
+      SELECT f.*, COALESCE(${invoice}, '') AS representante_factura${netFreight ? `, ${amountExpression} AS report_importe` : ''}
       FROM public.facventa f JOIN cartera c ON BTRIM(f.codclien::text)=c.codigo
+      ${amountJoin}
       WHERE ((f.fecha::date BETWEEN $1::date AND $2::date) OR (f.fecha::date BETWEEN $3::date AND $4::date))
         AND ${invoicesConditions('f')} AND (${sales})
     ),
@@ -129,13 +131,13 @@ export function buildCommercialGeographyQuery(user, filters, overrideScope) {
        COUNT(DISTINCT c.codigo) FILTER (WHERE f.fecha::date BETWEEN $1::date AND $2::date)::int clientes_actual,
        COUNT(f.codclien) FILTER (WHERE f.fecha::date BETWEEN $1::date AND $2::date)::int documentos_actual,
        COUNT(f.codclien) FILTER (WHERE f.fecha::date BETWEEN $3::date AND $4::date)::int documentos_anterior,
-       COUNT(f.codclien) FILTER (WHERE f.impbruto IS NULL)::int sin_importe,
-       COUNT(f.codclien) FILTER (WHERE f.impbruto IS NULL
+       COUNT(f.codclien) FILTER (WHERE ${totalAmount} IS NULL)::int sin_importe,
+       COUNT(f.codclien) FILTER (WHERE ${totalAmount} IS NULL
          AND f.fecha::date BETWEEN $1::date AND $2::date)::int sin_importe_actual,
-       COUNT(f.codclien) FILTER (WHERE f.impbruto IS NULL
+       COUNT(f.codclien) FILTER (WHERE ${totalAmount} IS NULL
          AND f.fecha::date BETWEEN $3::date AND $4::date)::int sin_importe_anterior,
-       COALESCE(SUM(CASE WHEN f.fecha::date BETWEEN $1::date AND $2::date THEN f.impbruto::numeric ELSE 0 END),0) actual,
-       COALESCE(SUM(CASE WHEN f.fecha::date BETWEEN $3::date AND $4::date THEN f.impbruto::numeric ELSE 0 END),0) anterior,
+       COALESCE(SUM(CASE WHEN f.fecha::date BETWEEN $1::date AND $2::date THEN ${totalAmount}::numeric ELSE 0 END),0) actual,
+       COALESCE(SUM(CASE WHEN f.fecha::date BETWEEN $3::date AND $4::date THEN ${totalAmount}::numeric ELSE 0 END),0) anterior,
        ${monthly}
     FROM cartera_por_representante c
     LEFT JOIN facturas_autorizadas f ON BTRIM(f.codclien::text)=c.codigo
@@ -150,7 +152,7 @@ export function buildCommercialGeographyQuery(user, filters, overrideScope) {
 // realmente NULL. Reutiliza exactamente la cartera y las reglas de series del
 // informe y muestra documentos identificables, sin sustituir NULL por cero.
 export function buildCommercialMissingAmountsQuery(user, filters, overrideScope) {
-  const { params, where, portfolio, sales, invoice } = baseScope(user, filters, overrideScope);
+  const { params, where, portfolio, sales, invoice, netFreight, amountExpression = 'f.impbruto', amountJoin = '' } = baseScope(user, filters, overrideScope);
   const sql = `${clientCte(where, portfolio)}
     SELECT c.pais, c.provincia, COALESCE(${invoice}, '') AS representante, c.codigo AS cliente_codigo, c.cliente,
       BTRIM(COALESCE(to_jsonb(f)->>'codserfacventa', '')) AS serie,
@@ -163,7 +165,8 @@ export function buildCommercialMissingAmountsQuery(user, filters, overrideScope)
       AND ((f.fecha::date BETWEEN $1::date AND $2::date)
         OR (f.fecha::date BETWEEN $3::date AND $4::date))
       AND ${invoicesConditions('f')} AND (${sales})
-    WHERE f.impbruto IS NULL
+    ${amountJoin}
+    WHERE ${amountExpression} IS NULL
     ORDER BY CASE WHEN f.fecha::date BETWEEN $1::date AND $2::date
       THEN 0 ELSE 1 END, f.fecha DESC, c.pais, c.codigo
     LIMIT 20001`;
@@ -491,7 +494,7 @@ export async function getProductSchema(db, { quantityOnly = false } = {}) {
 }
 
 export function buildCommercialProductsQuery(user, filters, schema, portCodes = getPortesProductCodes(), overrideScope) {
-  const { params, where, portfolio, sales, invoice } = baseScope(user, filters, overrideScope);
+  const { params, where, portfolio, sales, invoice, netFreight } = baseScope(user, filters, overrideScope);
   const lines = schema.albventa_linea;
   const invoices = schema.facventa;
   const viaDelivery = schema.viaDelivery === true;
@@ -573,7 +576,7 @@ export function buildCommercialProductsQuery(user, filters, schema, portCodes = 
        AND $3::date <= $4::date
        AND ${invoicesConditions('f')} AND (${sales})
        AND NULLIF(BTRIM(l.codprodu::text),'') IS NOT NULL
-       AND UPPER(BTRIM(l.codprodu::text)) <> ALL(${portsParameter}::text[])
+       AND UPPER(BTRIM(l.codprodu::text)) <> ALL(${portsParameter}::text[])${netFreight ? "\n       AND UPPER(BTRIM(l.codprodu::text)) NOT LIKE 'POR%'" : ""}
        AND (p.marca = ANY(${brandsParameter}::text[]) OR COALESCE(p.marcas_distintas, 0) > 1)
      GROUP BY ${grouping}
      ORDER BY ${filters.orden === 'cantidad' ? 'unidades' : 'importe'} DESC, articulo
@@ -709,11 +712,14 @@ export function mergeProductYearComparison(current, previous) {
 
 export async function loadCommercialGeographyReport(user, raw, { db=pool, invoiceRepresentativeColumn }={}) {
   const filters = parseCommercialFilters(raw);
+  if (clean(user?.role).toLowerCase() === 'admin' && !filters.representative) filters.cartera = 'equipo';
   if (['articulos_pais','articulos_provincia','articulos_cliente'].includes(filters.type)) filters.orden = 'cantidad';
   if (!['paises','provincias','articulos_pais','articulos_provincia','articulos_cliente'].includes(filters.type))
     throw new CommercialReportError('Tipo de informe territorial no reconocido.');
   const source = ['paises','provincias'].includes(filters.type) ? 'geo' : 'product';
   const scope = { ...await resolveCommercialReportScope(user, filters, { db }), invoiceRepresentativeColumn };
+  if (scope.arturoRules) filters.arturoRules = true;
+  if (scope.rafaelRules) filters.rafaelRules = true;
   // Reutilizar la MISMA consulta, esquema, cartera y restricciones del período
   // anterior. Nunca calcular porcentajes de artículos sin consultar sus líneas.
   const productSchema = source === 'product' ? await getProductSchema(db, { quantityOnly: true }) : null;
@@ -753,7 +759,7 @@ async function listPortfolioTerritories(user, raw, { db=pool, invoiceRepresentat
   const representative = clean(raw.representante);
   if (representative.length > 64) throw new CommercialReportError('Representante inválido.');
   const filters = {
-    type: ['articulos_pais','articulos_provincia','articulos_cliente'].includes(raw.type) ? raw.type : province ? 'provincias' : raw.type === 'analisis_clientes' ? raw.type : 'paises', representative,
+    type: ['paises','provincias','articulos_pais','articulos_provincia','articulos_cliente','analisis_clientes'].includes(raw.type) ? raw.type : province ? 'provincias' : 'paises', representative,
     cartera: raw.cartera === 'propia' ? 'propia' : 'equipo',
     search: '', cliente: '', pais: province ? 'ES' : '', provincia: '',
   };
@@ -882,6 +888,15 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
     ['Importante', geographic
       ? 'Se utiliza la ubicación actual del cliente. La facturación no es dinero cobrado; no se convierten monedas.'
       : 'Las cantidades solo son comparables si utilizan la misma unidad de medida. Solo se incluyen artículos de Arena, Bassari, Flamenco, Harbour y CJM; se excluyen portes.'],
+    ...((filters.arturoRules || filters.rafaelRules) ? [[english ? 'National team: reading the figures' : 'Equipo nacional: interpretación de cifras', english
+      ? 'Territorial eligibility uses the invoice location; report filters and groups use the current customer record. Carrá can appear under both managers: do not add their individual reports to obtain the overall total. Product reports cover only the five official brands.'
+      : 'La atribución territorial usa la ubicación de la factura; los filtros y grupos del informe usan la ficha actual del cliente. Carrá puede figurar en ambos responsables: no sumes sus informes individuales para obtener el total general. Los informes de productos solo incluyen las cinco marcas oficiales.']] : []),
+    ...(filters.arturoRules ? [[english ? 'Arturo Hidalgo: scope' : 'Arturo Hidalgo: criterio de facturación', english
+      ? 'Historical representative and province rules change on 1 September 2026. Peppa Studio (024) is included without territorial exclusions. GEI, H/HH and freight lines are excluded. Rules before January 2026 and after October 2026 are provisional.'
+      : 'Las reglas de representantes y provincias cambian el 01/09/2026. Peppa Studio (024) se incluye sin exclusiones territoriales. Se excluyen GEI, H/HH y líneas de portes. Las reglas anteriores a enero y posteriores a octubre de 2026 son provisionales.']] : []),
+    ...(filters.rafaelRules ? [[english ? 'Rafael García: scope' : 'Rafael García: criterio de facturación', english
+      ? 'Historical representative and province rules change on 1 September 2026. GEI, both Buccara client codes and freight lines are excluded. H/HH follows the existing access rules. Rules outside January–October 2026 are provisional.'
+      : 'Las reglas de representantes y provincias cambian el 01/09/2026. Se excluyen GEI, los dos códigos de cliente de Buccara y las líneas de portes. H/HH sigue las reglas generales de acceso. Los criterios fuera de enero–octubre de 2026 son provisionales.']] : []),
     ['Permisos', 'Se aplican las restricciones de cartera y de series H/HH configuradas para el usuario.'],
     ...(geographic ? [['¿Cómo interpretar la actividad de cartera?', 'Con facturas = clientes de la cartera actual con al menos una factura autorizada del representante en el período señalado, aunque sea un abono o de importe cero. Sin facturas en ambos = sin ninguna factura autorizada en los dos períodos.']] : []),
   ];
