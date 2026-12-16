@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 // src/pages/etiquetas/EtiquetaPersonalizable.jsx
@@ -37,6 +39,8 @@ const input =
 const LS_KEY = "etiquetaPersonalizable_v10";
 
 export default function EtiquetaPersonalizable() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     // Tamaño y fuente base
     const [wCm, setWCm] = useState(DEFAULT_W_CM);
     const [hCm, setHCm] = useState(DEFAULT_H_CM);
@@ -601,9 +605,7 @@ export default function EtiquetaPersonalizable() {
         <div className="cjm-page w-full min-h-screen">
             <div className="cjm-panel mx-auto max-w-[1400px] rounded-3xl p-4 sm:p-6">
                 <header className="flex items-center justify-between gap-3 mb-6">
-                    <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800">
-                        Generador de Etiquetas de Productos
-                    </h1>
+                    <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800">{"" + ptLabel("Generador de Etiquetas de Productos") + " "}</h1>
                     <div className="flex flex-wrap items-center gap-2">
                         <button className={btnGhost} onClick={() => setShowHelp(true)}>
                             <TranslatedText>¿Cómo funciona?</TranslatedText>
@@ -611,12 +613,8 @@ export default function EtiquetaPersonalizable() {
                         <button
                             className={`${btn} bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100`}
                             onClick={clearAll}
-                        >
-                            Limpiar lienzo
-                        </button>
-                        <button className={btnPrimary} onClick={downloadPDF}>
-                            Descargar PDF
-                        </button>
+                        >{"" + ptLabel("Limpiar lienzo") + " "}</button>
+                        <button className={btnPrimary} onClick={downloadPDF}>{"" + ptLabel("Descargar PDF") + " "}</button>
                     </div>
                 </header>
 
@@ -684,9 +682,7 @@ export default function EtiquetaPersonalizable() {
                                         type="checkbox"
                                         checked={snapToGrid}
                                         onChange={(e) => setSnapToGrid(e.target.checked)}
-                                    />
-                                    Imán a rejilla
-                                </label>
+                                    />{"" + ptLabel("Imán a rejilla") + " "}</label>
                             </div>
                         </div>
 
@@ -706,17 +702,13 @@ export default function EtiquetaPersonalizable() {
                                     type="checkbox"
                                     checked={showSafety}
                                     onChange={(e) => setShowSafety(e.target.checked)}
-                                />
-                                Margen seguridad
-                            </label>
+                                />{"" + ptLabel("Margen seguridad") + " "}</label>
                             <label className="inline-flex items-center gap-2 text-sm">
                                 <input
                                     type="checkbox"
                                     checked={showGuides}
                                     onChange={(e) => setShowGuides(e.target.checked)}
-                                />
-                                Guías
-                            </label>
+                                />{"" + ptLabel("Guías") + " "}</label>
                             <label className="inline-flex items-center gap-2 text-sm">
                                 <input
                                     type="checkbox"
@@ -806,9 +798,7 @@ export default function EtiquetaPersonalizable() {
 
                             <div className="mb-2">
                                 <div className="text-[12px] font-semibold text-slate-600 mb-2"><TranslatedText>Texto</TranslatedText></div>
-                                <button className={btnGhost} onClick={handleAddTextCentered}>
-                                    Agregar texto (centrado)
-                                </button>
+                                <button className={btnGhost} onClick={handleAddTextCentered}>{"" + ptLabel("Agregar texto (centrado)") + " "}</button>
                             </div>
                         </div>
                     </aside>
@@ -851,9 +841,7 @@ export default function EtiquetaPersonalizable() {
                                         removeEl(selected.id);
                                         setSelectedId(null);
                                     }}
-                                >
-                                    Borrar
-                                </button>
+                                >{"" + ptLabel("Borrar") + " "}</button>
                             </div>
                         )}
 
@@ -1100,8 +1088,8 @@ export default function EtiquetaPersonalizable() {
         </div>
         {showClearConfirm && (
             <ConfirmDialog
-                title="Limpiar lienzo"
-                message="Se eliminarán todos los elementos de la etiqueta y también el guardado automático de este navegador."
+                title={ptLabel("Limpiar lienzo")}
+                message={uiPt("Se eliminarán todos los elementos de la etiqueta y también el guardado automático de este navegador.")}
                 confirmLabel="Limpiar todo"
                 onConfirm={confirmClearAll}
                 onCancel={() => setShowClearConfirm(false)}

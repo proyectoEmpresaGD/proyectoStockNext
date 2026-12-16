@@ -1,9 +1,13 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LockKeyhole, Search, UserCheck, UserMinus, UsersRound } from 'lucide-react';
 
 export default function VacationParticipantsPanel({ apiBase, token, onChanged }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [rows, setRows] = useState([]);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('todos');
@@ -96,7 +100,7 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
                 <select value={filter} onChange={(event) => setFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
                     <option value="todos"><TranslatedText>Todos los usuarios</TranslatedText></option>
                     <option value="acceso-activo"><TranslatedText>Con acceso</TranslatedText></option>
-                    <option value="sin-departamento">Participantes sin departamento</option>
+                    <option value="sin-departamento">{"" + ptLabel("Participantes sin departamento") + ""}</option>
                     <option value="sin-acceso"><TranslatedText>Sin acceso</TranslatedText></option>
                     <option value="no-participa"><TranslatedText>No participan</TranslatedText></option>
                 </select>
@@ -107,7 +111,7 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
                 <LocalizedElement><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nombre, departamento, rol o email" className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm" /></LocalizedElement>
             </div>
 
-            {error && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+            {error && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{uiPt(error)}</p>}
 
             <div className="mt-4 overflow-x-auto rounded-xl border border-slate-100">
                 <table className="min-w-full text-left text-sm">
@@ -132,15 +136,15 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
                                 <tr key={row.empleado_id} className="border-t border-slate-100 align-middle">
                                     <td className="px-3 py-3">
                                         <p className="font-medium text-slate-800">{row.empleado_nombre}</p>
-                                        <p className="text-xs text-slate-500">{row.email || 'Sin email'}</p>
+                                        <p className="text-xs text-slate-500">{row.email || ptLabel("Sin email")}</p>
                                     </td>
-                                    <td className="px-3 py-3 text-slate-600">{row.departamento_real?.trim() || <span className="text-amber-800">Sin asignar</span>}</td>
+                                    <td className="px-3 py-3 text-slate-600">{row.departamento_real?.trim() || <span className="text-amber-800">{"" + ptLabel("Sin asignar") + ""}</span>}</td>
                                     <td className="px-3 py-3 text-slate-600">{row.role || '—'}</td>
                                     <td className="px-3 py-3">
                                         <div className="flex min-w-48 items-center justify-between gap-3">
                                             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${hasAccess ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
                                                 {hasAccess ? <UserCheck size={13} /> : <LockKeyhole size={13} />}
-                                                {isAdmin ? 'Siempre permitido' : hasAccess ? 'Permitido' : 'Bloqueado'}
+                                                {isAdmin ? ptLabel("Siempre permitido") : hasAccess ? 'Permitido' : 'Bloqueado'}
                                             </span>
                                             {!isAdmin && (
                                                 <button
@@ -149,7 +153,7 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
                                                     onClick={() => updateUser(row, { acceso_modulo: !hasAccess }, 'access')}
                                                     className={`rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${hasAccess ? 'border border-slate-200 text-slate-700 hover:bg-slate-50' : 'bg-slate-900 text-white'}`}
                                                 >
-                                                    {accessSaving ? 'Guardando…' : hasAccess ? 'Bloquear' : 'Permitir'}
+                                                    {accessSaving ? ptLabel("Guardando…") : hasAccess ? 'Bloquear' : 'Permitir'}
                                                 </button>
                                             )}
                                         </div>
@@ -158,7 +162,7 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
                                         <div className="flex min-w-44 items-center justify-between gap-3">
                                             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${participates ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-600'}`}>
                                                 {participates ? <UserCheck size={13} /> : <UserMinus size={13} />}
-                                                {participates ? 'Incluido' : 'Excluido'}
+                                                {participates ? ptLabel("Incluido") : ptLabel("Excluido")}
                                             </span>
                                             <button
                                                 type="button"
@@ -166,7 +170,7 @@ export default function VacationParticipantsPanel({ apiBase, token, onChanged })
                                                 onClick={() => updateUser(row, { participa: !participates }, 'participant')}
                                                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${participates ? 'border border-slate-200 text-slate-700 hover:bg-slate-50' : 'bg-slate-900 text-white'}`}
                                             >
-                                                {participantSaving ? 'Guardando…' : participates ? 'Excluir' : 'Incluir'}
+                                                {participantSaving ? ptLabel("Guardando…") : participates ? 'Excluir' : 'Incluir'}
                                             </button>
                                         </div>
                                     </td>

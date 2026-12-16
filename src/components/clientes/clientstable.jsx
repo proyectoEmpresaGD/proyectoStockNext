@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { getActiveLocale, localeNumberFormatter } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -31,6 +33,8 @@ export default function ClientTable({
     onOpenPendingOrders,
     onClearFilters,
 }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { user } = useAuthContext();
     const [viewMode, setViewMode] = useState('auto');
     const [visitModalVisible, setVisitModalVisible] = useState(false);
@@ -122,8 +126,8 @@ export default function ClientTable({
                                         <td>
                                             <span
                                                 className={`inline-block h-3 w-3 rounded-full ${getClientColor(billing)}`}
-                                                title={`Facturación ${formatBilling(billing)}`}
-                                                aria-label={`Facturación ${formatBilling(billing)}`}
+                                                title={uiPt("Facturación {p0}", {p0: (formatBilling(billing))})}
+                                                aria-label={uiPt("Facturación {p0}", {p0: (formatBilling(billing))})}
                                             />
                                         </td>
                                         <td>
@@ -173,7 +177,7 @@ export default function ClientTable({
                                                 <button
                                                     type="button"
                                                     onClick={() => openVisitModal(client)}
-                                                    aria-label={`Ver o agregar visita de ${client.razclien}`}
+                                                    aria-label={ptLabel("Ver o agregar visita de {p0}", {p0: (client.razclien)})}
                                                     className="cjm-icon-button inline-flex h-11 w-11 items-center justify-center rounded-xl"
                                                 >
                                                     <FontAwesomeIcon icon={faPlane} />
@@ -218,7 +222,7 @@ export default function ClientTable({
                                         <button
                                             type="button"
                                             onClick={() => openVisitModal(client)}
-                                            aria-label={`Ver o agregar visita de ${client.razclien}`}
+                                            aria-label={ptLabel("Ver o agregar visita de {p0}", {p0: (client.razclien)})}
                                             className="cjm-icon-button inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
                                         >
                                             <FontAwesomeIcon icon={faPlane} />

@@ -51,7 +51,7 @@ export function createFeriasRouter({pool, service=createFairService({pool}), ocr
   router.get('/ferias',wrap(async(req,res)=>res.json({fairs:await service.listFairs(req.user)})));
   router.get('/informes/representantes',requireReportAdministrator,wrap(async(req,res)=>res.json({representatives:await service.listReportRepresentatives(req.user)})));
   router.get('/informes/excel',requireReportAdministrator,wrap(async(req,res)=>{
-    const result=await service.exportFairReport({fair:req.query.feria,representativeCode:req.query.representante},req.user);
+    const result=await service.exportFairReport({fair:req.query.feria,representativeCode:req.query.representante,language:req.query.language},req.user);
     res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition',`attachment; filename="${result.filename}"`);
     res.setHeader('Cache-Control','private, no-store');

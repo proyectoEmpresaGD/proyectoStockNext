@@ -81,6 +81,7 @@ const ARTURO_PROVINCES_BEFORE = "'04','14','18','21','41'";
 const ARTURO_PROVINCES_AFTER = "'04','11','14','18','21','23','41'";
 const isArturo = value => ['003','3'].includes(clean(value));
 function hasArturoRules(scope) {
+  if (hasLolaInvoiceException(scope)) return false;
   return scope.arturoRules === true || (scope.role === 'admin'
     && isArturo(scope.selectedRepresentative || scope.representative));
 }
@@ -113,6 +114,7 @@ const RAFAEL_EXCLUDED_PROVINCES = "'29'";
 const RAFAEL_EXCLUDED_CLIENTS = "'430003069','430079015'";
 const isRafael = value => ['001','1'].includes(clean(value));
 function hasRafaelRules(scope) {
+  if (hasLolaInvoiceException(scope)) return false;
   return scope.rafaelRules === true || (scope.role === 'admin'
     && isRafael(scope.selectedRepresentative || scope.representative));
 }
@@ -161,6 +163,7 @@ export function resolveCommercialScope(user, filters) {
   const access = filters.cartera === 'propia'
     ? resolveClientDirectoryAccess(scopedUser, 'propia')
     : normalizeUserClientAccess(scopedUser);
+  if (role === 'comercial' && scopedUser.codrepre === '012' && filters.cartera !== 'propia' && access.codclien === undefined && Array.isArray(access.codrepres)) access.codrepres = [...new Set([...access.codrepres, 'VIRTUAL_GREEN_APPLE'])];
   const arturoRules = role === 'comercial' && isArturo(scopedUser.codrepre) && access.codclien === undefined;
   const rafaelRules = role === 'comercial' && isRafael(scopedUser.codrepre) && access.codclien === undefined;
   if (arturoRules && Array.isArray(access.codrepres)) access.codrepres = access.codrepres.filter(code => ARTURO_TEAM.includes(code));
@@ -279,6 +282,7 @@ const OFFICIAL_REPRESENTATIVE_NAMES = Object.freeze({
   "030": "SONIA HARRIS INTERIORS",
   "031": "SALLY JEWELL",
   "032": "CAMEO ENTERPRISES LTD",
+  "VIRTUAL_GREEN_APPLE": "GREEN APPLE",
   "033": "DEREK WHITTAKER",
   "034": "JOHN NORTHWOOD",
   "035": "CHRISTIAN FISCHBACHER",
@@ -426,14 +430,31 @@ export function buildCommercialSalesScope(scope, filters, params, alias = 'f', c
   }
   // La excepción se añade con OR, nunca con JOIN/UNION ALL: no duplica facturas.
   // Si Manuel estuviese también en el equipo, su acceso sigue limitado por la excepción.
+  let lolaCountryParameter;
   if (hasLolaInvoiceException(scope)) {
     const originalSales = sales.join(' AND ') || 'FALSE';
     const manuel = `(${invoice} IN ('015', '15'))`;
     params.push([...LOLA_MANUEL_COUNTRIES]);
     const countries = `$${params.length}::text[]`;
+    lolaCountryParameter = countries;
     const exceptional = `(${manuel} AND UPPER(BTRIM(COALESCE(${countryExpression}::text, ''))) = ANY(${countries})
       AND UPPER(BTRIM(COALESCE(${alias}.codserfacventa::text, ''))) NOT IN ('H','HH',''))`;
     sales.splice(0, sales.length, `((${originalSales}) AND NOT ${manuel} OR ${exceptional})`);
+  }
+  // Distribuidores virtuales: seleccionar por cliente, sin alterar el ERP.
+  const distributors = { '032': '430088003', VIRTUAL_GREEN_APPLE: '430085001' };
+  const selected = normalizeExceptionRep(scope.selectedRepresentative || scope.representative || (scope.codrepres?.length === 1 ? scope.codrepres[0] : ''));
+  const individualClient = scope.codclien === undefined && Object.hasOwn(distributors, selected) ? distributors[selected] : null;
+  const teamClients = scope.codclien === undefined ? Object.entries(distributors).filter(([code]) => hasLolaInvoiceException(scope) || scope.codrepres?.some(rep => normalizeExceptionRep(rep) === code)).map(([,client]) => client) : [];
+  if (individualClient) {
+    const p = `BTRIM(c.codclien::text) = '${individualClient}'`;
+    const f = `BTRIM(${alias}.codclien::text) = '${individualClient}'`;
+    portfolio.splice(0, portfolio.length, `(${p} AND ((${portfolio.join(' AND ') || 'TRUE'}) IS NOT FALSE OR ${p}))`);
+    sales.splice(0, sales.length, `(${f} AND ((${sales.join(' AND ') || 'TRUE'}) IS NOT FALSE OR ${f}))`);
+  } else if (teamClients.length) {
+    const clients = teamClients.map(client => `'${client}'`).join(', ');
+    portfolio.splice(0, portfolio.length, `((${portfolio.join(' AND ') || 'FALSE'}) OR BTRIM(c.codclien::text) IN (${clients}))`);
+    sales.splice(0, sales.length, `((${sales.join(' AND ') || 'FALSE'}) OR (BTRIM(${alias}.codclien::text) IN (${clients})${hasLolaInvoiceException(scope) ? ` AND (NOT COALESCE(${invoice} IN ('015', '15'), FALSE) OR UPPER(BTRIM(COALESCE(${alias}.codserfacventa::text, ''))) NOT IN ('H','HH',''))` : ''}))`);
   }
   const arturo = hasArturoRules(scope);
   if (arturo) {
@@ -447,7 +468,11 @@ export function buildCommercialSalesScope(scope, filters, params, alias = 'f', c
     sales.push(rafaelInvoiceRule(invoice, alias));
   }
   const baseWhere = buildCommercialPortfolioWhere({ ...scope, codrepres: undefined, representative: null }, filters, params);
-  const where = rafael ? `${baseWhere} AND ${rafaelClientRule('c')}` : baseWhere;
+  // La restricción territorial de Lola se aplica también a su cartera y a
+  // sus propias facturas, no solo a las facturas históricas de Manuel.
+  const lola = hasLolaInvoiceException(scope);
+  const lolaCountry = lola ? ` AND UPPER(BTRIM(COALESCE(c.codpais::text, ''))) = ANY(${lolaCountryParameter})` : '';
+  const where = (rafael ? `${baseWhere} AND ${rafaelClientRule('c')}` : baseWhere) + lolaCountry;
   const netFreight = arturo || rafael;
   return { where, portfolio: portfolio.join(' AND ') || 'TRUE', sales: sales.join(' AND ') || 'TRUE', invoice, arturo, rafael, netFreight,
     ...(netFreight ? nationalReportAmount(alias, arturo ? 'arturo_amount' : 'rafael_amount') : { amountExpression: `${alias}.impbruto`, amountJoin: '' }) };

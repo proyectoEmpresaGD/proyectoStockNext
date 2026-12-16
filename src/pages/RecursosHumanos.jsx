@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import FairBlock from '../components/vacaciones/FairBlock';
 import { getActiveLocale } from '../i18n/locale.js';
 import { translateCurrent } from '../i18n/translations.js';
@@ -55,6 +57,8 @@ function getDaysLabel(days) {
 }
 
 function RecursosHumanosContent() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { user, token } = useAuthContext();
     const isManager = ['admin', 'rrhh'].includes(String(user?.role || '').toLowerCase());
 
@@ -79,9 +83,9 @@ function RecursosHumanosContent() {
     const [personalSection, setPersonalSection] = useState('plan');
     const [settings, setSettings] = useState('year');
     const [success, setSuccess] = useState('');
-    const {language} = useLanguage();
+    const {language,t} = useLanguage();
     const english = language === 'en';
-    const copy = (es,en) => english ? en : es;
+    const copy = (es,en) => language === 'pt' ? t(es) : english ? en : es;
     const loadId = useRef(0);
     const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
     const [calendarMutation, setCalendarMutation] = useState(null);
@@ -608,14 +612,14 @@ function RecursosHumanosContent() {
                 <button aria-pressed={!personal} onClick={()=>switchTab('rrhh')}>{copy('Gestionar equipo','Manage team')}</button>
                 {!personal && <button onClick={()=>setShowGuide(true)}>{copy('Ayuda','Help')}</button>}
             </nav>}
-            {error && <p className="my-3 rounded-xl bg-rose-50 p-4 text-rose-800" role="alert">{error}</p>}
-            {success && personal && <p role="status" className="my-3 rounded-xl bg-emerald-50 p-4 text-emerald-800">{success}</p>}
+            {error && <p className="my-3 rounded-xl bg-rose-50 p-4 text-rose-800" role="alert">{uiPt(error)}</p>}
+            {success && personal && <p role="status" className="my-3 rounded-xl bg-emerald-50 p-4 text-emerald-800">{uiPt(success)}</p>}
             {!ready && !error && <p role="status">{isLoading || !balance.year ? copy('Cargando vacaciones…','Loading…') : copy('Actualiza el servidor de vacaciones para consultar el calendario.','Update the leave server.')}</p>}
             {selectedYear===2026 && <p className="vp-note">{copy('Año de pruebas. Los saldos de 2026 no pasan a 2027.','Test year. Balances do not carry into 2027.')}</p>}
             {ready && personal && (<div>
                 <nav className="vp-nav" aria-label={copy('Mis vacaciones','My leave')}>
                     {Object.entries({plan:copy('Planificar','Plan leave'),calendar:copy('Disponibilidad','Availability'),history:copy('Mis solicitudes','My requests'),days:copy('Festivos','Holidays')}).map(([key,title])=>
-                        <button key={key} aria-pressed={personalSection===key} onClick={()=>{setPersonalSection(key);setSuccess('');setError('');}}>{title}</button>)}
+                        <button key={key} aria-pressed={personalSection===key} onClick={()=>{setPersonalSection(key);setSuccess('');setError('');}}>{uiPt(title)}</button>)}
                 </nav>
                 {personalSection==='plan' && <VacationPlanner english={english} balance={balance} form={form} setForm={setForm} busy={personalSubmitting||isLoading} onSubmit={handleSubmit} onCalendar={()=>setPersonalSection('calendar')} error={error}/>}
                 {personalSection==='days' && <HolidayList english={english} balance={balance}/>}
@@ -666,7 +670,7 @@ function RecursosHumanosContent() {
                         <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
                             <LocalizedElement><ManagerSectionButton icon={<LayoutDashboard size={16} />} label="Resumen" active={managerSection === 'resumen'} onClick={() => setManagerSection('resumen')} /></LocalizedElement>
                             <LocalizedElement><ManagerSectionButton icon={<CalendarDays size={16} />} label="Calendario" active={managerSection === 'calendario'} onClick={() => setManagerSection('calendario')} /></LocalizedElement>
-                            <ManagerSectionButton icon={<ListChecks size={16} />} label={`Solicitudes (${stats.pendientes || 0})`} active={managerSection === 'solicitudes'} onClick={() => setManagerSection('solicitudes')} />
+                            <ManagerSectionButton icon={<ListChecks size={16} />} label={ptLabel("Solicitudes ({p0})", {p0: (stats.pendientes || 0)})} active={managerSection === 'solicitudes'} onClick={() => setManagerSection('solicitudes')} />
                             <LocalizedElement><ManagerSectionButton icon={<UsersRound size={16} />} label="Empleados" active={managerSection === 'empleados'} onClick={() => setManagerSection('empleados')} /></LocalizedElement>
                             <LocalizedElement><ManagerSectionButton icon={<Settings2 size={16} />} label="Configuración" active={managerSection === 'configuracion'} onClick={() => setManagerSection('configuracion')} /></LocalizedElement>
                         </div>
@@ -771,7 +775,7 @@ function RecursosHumanosContent() {
                                 <option value=""><TranslatedText>Selecciona un empleado</TranslatedText></option>
                                 {employeesSummary.map((emp) => (
                                     <option key={emp.empleado_id} value={emp.empleado_id}>
-                                        {emp.empleado_nombre || `Empleado ${emp.empleado_id}`} · {emp.departamento || '—'} · {emp.role || 'user'}
+                                        {emp.empleado_nombre || ptLabel("Empleado {p0}", {p0: (emp.empleado_id)})} · {emp.departamento || '—'} · {emp.role || 'user'}
                                     </option>
                                 ))}
                             </select>
@@ -786,8 +790,8 @@ function RecursosHumanosContent() {
                                     <ShieldCheck size={16} className="mt-0.5 shrink-0" />
                                     <span>
                                         {selectedEmployeeSummary.cupo_congelado
-                                            ? `El cupo base de ${selectedYear} está fijado en ${Number(selectedEmployeeSummary.allowance || 0)} días y queda protegido frente a cambios futuros de la ficha del usuario.`
-                                            : `El cupo de ${selectedYear} es provisional. Se fijará cuando RRHH abra el ejercicio o el empleado empiece a utilizarlo.`}
+                                            ? ptLabel("El cupo base de {p0} está fijado en {p1} días y queda protegido frente a cambios futuros de la ficha del usuario.", {p0: (selectedYear), p1: (Number(selectedEmployeeSummary.allowance || 0))})
+                                            : ptLabel("El cupo de {p0} es provisional. Se fijará cuando RRHH abra el ejercicio o el empleado empiece a utilizarlo.", {p0: (selectedYear)})}
                                     </span>
                                 </div>
                                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
@@ -838,7 +842,7 @@ function RecursosHumanosContent() {
                                                                 className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${statusStyles[row.estado] || 'bg-slate-100 text-slate-700 border-slate-200'
                                                                     }`}
                                                             >
-                                                                {row.estado}
+                                                                {uiPt(row.estado)}
                                                             </span>
                                                         </td>
                                                         <td className="px-3 py-3">{row.motivo || '—'}</td>
@@ -870,7 +874,7 @@ function RecursosHumanosContent() {
                         <div id="rrhh-reglas" className="scroll-mt-24 space-y-6">
                     <nav className="vp-nav" aria-label="Ajustes">
                         {Object.entries({year:copy('Apertura y normas','Year settings'),days:copy('Festivos','Holidays'),limits:copy('Cupos y bloqueos','Limits and blocks'),reports:copy('Informes e historial','Reports and logs')}).map(([key,title])=>
-                            <button key={key} aria-pressed={settings===key} onClick={()=>setSettings(key)}>{title}</button>)}
+                            <button key={key} aria-pressed={settings===key} onClick={()=>setSettings(key)}>{uiPt(title)}</button>)}
                     </nav>
                     {settings==='year' && selectedYear!==2026 && <>
                     <VacationYearReadiness apiBase={API_BASE} token={token} year={selectedYear} refreshKey={calendarRefreshKey} />
@@ -899,7 +903,7 @@ function RecursosHumanosContent() {
 
                         <fieldset disabled={isSelectedYearClosed} className="disabled:opacity-60">
                         <FairBlock year={selectedYear} departments={departmentOptions} blocks={blockedWeeks} onSave={saveBlock}/>
-                        <h3 className="font-semibold">Bloqueo manual por fechas</h3>
+                        <h3 className="font-semibold">{"" + ptLabel("Bloqueo manual por fechas") + ""}</h3>
                         <form className="mt-4 grid gap-3 md:grid-cols-4" onSubmit={handleBlockedWeekSubmit}>
                             <select
                                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
@@ -956,16 +960,16 @@ function RecursosHumanosContent() {
                                 <tbody>
                                     {blockedWeeks.map((item) => (
                                         <tr key={item.id} className="border-t border-slate-100">
-                                            <td className="px-3 py-3">{item.departamento || 'General'}</td>
+                                            <td className="px-3 py-3">{item.departamento || ptLabel("General")}</td>
                                             <td className="px-3 py-3">
                                                 {formatDate(item.fecha_inicio)} - {formatDate(item.fecha_fin)}
                                             </td>
                                             <td className="px-3 py-3">{item.motivo || '—'}</td>
-                                            <td className="px-3 py-3">{item.activa ? 'Activa' : 'Inactiva'}</td>
+                                            <td className="px-3 py-3">{item.activa ? ptLabel("Activa") : ptLabel("Inactiva")}</td>
                                             <td className="px-3 py-3">
                                                 <div className="flex gap-3 text-xs">
                                                     <button type="button" disabled={isSelectedYearClosed} className="underline disabled:cursor-not-allowed disabled:opacity-40" onClick={() => toggleBlockedWeek(item.id, !item.activa)}>
-                                                        {item.activa ? 'Desactivar' : 'Activar'}
+                                                        {item.activa ? ptLabel("Desactivar") : ptLabel("Activar")}
                                                     </button>
                                                     <button type="button" disabled={isSelectedYearClosed} className="text-rose-700 underline disabled:cursor-not-allowed disabled:opacity-40" onClick={() => deleteBlockedWeek(item.id)}>
                                                         <TranslatedText>Eliminar</TranslatedText>
@@ -1038,12 +1042,12 @@ function RecursosHumanosContent() {
                                         <tr key={item.id} className="border-t border-slate-100">
                                             <td className="px-3 py-3">{formatDate(item.fecha)}</td>
                                             <td className="px-3 py-3">{item.descripcion || '—'}</td>
-                                            <td className="px-3 py-3">{item.ambito || 'General'}</td>
-                                            <td className="px-3 py-3">{item.activa ? 'Activo' : 'Inactivo'}</td>
+                                            <td className="px-3 py-3">{item.ambito || ptLabel("General")}</td>
+                                            <td className="px-3 py-3">{item.activa ? ptLabel("Activo") : ptLabel("Inactivo")}</td>
                                             <td className="px-3 py-3">
                                                 <div className="flex gap-3 text-xs">
                                                     <button type="button" disabled={isSelectedYearClosed} className="underline disabled:cursor-not-allowed disabled:opacity-40" onClick={() => toggleNonWorkingDay(item.id, !item.activa)}>
-                                                        {item.activa ? 'Desactivar' : 'Activar'}
+                                                        {item.activa ? ptLabel("Desactivar") : ptLabel("Activar")}
                                                     </button>
                                                     <button type="button" disabled={isSelectedYearClosed} className="text-rose-700 underline disabled:cursor-not-allowed disabled:opacity-40" onClick={() => deleteNonWorkingDay(item.id)}>
                                                         <TranslatedText>Eliminar</TranslatedText>
@@ -1195,6 +1199,7 @@ function RecursosHumanosContent() {
 }
 
 function ManagerSectionButton({ icon, label, active, onClick }) {
+    const uiPt = useUiPortuguese();
     return (
         <button
             type="button"
@@ -1203,11 +1208,13 @@ function ManagerSectionButton({ icon, label, active, onClick }) {
             className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
         >
             {icon}
-            <span>{label}</span>
+            <span>{uiPt(label)}</span>
         </button>
     );
 }
 function RequestsTable({ isLoading, solicitudes, filtros, setFiltros, isManager, setDecision, cancelOwnRequest, requestApprovedChange, year, yearClosed = false, sectionId }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     return (
         <section id={sectionId} className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5">
             <div className="grid gap-2 border-b border-slate-100 pb-4 sm:grid-cols-3">
@@ -1225,7 +1232,7 @@ function RequestsTable({ isLoading, solicitudes, filtros, setFiltros, isManager,
                 <input
                     type="month"
                     className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                    aria-label="Mes" value={filtros.month}
+                    aria-label={ptLabel("Mes")} value={filtros.month}
                     min={year ? `${year}-01` : undefined}
                     max={year ? `${year}-12` : undefined}
                     onChange={(e) => setFiltros((p) => ({ ...p, month: e.target.value }))}
@@ -1260,7 +1267,7 @@ function RequestsTable({ isLoading, solicitudes, filtros, setFiltros, isManager,
                             {solicitudes.map((item) => (
                                 <tr key={item.id} className="border-t border-slate-100 align-top">
                                     <td className="px-3 py-3">
-                                        <p className="font-medium text-slate-800">{item.empleado_nombre || 'Sin nombre'}</p>
+                                        <p className="font-medium text-slate-800">{item.empleado_nombre || ptLabel("Sin nombre")}</p>
                                         <p className="text-xs text-slate-500">{item.departamento || '—'}</p>
                                     </td>
                                     <td className="px-3 py-3 text-slate-600">
@@ -1272,7 +1279,7 @@ function RequestsTable({ isLoading, solicitudes, filtros, setFiltros, isManager,
                                             className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${statusStyles[item.estado] || 'bg-slate-100 text-slate-700 border-slate-200'
                                                 }`}
                                         >
-                                            {item.estado || 'pendiente'}
+                                            {uiPt(item.estado) || ptLabel("pendiente")}
                                         </span>
                                     </td>
                                     <td className="px-3 py-3 text-slate-500">{item.comentario_rrhh || '—'}</td>
@@ -1331,18 +1338,20 @@ function RequestsTable({ isLoading, solicitudes, filtros, setFiltros, isManager,
 }
 
 function Field({ label, children }) {
+    const uiPt = useUiPortuguese();
     return (
         <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">{label}</span>
+            <span className="mb-1 block font-medium text-slate-700">{uiPt(label)}</span>
             {children}
         </label>
     );
 }
 
 function MiniStat({ label, value }) {
+    const uiPt = useUiPortuguese();
     return (
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-            <p className="text-xs uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-xs uppercase tracking-wide text-slate-500">{uiPt(label)}</p>
             <p className="mt-1 text-lg font-semibold text-slate-900">{value}</p>
         </div>
     );
@@ -1381,6 +1390,7 @@ class VacacionesErrorBoundary extends React.Component {
 }
 
 function RecursosHumanos() {
+    const uiPt = useUiPortuguese();
     const { loading, canAccess, participates, isManager, error } = useVacationModuleAccess();
 
     if (loading) {
@@ -1405,7 +1415,7 @@ function RecursosHumanos() {
                     <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-500">
                         <TranslatedText>El acceso a este módulo se configura individualmente desde Recursos Humanos. Contacta con un administrador si necesitas solicitar o consultar vacaciones.</TranslatedText>
                     </p>
-                    {error && <p className="mx-auto mt-3 max-w-xl text-xs text-amber-700">{error}</p>}
+                    {error && <p className="mx-auto mt-3 max-w-xl text-xs text-amber-700">{uiPt(error)}</p>}
                 </div>
             </PageShell>
         );

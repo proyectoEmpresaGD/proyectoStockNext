@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -5,6 +6,7 @@ import { fetchStockControlSuggestions } from '../../services/stockControlClient.
 
 /** Busca en el catálogo activo, sin ejecutar la consulta pesada de planificación. */
 export default function StockControlProductSearch({ value, onChange, onApply, onSelect, token, rows = [] }) {
+    const ptLabel = usePortugueseLabel();
     const [suggestions, setSuggestions] = useState([]);
     const [open, setOpen] = useState(false);
     const [pending, setPending] = useState(false);
@@ -100,7 +102,7 @@ export default function StockControlProductSearch({ value, onChange, onApply, on
                     onChange={(event) => { onChange(event.target.value); setOpen(true); setHighlighted(-1); }}
                     onFocus={() => setOpen(true)}
                     onKeyDown={handleKeyDown}
-                    placeholder="Ej. ARE00125 o Lino azul"
+                    placeholder={ptLabel("Ej. ARE00125 o Lino azul")}
                     className="cjm-input min-h-11 w-full rounded-xl px-3 py-2.5 pr-10"
                     role="combobox"
                     aria-autocomplete="list"
@@ -111,7 +113,7 @@ export default function StockControlProductSearch({ value, onChange, onApply, on
                 <Search aria-hidden="true" size={16} className="pointer-events-none absolute right-3 top-3.5 text-slate-400" />
             </div>
             {visible && (
-                <div id="stock-product-options" role="listbox" aria-label="Sugerencias de productos" className="absolute left-0 right-0 top-full z-[100] mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+                <div id="stock-product-options" role="listbox" aria-label={ptLabel("Sugerencias de productos")} className="absolute left-0 right-0 top-full z-[100] mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
                     {suggestions.map((item, index) => (
                         <button
                             id={`stock-product-option-${index}`}
@@ -129,10 +131,10 @@ export default function StockControlProductSearch({ value, onChange, onApply, on
                     ))}
                     {suggestions.length === 0 && (
                         <p className="px-3 py-3 text-xs font-normal text-slate-500" role="status">
-                            {pending ? 'Buscando referencias…' : 'Sin sugerencias. Puedes buscar igualmente con «Ver resultados».'}
+                            {pending ? ptLabel("Buscando referencias…") : ptLabel("Sin sugerencias. Puedes buscar igualmente con «Ver resultados».")}
                         </p>
                     )}
-                    {suggestions.length > 0 && <p className="px-3 py-2 text-[11px] font-normal text-slate-400">Selecciona una referencia para aplicar los filtros.</p>}
+                    {suggestions.length > 0 && <p className="px-3 py-2 text-[11px] font-normal text-slate-400">{"" + ptLabel("Selecciona una referencia para aplicar los filtros.") + ""}</p>}
                 </div>
             )}
         </div>

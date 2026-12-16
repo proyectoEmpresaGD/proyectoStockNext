@@ -7,7 +7,7 @@ test('default language is Spanish regardless of browser language', () => {
   assert.equal(normalizeLanguage(undefined), 'es');
   assert.equal(normalizeLanguage('fr'), 'es');
   assert.equal(normalizeLanguage('en'), 'en');
-  assert.deepEqual(Object.keys(LANGUAGES), ['es', 'en']);
+  assert.deepEqual(Object.keys(LANGUAGES), ['es', 'en', 'pt']);
 });
 
 test('English translations and interpolation', () => {

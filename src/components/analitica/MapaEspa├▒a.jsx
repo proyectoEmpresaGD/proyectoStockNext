@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { getActiveLocale } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -199,6 +200,7 @@ export default function MapaEspaña({
   metric = "facturacion_total",
   onMetricChange = () => {},
 }) {
+    const ptLabel = usePortugueseLabel();
   const { token } = useAuthContext();
   const navigate = useNavigate();
   const [currentData, setCurrentData] = useState({});
@@ -476,7 +478,7 @@ export default function MapaEspaña({
                           geography={geo}
                           role="button"
                           tabIndex={0}
-                          aria-label={`Provincia ${provinceName}`}
+                          aria-label={ptLabel("Provincia {p0}", {p0: (provinceName)})}
                           onClick={() => selectProvince(provinceName)}
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
@@ -582,7 +584,7 @@ export default function MapaEspaña({
                   <LocalizedElement><StatCard label="Contract / Proyectos" value={formatCurrency(selectedRow.facturacion_contract)} /></LocalizedElement>
                   <LocalizedElement><StatCard label="Clientes" value={formatNumber(selectedRow.clientes)} /></LocalizedElement>
                   <LocalizedElement><StatCard label="Ticket medio" value={formatCurrency(selectedRow.ticket_medio)} /></LocalizedElement>
-                  <StatCard label={`Vs ${previousYear}`} value={formatPercent(selectedRow.variacion_pct)} helper={`Diferencia: ${formatCurrency(selectedRow.delta)}`} />
+                  <StatCard label={ptLabel("Vs {p0}", {p0: (previousYear)})} value={formatPercent(selectedRow.variacion_pct)} helper={ptLabel("Diferencia: {p0}", {p0: (formatCurrency(selectedRow.delta))})} />
                 </div>
                 <button
                   type="button"

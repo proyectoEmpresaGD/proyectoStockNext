@@ -1,3 +1,6 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../../i18n/LanguageContext.jsx";
+import { getActiveLocale } from '../../../i18n/locale.js';
+import { usePortugueseLabel } from '../../../i18n/LanguageContext.jsx';
 import TranslatedText from '../../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../../i18n/LocalizedElement.jsx';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -21,6 +24,8 @@ export const ALL_COLUMNS = [
 const FILTERS = ['LIBRO', 'PERCHA', 'QUALITY', 'TELAS'];
 
 export default function PurchasedTab({ client, updateClientBilling }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const token = window.localStorage.getItem('token');
     const [purchased, setPurchased] = useState([]);
     const [stockData, setStockData] = useState([]);
@@ -216,7 +221,7 @@ export default function PurchasedTab({ client, updateClientBilling }) {
                 'Dto %',
                 'Importe €',
                 'Fecha',
-            ],
+            ].map((header) => ptLabel(header)),
             ...filtered.map((p) => [
                 p.codprodu ?? '',
                 p.desprodu ?? '',
@@ -226,7 +231,7 @@ export default function PurchasedTab({ client, updateClientBilling }) {
                 p.precio ?? '',
                 p.dt1 ?? '',
                 p.importeDescuento ?? '',
-                new Date(p.fecha).toLocaleString(),
+                new Date(p.fecha).toLocaleString(getActiveLocale()),
             ]),
         ];
 
@@ -323,7 +328,7 @@ export default function PurchasedTab({ client, updateClientBilling }) {
                     }
                     className="flex items-center gap-1 px-3 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 text-sm ml-auto"
                 >
-                    {sortOrder === 'newest' ? 'Recientes' : 'Antiguas'}
+                    {sortOrder === 'newest' ? ptLabel("Recientes") : ptLabel("Antiguas")}
                     {sortOrder === 'newest' ? (
                         <FiChevronDown />
                     ) : (
@@ -356,7 +361,7 @@ export default function PurchasedTab({ client, updateClientBilling }) {
                                     key={c.key}
                                     className="px-3 py-2 text-left"
                                 >
-                                    {c.label}
+                                    {uiPt(c.label)}
                                 </th>
                             ))}
                         </tr>
@@ -439,7 +444,7 @@ export default function PurchasedTab({ client, updateClientBilling }) {
                                         <td className="px-3 py-2 whitespace-nowrap">
                                             {new Date(
                                                 p.fecha
-                                            ).toLocaleDateString()}
+                                            ).toLocaleDateString(getActiveLocale())}
                                         </td>
                                     )}
                                 </tr>

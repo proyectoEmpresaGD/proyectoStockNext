@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import { getActiveLocale } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
@@ -37,6 +39,8 @@ function formatDateTime(value) {
 }
 
 export default function VacationYearSettings({ apiBase, token, year, onChanged }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { t } = useLanguage();
     const [config, setConfig] = useState(() => fallbackConfig(year));
     const [newMandatoryDate, setNewMandatoryDate] = useState('');
@@ -207,7 +211,7 @@ export default function VacationYearSettings({ apiBase, token, year, onChanged }
                         {!config.cerrado && (
                             <span className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${config.permitir_solicitudes ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
                                 {config.permitir_solicitudes ? <CheckCircle2 size={13} /> : <LockKeyhole size={13} />}
-                                {config.permitir_solicitudes ? 'Solicitudes abiertas' : 'Solicitudes cerradas'}
+                                {config.permitir_solicitudes ? ptLabel("Solicitudes abiertas") : ptLabel("Solicitudes cerradas")}
                             </span>
                         )}
                     </div>
@@ -223,7 +227,7 @@ export default function VacationYearSettings({ apiBase, token, year, onChanged }
                                 <p className="text-sm font-semibold text-slate-900"><TranslatedText>El ejercicio</TranslatedText> {year} <TranslatedText>está cerrado</TranslatedText></p>
                                 <p className="mt-1 text-sm leading-6 text-slate-600">
                                     <TranslatedText>El histórico está protegido: no se pueden cambiar solicitudes, ajustes de saldo ni la política anual hasta reabrirlo.</TranslatedText>
-                                    {config.cerrado_at ? ` Cerrado el ${formatDateTime(config.cerrado_at)}.` : ''}
+                                    {config.cerrado_at ? ptLabel(" Cerrado el {p0}.", {p0: (formatDateTime(config.cerrado_at))}) : ''}
                                 </p>
                             </div>
                         </div>
@@ -335,14 +339,14 @@ export default function VacationYearSettings({ apiBase, token, year, onChanged }
                     </ConfigField></LocalizedElement>
 
                     <div className="flex justify-end">
-                        <button type="submit" disabled={saving || loading} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Save size={15} /> {saving ? 'Guardando…' : `Guardar política ${year}`}</button>
+                        <button type="submit" disabled={saving || loading} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Save size={15} /> {saving ? ptLabel("Guardando…") : ptLabel("Guardar política {p0}", {p0: (year)})}</button>
                     </div>
                 </fieldset>
 
                 <div className={`rounded-2xl border p-4 ${config.cerrado ? 'border-sky-200 bg-sky-50' : 'border-amber-200 bg-amber-50'}`}>
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                         <div>
-                            <p className="text-sm font-semibold text-slate-900">{config.cerrado ? `Reabrir ejercicio ${year}` : `Cierre anual de ${year}`}</p>
+                            <p className="text-sm font-semibold text-slate-900">{config.cerrado ? ptLabel("Reabrir ejercicio {p0}", {p0: (year)}) : ptLabel("Cierre anual de {p0}", {p0: (year)})}</p>
                             <p className="mt-1 text-xs leading-5 text-slate-600">
                                 <TranslatedText>{config.cerrado
                                     ? 'Reabrir deja el ejercicio en modo preparación y mantiene las solicitudes cerradas hasta que RRHH las active de nuevo.'
@@ -351,14 +355,14 @@ export default function VacationYearSettings({ apiBase, token, year, onChanged }
                         </div>
                         <button type="button" disabled={Boolean(yearAction) || loading || saving} onClick={() => requestYearAction(config.cerrado ? 'reopen' : 'close')} className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 ${config.cerrado ? 'bg-sky-700 text-white' : 'bg-amber-600 text-white'}`}>
                             {config.cerrado ? <RotateCcw size={15} /> : <Archive size={15} />}
-                            {yearAction ? 'Procesando…' : config.cerrado ? `Reabrir ${year}` : `Cerrar ejercicio ${year}`}
+                            {yearAction ? ptLabel("Procesando…") : config.cerrado ? `Reabrir ${year}` : ptLabel("Cerrar ejercicio {p0}", {p0: (year)})}
                         </button>
                     </div>
                 </div>
 
                 {loading && <p className="text-sm text-slate-500"><TranslatedText>Cargando configuración…</TranslatedText></p>}
-                {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-                {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{message}</p>}
+                {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{uiPt(error)}</p>}
+                {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{uiPt(message)}</p>}
             </form>
             {currentConfirmation && (
                 <ConfirmDialog
@@ -378,9 +382,10 @@ export default function VacationYearSettings({ apiBase, token, year, onChanged }
 }
 
 function ConfigField({ label, helper, children }) {
+    const uiPt = useUiPortuguese();
     return (
         <label className="block">
-            <span className="text-sm font-semibold text-slate-800">{label}</span>
+            <span className="text-sm font-semibold text-slate-800">{uiPt(label)}</span>
             {helper && <span className="mt-1 block text-xs leading-5 text-slate-500">{helper}</span>}
             <span className="mt-2 block">{children}</span>
         </label>

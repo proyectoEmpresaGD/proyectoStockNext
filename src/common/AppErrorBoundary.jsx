@@ -42,7 +42,7 @@ export default class AppErrorBoundary extends React.Component {
                     <div className="mt-6 grid gap-2 sm:grid-cols-2">
                         <button type="button" onClick={this.handleRetry} className="cjm-primary-button">
                             <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                            Reintentar
+                            <TranslatedText>Reintentar</TranslatedText>
                         </button>
                         <a href="#/" className="cjm-ghost-button">
                             <Home className="h-4 w-4" aria-hidden="true" />

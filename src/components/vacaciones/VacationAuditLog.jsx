@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import { getActiveLocale } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -51,6 +52,7 @@ function detailText(row) {
 }
 
 export default function VacationAuditLog({ apiBase, token, year, refreshKey = 0 }) {
+    const uiPt = useUiPortuguese();
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -92,7 +94,7 @@ export default function VacationAuditLog({ apiBase, token, year, refreshKey = 0 
                 <LocalizedElement><button type="button" onClick={load} disabled={loading} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:opacity-50" aria-label="Actualizar auditoría"><RefreshCw size={15} /></button></LocalizedElement>
             </div>
 
-            {error && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+            {error && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{uiPt(error)}</p>}
 
             <div className="mt-4 overflow-x-auto">
                 <table className="min-w-full text-left text-sm">

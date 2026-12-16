@@ -60,7 +60,7 @@ export function createCommercialReportsRouter({ db = pool } = {}) {
           AND NULLIF(BTRIM(COALESCE(u.codrepres::text, '')), '') IS NOT NULL
           AND BTRIM(u.codrepres::text) NOT IN ('{}', '[]')
       ) r ORDER BY r.codigo`);
-    return res.json({ representatives: rows.map(r => ({ ...r, nombre: representativeDisplayName(r.codigo, r.nombre) })) });
+    return res.json({ representatives: [...rows, ...['032', 'VIRTUAL_GREEN_APPLE'].filter(code => !rows.some(r => r.codigo === code)).map(codigo => ({ codigo }))].map(r => ({ ...r, nombre: representativeDisplayName(r.codigo, r.nombre) })) });
   }));
   router.get('/ubicaciones', run(async (req, res) => {
     const invoiceRepresentativeColumn = await resolveInvoiceRepresentativeColumn(db);

@@ -1,3 +1,7 @@
+import { getActiveLocale } from '../i18n/locale.js';
+import { translatePortugueseCurrent as ptNotify } from "../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { useLanguage, usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import { splitIncludedVat, proposeTicketLines, supplierClassificationContext } from '../../server/services/expenseTaxProposal.js';
 import { classifyExpenseItem, classifyExpenseGroup } from '../../server/services/expenseClassification.js';
 import { useEffect, useRef, useState } from 'react';
@@ -20,8 +24,9 @@ const classificationContextForDraft = draft => supplierClassificationContext({
   ...draft, originalSupplierName: draft.reading?.data?.supplierName,
 });
 export default function ExpenseTestsPage() {
+    const ptLabel = usePortugueseLabel();
   const { user, token } = useAuthContext();
-  if (!isExpenseAdmin(user)) return <PageShell><h1>Acceso exclusivo de administrador</h1><p>Este módulo está en fase de pruebas.</p></PageShell>;
+  if (!isExpenseAdmin(user)) return <PageShell><h1>{"" + ptLabel("Acceso exclusivo de administrador") + ""}</h1><p>{"" + ptLabel("Este módulo está en fase de pruebas.") + ""}</p></PageShell>;
   return <ExpenseWorkspace key={`${user.id}:${token}`} token={token} />;
 }
 function reclassifySupplierLines(lines, supplierName, readingItems = []) {
@@ -46,6 +51,9 @@ function reclassifySupplierLines(lines, supplierName, readingItems = []) {
   });
 }
 function ExpenseWorkspace({ token }) {
+    const { language } = useLanguage();
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
   const [draft,setDraft] = useState(empty), [images,setImages] = useState([]), [record,setRecord] = useState(null);
   const [history,setHistory] = useState([]), [meta,setMeta] = useState(null), [busy,setBusy] = useState('');
   const [error,setError] = useState(''), [message,setMessage] = useState(''), [historyError,setHistoryError] = useState('');
@@ -194,7 +202,7 @@ function ExpenseWorkspace({ token }) {
     finally { clearTimeout(timer);requestRef.current=null;if(mounted.current)setBusy(''); }
   }
   function replaceDraft(next) {setDraft(next);setImages([]);setRecord(null);setSpecial(false);setDirty(true);setError('');setMessage('');}
-  function mayReplace() {return !dirty || window.confirm('Hay cambios sin guardar. ¿Quieres sustituir este borrador?');}
+  function mayReplace() {return !dirty || window.confirm(ptNotify('Hay cambios sin guardar. ¿Quieres sustituir este borrador?'));}
   async function addFiles(files) {
     if(final||busy||!files.length)return;
     await run('Preparando fotos',async()=>{
@@ -209,53 +217,53 @@ function ExpenseWorkspace({ token }) {
     if(mounted.current){setRecord(saved);setDirty(false);}return saved;
   }
   return <PageShell maxWidth="max-w-[1500px]" className="expense-test">
-    <header className="expense-heading"><div><span className="expense-eyebrow">CONTABILIDAD · LABORATORIO</span><h1>Tickets y gastos</h1><p>Fotografía el ticket, revisa los datos y genera una factura de prueba.</p></div><span className="expense-badge">Solo administrador</span></header>
-    <div className="expense-banner"><strong>Entorno de pruebas</strong><span>No crea facturas ni asientos en el ERP. El alta de un acreedor 410 es una operación separada y real, solo si está habilitada y se confirma. Serie G · Pago con tarjeta, documento 11.</span></div>
-    <div className="expense-actions"><button disabled={!!busy} onClick={()=>{if(mayReplace())replaceDraft(empty());}}>Nuevo ticket</button><button disabled={!!busy} onClick={()=>{if(mayReplace())replaceDraft(demoExpense());}}>Cargar ejemplo ficticio</button><span>{dirty?'Cambios sin guardar':record?'Guardado en pruebas':'Nuevo borrador'}</span></div>
-    {error&&<div className="expense-error" role="alert">{error}</div>}{message&&<div className="expense-success" role="status">{message}</div>}{busy&&<p role="status">{busy}…</p>}
+    <header className="expense-heading"><div><span className="expense-eyebrow">{"" + ptLabel("CONTABILIDAD · LABORATORIO") + ""}</span><h1>{"" + ptLabel("Tickets y gastos") + ""}</h1><p>{"" + ptLabel("Fotografía el ticket, revisa los datos y genera una factura de prueba.") + ""}</p></div><span className="expense-badge">{"" + ptLabel("Solo administrador") + ""}</span></header>
+    <div className="expense-banner"><strong>{"" + ptLabel("Entorno de pruebas") + ""}</strong><span>{"" + ptLabel("No crea facturas ni asientos en el ERP. El alta de un acreedor 410 es una operación separada y real, solo si está habilitada y se confirma. Serie G · Pago con tarjeta, documento 11.") + ""}</span></div>
+    <div className="expense-actions"><button disabled={!!busy} onClick={()=>{if(mayReplace())replaceDraft(empty());}}>{"" + ptLabel("Nuevo ticket") + ""}</button><button disabled={!!busy} onClick={()=>{if(mayReplace())replaceDraft(demoExpense());}}>{"" + ptLabel("Cargar ejemplo ficticio") + ""}</button><span>{dirty?ptLabel("Cambios sin guardar"):record?ptLabel("Guardado en pruebas"):ptLabel("Nuevo borrador")}</span></div>
+    {error&&<div className="expense-error" role="alert">{uiPt(error)}</div>}{message&&<div className="expense-success" role="status">{uiPt(message)}</div>}{busy&&<p role="status">{busy}…</p>}
     <div className="expense-layout">
-      <section className="expense-card"><h2>1. Justificante</h2><p>Una factura por prueba. Hasta tres fotos para documentos largos.</p>
-        <div className="expense-drop" tabIndex={0} role="group" aria-label="Pegar o arrastrar fotos del ticket"
+      <section className="expense-card"><h2>{"" + ptLabel("1. Justificante") + ""}</h2><p>{"" + ptLabel("Una factura por prueba. Hasta tres fotos para documentos largos.") + ""}</p>
+        <div className="expense-drop" tabIndex={0} role="group" aria-label={ptLabel("Pegar o arrastrar fotos del ticket")}
           onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();addFiles([...e.dataTransfer.files]);}}
           onPaste={e=>{const files=[...e.clipboardData.files];if(files.length){e.preventDefault();addFiles(files);}}}>
-          <strong>Haz una foto o pega aquí el ticket</strong><p>Documento completo, con buena luz y texto legible.</p>
-          <label className="expense-file">Hacer foto<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={!!busy||final} onChange={e=>{addFiles([...e.target.files]);e.target.value='';}}/></label>
-          <label className="expense-file secondary">Seleccionar imágenes<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={!!busy||final} onChange={e=>{addFiles([...e.target.files]);e.target.value='';}}/></label>
+          <strong>{"" + ptLabel("Haz una foto o pega aquí el ticket") + ""}</strong><p>{"" + ptLabel("Documento completo, con buena luz y texto legible.") + ""}</p>
+          <label className="expense-file">{"" + ptLabel("Hacer foto") + ""}<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={!!busy||final} onChange={e=>{addFiles([...e.target.files]);e.target.value='';}}/></label>
+          <label className="expense-file secondary">{"" + ptLabel("Seleccionar imágenes") + ""}<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={!!busy||final} onChange={e=>{addFiles([...e.target.files]);e.target.value='';}}/></label>
         </div>
-        <div className="expense-images">{images.map((image,index)=><figure key={index}><img src={image.data} alt={`Ticket ${index+1}: ${image.name}`} /><figcaption>{image.name}</figcaption><button disabled={!!busy||final} onClick={()=>{setImages(images.filter((_,i)=>i!==index));update('reviewed',false);}}>Quitar foto {index+1}</button></figure>)}</div>
+        <div className="expense-images">{images.map((image,index)=><figure key={index}><img src={image.data} alt={ptLabel("Ticket {p0}: {p1}", {p0: (index+1), p1: (image.name)})} /><figcaption>{image.name}</figcaption><button disabled={!!busy||final} onClick={()=>{setImages(images.filter((_,i)=>i!==index));update('reviewed',false);}}>{"" + ptLabel("Quitar foto") + " "}{index+1}</button></figure>)}</div>
         <button className="primary full" disabled={!!busy||final||!images.length||!meta?.ocrConfigured} onClick={()=>run('Leyendo ticket',async signal=>{
-          if(draft.lines.some(l=>l.concept)&&!window.confirm('La lectura sustituirá los datos actuales del formulario. ¿Continuar?'))return;
+          if(draft.lines.some(l=>l.concept)&&!window.confirm(ptNotify('La lectura sustituirá los datos actuales del formulario. ¿Continuar?')))return;
           const result=await api('/extract',{method:'POST',signal,body:{images}});if(!mounted.current)return;setDraft(result.draft);setSpecial(result.draft.specialTreatment);setDirty(true);setMessage('Lectura completada. Revisa los campos contra la foto antes de finalizar.');
-        })}>Extraer datos del ticket</button>
-        <p className="expense-small">{meta?.ocrConfigured?'Las imágenes se envían al servicio de lectura configurado al pulsar Extraer.':'Lectura automática pendiente de configuración. El ejemplo y la introducción manual están disponibles.'}</p>
-        <p className="expense-small">JPG, PNG y WebP. Las fotos se guardan al guardar el borrador. PDF y HEIC requieren conversión a imagen en esta versión.</p>
+        })}>{"" + ptLabel("Extraer datos del ticket") + ""}</button>
+        <p className="expense-small">{meta?.ocrConfigured?ptLabel("Las imágenes se envían al servicio de lectura configurado al pulsar Extraer."):ptLabel("Lectura automática pendiente de configuración. El ejemplo y la introducción manual están disponibles.")}</p>
+        <p className="expense-small">{"" + ptLabel("JPG, PNG y WebP. Las fotos se guardan al guardar el borrador. PDF y HEIC requieren conversión a imagen en esta versión.") + ""}</p>
       </section>
-      <section className="expense-card"><h2>2. Revisión del gasto</h2><p>Los campos vacíos o dudosos deben revisarse antes de finalizar.</p>
+      <section className="expense-card"><h2>{"" + ptLabel("2. Revisión del gasto") + ""}</h2><p>{"" + ptLabel("Los campos vacíos o dudosos deben revisarse antes de finalizar.") + ""}</p>
         <fieldset disabled={!!busy||final}>
           <div className="expense-fields">{[
             ['supplierName','Razón social del proveedor','text'],['supplierTaxId','NIF del proveedor','text'],['supplierCode','Código proveedor (ERP)','text'],['supplierTradeName','Nombre comercial','text'],['supplierAbbreviation','Abreviatura','text'],['supplierPostalCode','Código postal','text'],['supplierCity','Población','text'],['supplierProvince','Provincia','text'],['supplierCountry','País','text'],['supplierPhone','Teléfono','text'],['supplierMobile','Móvil','text'],['supplierFax','Fax','text'],['supplierWebsite','Web','text'],['supplierEmail','Correo electrónico','text'],['invoiceNumber','Número de ticket / factura','text'],['date','Fecha del documento','date'],['accountingDate','Fecha contable','date'],['supplierAddress','Dirección del proveedor','text'],['commercial','Comercial / persona que realizó el gasto','text'],['reference','Referencia','text'],['total','Total que aparece en el ticket (€)','text'],
-          ].map(([key,label,type])=><label key={key}>{label}<input type={type} value={draft[key]} inputMode={key==='total'?'decimal':undefined} maxLength={key==='total'?20:(CREDITOR_LIMITS[key]||240)} readOnly={key==='supplierCode'} title={key==='supplierCode'?'El código se obtiene del ERP o se asigna automáticamente al crear un acreedor 410':undefined} onChange={e=>{if(key!=='total'||amountEditable(e.target.value))update(key,e.target.value);}}/></label>)}</div>
+          ].map(([key,label,type])=><label key={key}>{ptLabel(label)}<input type={type} value={draft[key]} inputMode={key==='total'?'decimal':undefined} maxLength={key==='total'?20:(CREDITOR_LIMITS[key]||240)} readOnly={key==='supplierCode'} title={key==='supplierCode'?ptLabel("El código se obtiene del ERP o se asigna automáticamente al crear un acreedor 410"):undefined} onChange={e=>{if(key!=='total'||amountEditable(e.target.value))update(key,e.target.value);}}/></label>)}</div>
           <div className="expense-supplier-lookup">
-            <button type="button" disabled={!draft.supplierTaxId||!!busy} onClick={verifySupplier}>Verificar NIF y completar proveedor desde el ERP</button>
+            <button type="button" disabled={!draft.supplierTaxId||!!busy} onClick={verifySupplier}>{"" + ptLabel("Verificar NIF y completar proveedor desde el ERP") + ""}</button>
             <p role="status" className="expense-small">
               {['matched','registered'].includes(draft.supplierVerification?.status)
-                ? `Proveedor encontrado en PostgreSQL: ${draft.supplierVerification.supplierCode || draft.supplierCode}. Datos de la ficha aplicados; revisa el justificante.`
-                : draft.supplierVerification?.message || 'Al extraer un ticket se comprueba automáticamente el NIF del emisor en la tabla proveedores.'}
+                ? ptLabel("Proveedor encontrado en PostgreSQL: {p0}. Datos de la ficha aplicados; revisa el justificante.", {p0: (draft.supplierVerification.supplierCode || draft.supplierCode)})
+                : uiPt(draft.supplierVerification?.message) || ptLabel("Al extraer un ticket se comprueba automáticamente el NIF del emisor en la tabla proveedores.")}
             </p>
             {meta?.creditorRegistrationEnabled && ['not_found','manual_edit'].includes(draft.supplierVerification?.status) &&
               <div className="expense-creditor-create">
-                <strong>Proveedor no vinculado · posible nuevo acreedor 410</strong>
-                <p className="expense-small">El código se calcula en el servidor a partir del último 410 de PostgreSQL. Se verificará de nuevo el NIF antes de insertar. Revisa los datos fiscales: esta acción SÍ modifica el maestro de proveedores.</p>
-                {!creditorCheck.valid && <div className="expense-creditor-errors" role="alert"><strong>Corrige estos campos antes del alta:</strong><ul>{creditorCheck.errors.map((e,i)=><li key={i}>{e}</li>)}</ul></div>}
-                <button type="button" disabled={!!busy||final||!creditorCheck.valid} onClick={registerCreditor}>Confirmar alta real del acreedor 410</button>
+                <strong>{"" + ptLabel("Proveedor no vinculado · posible nuevo acreedor 410") + ""}</strong>
+                <p className="expense-small">{"" + ptLabel("El código se calcula en el servidor a partir del último 410 de PostgreSQL. Se verificará de nuevo el NIF antes de insertar. Revisa los datos fiscales: esta acción SÍ modifica el maestro de proveedores.") + ""}</p>
+                {!creditorCheck.valid && <div className="expense-creditor-errors" role="alert"><strong>{"" + ptLabel("Corrige estos campos antes del alta:") + ""}</strong><ul>{creditorCheck.errors.map((e,i)=><li key={i}>{ptLabel(e)}</li>)}</ul></div>}
+                <button type="button" disabled={!!busy||final||!creditorCheck.valid} onClick={registerCreditor}>{"" + ptLabel("Confirmar alta real del acreedor 410") + ""}</button>
               </div>}
           </div>
-          <div className="expense-fixed">Empresa 01 CJM WORLDWIDE S.L. · Canal 00 · Serie G<br/>Pago: Tarjeta · Documento 11 (vinculación al campo del ERP pendiente)</div>
-          <h3>Conceptos y clasificación</h3>
-          <p className="expense-small">Cuentas propuestas desde los artículos y, cuando procede, desde el nombre comercial del proveedor. IVA basado preferentemente en el resumen impreso. La deducibilidad fiscal necesita revisión humana.</p>
-          <p className="expense-small" role="status">{draft.lines.filter(l=>!l.account).length} cuenta(s) pendiente(s) · {draft.lines.filter(l=>!l.vatCode).length} IVA(s) pendiente(s) · {draft.lines.filter(l=>!l.deductible).length} deducibilidad(es) por confirmar.</p>
+          <div className="expense-fixed">{"" + ptLabel("Empresa 01 CJM WORLDWIDE S.L. · Canal 00 · Serie G") + ""}<br/>{"" + ptLabel("Pago: Tarjeta · Documento 11 (vinculación al campo del ERP pendiente)") + ""}</div>
+          <h3>{"" + ptLabel("Conceptos y clasificación") + ""}</h3>
+          <p className="expense-small">{"" + ptLabel("Cuentas propuestas desde los artículos y, cuando procede, desde el nombre comercial del proveedor. IVA basado preferentemente en el resumen impreso. La deducibilidad fiscal necesita revisión humana.") + ""}</p>
+          <p className="expense-small" role="status">{draft.lines.filter(l=>!l.account).length}{" " + ptLabel("cuenta(s) pendiente(s) ·") + " "}{draft.lines.filter(l=>!l.vatCode).length}{" " + ptLabel("IVA(s) pendiente(s) ·") + " "}{draft.lines.filter(l=>!l.deductible).length}{" " + ptLabel("deducibilidad(es) por confirmar.") + ""}</p>
           {draft.reading&&<button onClick={()=>{
-            if(!window.confirm('Se recalcularán las líneas desde la lectura guardada y se sustituirán las cuentas, los IVAs y los importes editados. ¿Continuar?'))return;
+            if(!window.confirm(ptNotify('Se recalcularán las líneas desde la lectura guardada y se sustituirán las cuentas, los IVAs y los importes editados. ¿Continuar?')))return;
             const reading=normalizeExpense(draft).reading;
             if(!reading){setError('La lectura guardada no es compatible. Vuelve a extraer desde las fotos.');return;}
             const proposal=proposeTicketLines({...reading.data,
@@ -267,48 +275,48 @@ function ExpenseWorkspace({ token }) {
             setDraft(current=>({...current,warnings:[...new Set([...proposal.warnings,...reading.data.warnings,
               'Clasificación reevaluada desde la lectura guardada. Revisa los campos contra la foto.'])].slice(0,20)}));
             setMessage('Cuentas e IVA reevaluados desde la lectura guardada, sin enviar las fotos otra vez. Revisa las líneas propuestas.');
-          }}>Reevaluar cuentas e IVA sin volver a leer la foto</button>}
-          {draft.lines.map((line,index)=><div className="expense-line" key={index}><div className="expense-line-title"><strong>Línea {index+1}</strong><button onClick={()=>update('lines',draft.lines.filter((_,i)=>i!==index))}>Eliminar</button></div>
-            <label>Concepto<input value={line.concept} maxLength={240} onChange={e=>lineUpdate(index,'concept',e.target.value)}/></label>
-            <label>Cuenta contable<select value={line.account} onChange={e=>lineUpdate(index,'account',e.target.value)}><option value="">Seleccionar cuenta</option>{Object.entries(ACCOUNTS).map(([code,name])=><option key={code} value={code}>{code} · {name}</option>)}</select></label>
-            {line.accountReason&&<p className="expense-small"><strong>{line.accountReason.startsWith('Cuenta seleccionada manualmente')?'Cuenta manual':'Criterio de la propuesta automática'}:</strong> {line.accountReason}</p>}
-            <div className="expense-fields three"><label>Base neta (€)<input inputMode="decimal" value={line.base} onChange={e=>lineUpdate(index,'base',e.target.value)}/></label>
-              <label>Código IVA<select value={line.vatCode} onChange={e=>lineUpdate(index,'vatCode',e.target.value)}><option value="">Seleccionar</option><option value="01">01 · 21 %</option><option value="02">02 · 10 %</option><option value="03">03 · 4 %</option><option value="00">00 · Exento (revisar)</option><option value="04">04 · Intracomunitario (solo borrador)</option></select></label>
-              <label>Cuota IVA (€)<input inputMode="decimal" value={line.vat} onChange={e=>lineUpdate(index,'vat',e.target.value)}/></label>
+          }}>{"" + ptLabel("Reevaluar cuentas e IVA sin volver a leer la foto") + ""}</button>}
+          {draft.lines.map((line,index)=><div className="expense-line" key={index}><div className="expense-line-title"><strong>{"" + ptLabel("Línea") + " "}{index+1}</strong><button onClick={()=>update('lines',draft.lines.filter((_,i)=>i!==index))}>Eliminar</button></div>
+            <label>{"" + ptLabel("Concepto") + ""}<input value={line.concept} maxLength={240} onChange={e=>lineUpdate(index,'concept',e.target.value)}/></label>
+            <label>{"" + ptLabel("Cuenta contable") + ""}<select value={line.account} onChange={e=>lineUpdate(index,'account',e.target.value)}><option value="">{"" + ptLabel("Seleccionar cuenta") + ""}</option>{Object.entries(ACCOUNTS).map(([code,name])=><option key={code} value={code}>{code} · {ptLabel(name)}</option>)}</select></label>
+            {line.accountReason&&<p className="expense-small"><strong>{line.accountReason.startsWith('Cuenta seleccionada manualmente')?ptLabel("Cuenta manual"):ptLabel("Criterio de la propuesta automática")}:</strong> {line.accountReason}</p>}
+            <div className="expense-fields three"><label>{"" + ptLabel("Base neta (€)") + ""}<input inputMode="decimal" value={line.base} onChange={e=>lineUpdate(index,'base',e.target.value)}/></label>
+              <label>{"" + ptLabel("Código IVA") + ""}<select value={line.vatCode} onChange={e=>lineUpdate(index,'vatCode',e.target.value)}><option value="">{"" + ptLabel("Seleccionar") + ""}</option><option value="01">01 · 21 %</option><option value="02">02 · 10 %</option><option value="03">03 · 4 %</option><option value="00">{"" + ptLabel("00 · Exento (revisar)") + ""}</option><option value="04">{"" + ptLabel("04 · Intracomunitario (solo borrador)") + ""}</option></select></label>
+              <label>{"" + ptLabel("Cuota IVA (€)") + ""}<input inputMode="decimal" value={line.vat} onChange={e=>lineUpdate(index,'vat',e.target.value)}/></label>
             </div>
             {line.calculationNote&&<p className="expense-small">{line.calculationNote}</p>}
-            {line.vatOrigin==='category'&&<label className="expense-check"><input type="checkbox" checked={line.vatAssumptionConfirmed===true} onChange={e=>lineUpdate(index,'vatAssumptionConfirmed',e.target.checked)}/>Confirmo el tipo propuesto y que corresponde al IVA español. Este porcentaje no aparece en el ticket.</label>}
-            <label>Deducibilidad elegida por el administrador para la prueba<select value={line.deductible} onChange={e=>lineUpdate(index,'deductible',e.target.value)}><option value="">Pendiente de revisión</option><option value="0">0 %</option><option value="50">50 %</option><option value="100">100 %</option></select></label>
+            {line.vatOrigin==='category'&&<label className="expense-check"><input type="checkbox" checked={line.vatAssumptionConfirmed===true} onChange={e=>lineUpdate(index,'vatAssumptionConfirmed',e.target.checked)}/>{"" + ptLabel("Confirmo el tipo propuesto y que corresponde al IVA español. Este porcentaje no aparece en el ticket.") + ""}</label>}
+            <label>{"" + ptLabel("Deducibilidad elegida por el administrador para la prueba") + ""}<select value={line.deductible} onChange={e=>lineUpdate(index,'deductible',e.target.value)}><option value="">{"" + ptLabel("Pendiente de revisión") + ""}</option><option value="0">0 %</option><option value="50">50 %</option><option value="100">100 %</option></select></label>
           </div>)}
-          <button onClick={()=>update('lines',[...draft.lines,{concept:'',account:'',base:'',vat:'',vatCode:'',deductible:''}])} disabled={draft.lines.length>=100}>Añadir línea</button>
-          <label>Observaciones<textarea rows={3} value={draft.notes} maxLength={1500} onChange={e=>update('notes',e.target.value)}/></label>
-          <label className="expense-check"><input type="checkbox" checked={special} onChange={e=>{setSpecial(e.target.checked);update('reviewed',false);}}/>El documento incluye recargos, retenciones, anticipos u otro tratamiento especial. Conservar solo como borrador.</label>
-          {draft.reading&&<details><summary>Datos leídos del ticket · {(draft.reading.elapsedMs/1000).toFixed(1)} s</summary>
-            <p>Transcripción de la IA para comparar con la foto. Los artículos y el resumen fiscal se muestran separados; los cambios del formulario no alteran esta lectura guardada.</p>
-            <p>Moneda: {draft.reading.data.currency||'No identificada'} · Pago observado: {({card:'Tarjeta',cash:'Efectivo',mixed:'Mixto',unknown:'No identificado'})[draft.reading.data.paymentMethod]}</p>
+          <button onClick={()=>update('lines',[...draft.lines,{concept:'',account:'',base:'',vat:'',vatCode:'',deductible:''}])} disabled={draft.lines.length>=100}>{"" + ptLabel("Añadir línea") + ""}</button>
+          <label>{"" + ptLabel("Observaciones") + ""}<textarea rows={3} value={draft.notes} maxLength={1500} onChange={e=>update('notes',e.target.value)}/></label>
+          <label className="expense-check"><input type="checkbox" checked={special} onChange={e=>{setSpecial(e.target.checked);update('reviewed',false);}}/>{"" + ptLabel("El documento incluye recargos, retenciones, anticipos u otro tratamiento especial. Conservar solo como borrador.") + ""}</label>
+          {draft.reading&&<details><summary>{"" + ptLabel("Datos leídos del ticket ·") + " "}{(draft.reading.elapsedMs/1000).toFixed(1)} s</summary>
+            <p>{"" + ptLabel("Transcripción de la IA para comparar con la foto. Los artículos y el resumen fiscal se muestran separados; los cambios del formulario no alteran esta lectura guardada.") + ""}</p>
+            <p>{"" + ptLabel("Moneda:") + " "}{draft.reading.data.currency||ptLabel("No identificada")}{" " + ptLabel("· Pago observado:") + " "}{({card:'Tarjeta',cash:'Efectivo',mixed:'Mixto',unknown:'No identificado'})[draft.reading.data.paymentMethod]}</p>
             {draft.reading.data.qualityIssues.length>0&&<ul>{draft.reading.data.qualityIssues.map((issue,i)=><li key={i}>{issue}</li>)}</ul>}
-            <h4>Fragmentos leídos</h4><dl>{Object.entries({supplier:'Proveedor',invoiceNumber:'Número',date:'Fecha',total:'Total'}).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{draft.reading.data.evidence[key]||'No legible o no disponible'}</dd></div>)}</dl>
-            <h4>Artículos del ticket</h4><ul>{draft.reading.data.items.map((item,i)=><li key={i}>{item.concept||'Concepto pendiente'} · Cantidad: {item.quantity||'—'} · Precio unitario: {item.unitPrice||'—'} · Importe con IVA: {item.gross||'—'} · IVA: {item.rate??'—'} %</li>)}</ul>
-            <h4>Resumen de impuestos impreso</h4><ul>{draft.reading.data.taxGroups.map((group,i)=><li key={i}>Base: {group.base??'—'} · Cuota: {group.vat??'—'} · Tipo: {group.rate??'—'} %</li>)}</ul>
-            {!draft.reading.data.taxGroups.length&&<p>No se ha leído un resumen fiscal. Consulta las líneas propuestas: si hay datos suficientes de IVA incluido, el módulo calcula las bases y cuotas e indica el criterio utilizado.</p>}
+            <h4>{"" + ptLabel("Fragmentos leídos") + ""}</h4><dl>{Object.entries({supplier:'Proveedor',invoiceNumber:'Número',date:'Fecha',total:'Total'}).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{draft.reading.data.evidence[key]||ptLabel("No legible o no disponible")}</dd></div>)}</dl>
+            <h4>{"" + ptLabel("Artículos del ticket") + ""}</h4><ul>{draft.reading.data.items.map((item,i)=><li key={i}>{item.concept||ptLabel("Concepto pendiente")}{" " + ptLabel("· Cantidad:") + " "}{item.quantity||'—'}{" " + ptLabel("· Precio unitario:") + " "}{item.unitPrice||'—'}{" " + ptLabel("· Importe con IVA:") + " "}{item.gross||'—'} · IVA: {item.rate??'—'} %</li>)}</ul>
+            <h4>{"" + ptLabel("Resumen de impuestos impreso") + ""}</h4><ul>{draft.reading.data.taxGroups.map((group,i)=><li key={i}>Base: {group.base??'—'}{" " + ptLabel("· Cuota:") + " "}{group.vat??'—'}{" " + ptLabel("· Tipo:") + " "}{group.rate??'—'} %</li>)}</ul>
+            {!draft.reading.data.taxGroups.length&&<p>{"" + ptLabel("No se ha leído un resumen fiscal. Consulta las líneas propuestas: si hay datos suficientes de IVA incluido, el módulo calcula las bases y cuotas e indica el criterio utilizado.") + ""}</p>}
           </details>}
-          {!!draft.warnings.length&&<div className="expense-banner"><div><strong>Avisos de lectura</strong><ul>{draft.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></div></div>}
-          <label className="expense-check"><input type="checkbox" checked={draft.reviewed} disabled={special} onChange={e=>update('reviewed',e.target.checked)}/>He revisado la imagen, los datos, las cuentas y la deducibilidad. El documento no requiere recargos, retenciones, anticipos ni un tratamiento especial.</label>
+          {!!draft.warnings.length&&<div className="expense-banner"><div><strong>{"" + ptLabel("Avisos de lectura") + ""}</strong><ul>{draft.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></div></div>}
+          <label className="expense-check"><input type="checkbox" checked={draft.reviewed} disabled={special} onChange={e=>update('reviewed',e.target.checked)}/>{"" + ptLabel("He revisado la imagen, los datos, las cuentas y la deducibilidad. El documento no requiere recargos, retenciones, anticipos ni un tratamiento especial.") + ""}</label>
         </fieldset>
       </section>
     </div>
-    <section className="expense-card expense-summary"><div><h2>3. Factura de prueba</h2><p>Base {money(checked.totals.base)} € · IVA {money(checked.totals.vat)} €</p><strong className="expense-total">{money(checked.totals.total)} €</strong></div><div className="expense-actions">
-      <button disabled={!!busy||final} onClick={()=>run('Guardando borrador',async signal=>{await save(signal);if(mounted.current)setMessage('Borrador guardado en el entorno de pruebas.');await refreshHistory(signal);})}>Guardar borrador</button>
+    <section className="expense-card expense-summary"><div><h2>{"" + ptLabel("3. Factura de prueba") + ""}</h2><p>Base {money(checked.totals.base)} € · IVA {money(checked.totals.vat)} €</p><strong className="expense-total">{money(checked.totals.total)} €</strong></div><div className="expense-actions">
+      <button disabled={!!busy||final} onClick={()=>run('Guardando borrador',async signal=>{await save(signal);if(mounted.current)setMessage('Borrador guardado en el entorno de pruebas.');await refreshHistory(signal);})}>{"" + ptLabel("Guardar borrador") + ""}</button>
       <button className="primary" disabled={!!busy||final||!checked.valid||special} onClick={()=>run('Finalizando prueba',async signal=>{
         const saved=await save(signal);const done=await api(`/drafts/${saved.id}/finalize`,{method:'POST',signal,body:{version:saved.version}});
-        if(!mounted.current)return;setRecord(done);setDraft(done.payload);setDirty(false);setMessage('Prueba finalizada. No se ha registrado nada en el ERP.');await refreshHistory(signal);await downloadExpensePdf(done);
-      })}>Finalizar prueba y descargar PDF</button>
-      {final&&<button className="primary" disabled={!!busy} onClick={()=>run('Generando PDF',()=>downloadExpensePdf(record))}>Descargar PDF finalizado</button>}
+        if(!mounted.current)return;setRecord(done);setDraft(done.payload);setDirty(false);setMessage('Prueba finalizada. No se ha registrado nada en el ERP.');await refreshHistory(signal);await downloadExpensePdf(done, language);
+      })}>{"" + ptLabel("Finalizar prueba y descargar PDF") + ""}</button>
+      {final&&<button className="primary" disabled={!!busy} onClick={()=>run('Generando PDF',()=>downloadExpensePdf(record, language))}>{"" + ptLabel("Descargar PDF finalizado") + ""}</button>}
     </div></section>
-    {!final&&checked.errors.length>0&&<details className="expense-validation"><summary>{checked.errors.length} comprobaciones pendientes para finalizar</summary><ul>{checked.errors.map((e,i)=><li key={i}>{e}</li>)}</ul></details>}
-    {final&&<p className="expense-success">Documento finalizado e inmutable: {record.document_number}. Para otra prueba, pulsa Nuevo ticket.</p>}
-    <section className="expense-card"><div className="expense-line-title"><h2>Historial de pruebas</h2><button disabled={!!busy} onClick={()=>run('Actualizando historial',refreshHistory)}>Actualizar</button></div><p>Últimas 50 pruebas. Acceso exclusivo de administrador.</p>{historyError&&<p role="alert" className="expense-error">{historyError}</p>}
-      {!history.length&&!historyError&&<p>Aún no hay pruebas guardadas.</p>}<div className="expense-history">{history.map(row=><button key={row.id} disabled={!!busy} onClick={()=>{if(!mayReplace())return;run('Abriendo prueba',async signal=>{const next=await api(`/drafts/${row.id}`,{signal});if(!mounted.current)return;setRecord(next);setDraft(next.payload);setImages(next.images||[]);setSpecial(next.payload.specialTreatment);setDirty(false);});}}><span>{row.supplier_name||'Proveedor pendiente'}</span><strong>{row.total||'—'} €</strong><span>{row.status==='FINALIZED_TEST'?'Finalizada · prueba':'Borrador'}</span><small>{new Date(row.updated_at).toLocaleString('es-ES')}</small></button>)}</div>
+    {!final&&checked.errors.length>0&&<details className="expense-validation"><summary>{checked.errors.length}{" " + ptLabel("comprobaciones pendientes para finalizar") + ""}</summary><ul>{checked.errors.map((e,i)=><li key={i}>{ptLabel(e)}</li>)}</ul></details>}
+    {final&&<p className="expense-success">{"" + ptLabel("Documento finalizado e inmutable:") + " "}{record.document_number}{"" + ptLabel(". Para otra prueba, pulsa Nuevo ticket.") + ""}</p>}
+    <section className="expense-card"><div className="expense-line-title"><h2>{"" + ptLabel("Historial de pruebas") + ""}</h2><button disabled={!!busy} onClick={()=>run('Actualizando historial',refreshHistory)}>{"" + ptLabel("Actualizar") + ""}</button></div><p>{"" + ptLabel("Últimas 50 pruebas. Acceso exclusivo de administrador.") + ""}</p>{historyError&&<p role="alert" className="expense-error">{ptLabel(historyError)}</p>}
+      {!history.length&&!historyError&&<p>{"" + ptLabel("Aún no hay pruebas guardadas.") + ""}</p>}<div className="expense-history">{history.map(row=><button key={row.id} disabled={!!busy} onClick={()=>{if(!mayReplace())return;run('Abriendo prueba',async signal=>{const next=await api(`/drafts/${row.id}`,{signal});if(!mounted.current)return;setRecord(next);setDraft(next.payload);setImages(next.images||[]);setSpecial(next.payload.specialTreatment);setDirty(false);});}}><span>{row.supplier_name||ptLabel("Proveedor pendiente")}</span><strong>{row.total||'—'} €</strong><span>{row.status==='FINALIZED_TEST'?ptLabel("Finalizada · prueba"):ptLabel("Borrador")}</span><small>{new Date(row.updated_at).toLocaleString(getActiveLocale())}</small></button>)}</div>
     </section>
   </PageShell>;
 }

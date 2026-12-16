@@ -1,3 +1,6 @@
+import { localeNumberFormatter, localeDateTimeFormatter, getActiveLocale } from '../i18n/locale.js';
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -17,10 +20,10 @@ import { receivedUnit } from '../features/entradas/lotDetailsUtils.js';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const PAGE_SIZE = 12;
-const quantityFormat = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const shortDateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-const timeFormat = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' });
-const madridTimeFormat = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
+const quantityFormat = localeNumberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const shortDateFormat = localeDateTimeFormatter({ day: 'numeric', month: 'long', year: 'numeric' });
+const timeFormat = localeDateTimeFormatter({ hour: '2-digit', minute: '2-digit' });
+const madridTimeFormat = localeDateTimeFormatter({ timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
 // Por defecto mostramos cantidades de albcompra_linea; VITE_CJM_ENTRADAS_REALES=false permite volver al modo antiguo.
 const USING_CONFIRMED_RECEIPTS = import.meta.env.VITE_CJM_ENTRADAS_REALES !== 'false';
 const fullDate = (text) => {
@@ -30,19 +33,21 @@ const fullDate = (text) => {
 const validQueryDate = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text || '') && !Number.isNaN(Date.parse(`${text}T12:00:00`));
 
 function Metric({ icon: Icon, label, value, note }) {
+    const uiPt = useUiPortuguese();
     return (
         <div className="cjm-phase5-entry-metric flex min-w-0 items-start gap-3 rounded-2xl border border-[var(--cjm-border)] bg-[var(--cjm-surface)] p-4 shadow-sm">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--cjm-primary-soft)] text-[var(--cjm-primary-deep)]"><Icon size={20} /></span>
             <div className="min-w-0">
-                <p className="text-xs font-medium text-[var(--cjm-muted)]">{label}</p>
+                <p className="text-xs font-medium text-[var(--cjm-muted)]">{uiPt(label)}</p>
                 <p className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums app-text">{value}</p>
-                {note && <p className="cjm-muted mt-0.5 text-[11px]">{note}</p>}
+                {note && <p className="cjm-muted mt-0.5 text-[11px]">{uiPt(note)}</p>}
             </div>
         </div>
     );
 }
 
 function EntryCard({ entry, canViewStock, token, expanded, onToggle, isChanged, detectedAt, onCopy, totalStock, totalLoading }) {
+    const ptLabel = usePortugueseLabel();
     const t = useEntryT();
     const detailsId = useId();
     // No mostrar fecultmod como hora de recepción: es una modificación de stock
@@ -84,9 +89,9 @@ function EntryCard({ entry, canViewStock, token, expanded, onToggle, isChanged, 
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                     <button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={detailsId} className="cjm-phase5-entry-action inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--cjm-primary-border)] bg-[var(--cjm-primary-soft)] px-2.5 text-xs font-semibold text-[var(--cjm-primary-deep)] hover:bg-[var(--cjm-primary-border)]" title={t(expanded ? 'Ocultar lotes' : 'Ver lotes')}><span>{t(expanded ? 'Ocultar lotes' : 'Ver lotes')}</span><ChevronDown size={15} className={`transition-transform ${expanded ? 'rotate-180' : ''}`}/></button>
-                    <button type="button" onClick={() => onCopy(entry.codprodu)} className="cjm-phase5-entry-action flex h-9 w-9 items-center justify-center rounded-xl text-[var(--cjm-muted)] hover:bg-[var(--cjm-surface-muted)] hover:text-[var(--cjm-primary-deep)]" title={`Copiar referencia ${entry.codprodu}`} aria-label={`Copiar referencia ${entry.codprodu}`}><Copy size={16} /></button>
+                    <button type="button" onClick={() => onCopy(entry.codprodu)} className="cjm-phase5-entry-action flex h-9 w-9 items-center justify-center rounded-xl text-[var(--cjm-muted)] hover:bg-[var(--cjm-surface-muted)] hover:text-[var(--cjm-primary-deep)]" title={ptLabel("Copiar referencia {p0}", {p0: (entry.codprodu)})} aria-label={ptLabel("Copiar referencia {p0}", {p0: (entry.codprodu)})}><Copy size={16} /></button>
                     {canViewStock && (
-                        <Link to={`/stock?buscar=${encodeURIComponent(entry.codprodu)}`} className="cjm-phase5-entry-action flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--cjm-primary-soft)] text-[var(--cjm-primary-deep)] transition hover:bg-[var(--cjm-primary-border)]" title={`Abrir referencia exacta ${entry.codprodu} en stock`} aria-label={`Abrir referencia exacta ${entry.codprodu} en stock`}><ArrowRight size={18} /></Link>
+                        <Link to={`/stock?buscar=${encodeURIComponent(entry.codprodu)}`} className="cjm-phase5-entry-action flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--cjm-primary-soft)] text-[var(--cjm-primary-deep)] transition hover:bg-[var(--cjm-primary-border)]" title={ptLabel("Abrir referencia exacta {p0} en stock", {p0: (entry.codprodu)})} aria-label={ptLabel("Abrir referencia exacta {p0} en stock", {p0: (entry.codprodu)})}><ArrowRight size={18} /></Link>
                     )}
                 </div>
             </div>
@@ -97,6 +102,8 @@ function EntryCard({ entry, canViewStock, token, expanded, onToggle, isChanged, 
 }
 
 export default function EntradasPage() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { user, token } = useAuthContext();
     const t = useEntryT();
     const { entriesToday, todayNotifications, todayUnreadCount, loading: todayLoading, error: todayError, lastUpdated, refresh, markTodayRead } = useStockActivity();
@@ -280,14 +287,14 @@ export default function EntradasPage() {
             </section>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <Metric icon={Package} label={t(USING_CONFIRMED_RECEIPTS ? 'Referencias en albaranes' : 'Referencias con actividad')} value={entries.length.toLocaleString('es-ES')} note={dateLabel} />
-                <Metric icon={Activity} label={t(USING_CONFIRMED_RECEIPTS ? 'Líneas documentadas' : 'Registros consultados')} value={totalRecords.toLocaleString('es-ES')} note={t('Agrupados por referencia')} />
+                <Metric icon={Package} label={t(USING_CONFIRMED_RECEIPTS ? 'Referencias en albaranes' : 'Referencias con actividad')} value={entries.length.toLocaleString(getActiveLocale())} note={dateLabel} />
+                <Metric icon={Activity} label={t(USING_CONFIRMED_RECEIPTS ? 'Líneas documentadas' : 'Registros consultados')} value={totalRecords.toLocaleString(getActiveLocale())} note={t('Agrupados por referencia')} />
                 <Metric icon={Bell} label={t('Avisos pendientes')} value={isToday ? todayUnreadCount : '—'} note={t(isToday ? 'Cambios detectados en este navegador' : 'Disponibles en la vista de hoy')} />
             </div>
 
-            <section className="cjm-phase5-entry-filters mt-5 rounded-2xl border border-[var(--cjm-border)] bg-[var(--cjm-surface)] p-4 sm:p-5" aria-label="Buscar y filtrar entradas">
+            <section className="cjm-phase5-entry-filters mt-5 rounded-2xl border border-[var(--cjm-border)] bg-[var(--cjm-surface)] p-4 sm:p-5" aria-label={ptLabel("Buscar y filtrar entradas")}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="inline-flex gap-1 rounded-xl bg-[var(--cjm-surface-muted)] p-1" role="group" aria-label="Selección de fecha rápida">
+                    <div className="inline-flex gap-1 rounded-xl bg-[var(--cjm-surface-muted)] p-1" role="group" aria-label={ptLabel("Selección de fecha rápida")}>
                         <button type="button" onClick={() => setSelectedDate(today)} aria-pressed={isToday} className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${isToday ? 'bg-[var(--cjm-primary-soft)] text-[var(--cjm-primary-deep)] shadow-sm' : 'cjm-muted hover:bg-[var(--cjm-surface)]'}`}>{t('Hoy')}</button>
                         <button type="button" onClick={() => setSelectedDate(yesterday)} aria-pressed={selectedDate === yesterday} className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${selectedDate === yesterday ? 'bg-[var(--cjm-primary-soft)] text-[var(--cjm-primary-deep)] shadow-sm' : 'cjm-muted hover:bg-[var(--cjm-surface)]'}`}>{t('Ayer')}</button>
                     </div>
@@ -299,9 +306,9 @@ export default function EntradasPage() {
                 <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_200px]">
                     <label className="relative block">
                         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--cjm-muted)]" size={18} aria-hidden="true" />
-                        <span className="sr-only">Buscar por referencia o descripción</span>
+                        <span className="sr-only">{"" + ptLabel("Buscar por referencia o descripción") + ""}</span>
                         <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('Buscar tejido, descripción o referencia…')} className="min-h-12 w-full rounded-xl border border-[var(--cjm-border)] bg-[var(--cjm-surface-muted)] py-2.5 pl-11 pr-10 text-sm app-text outline-none focus:border-[var(--cjm-primary)]" />
-                        {search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--cjm-muted)]" aria-label="Borrar búsqueda"><X size={17}/></button>}
+                        {search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--cjm-muted)]" aria-label={ptLabel("Borrar búsqueda")}><X size={17}/></button>}
                     </label>
                     <label className="relative flex min-h-12 items-center gap-2 rounded-xl border border-[var(--cjm-border)] bg-[var(--cjm-surface-muted)] px-3 text-sm">
                         <ArrowDownUp size={17} className="shrink-0 text-[var(--cjm-muted)]" aria-hidden="true" />
@@ -323,13 +330,13 @@ export default function EntradasPage() {
                         <h2 id="entries-section-title" className="text-lg font-bold app-text">{t(USING_CONFIRMED_RECEIPTS ? 'Entradas del' : 'Actividad del')} {dateLabel.toLowerCase()}</h2>
                         <p className="cjm-muted mt-1 text-xs">{filtered.length} {t(filtered.length === 1 ? 'referencia' : 'referencias')} {t(search ? 'coincidentes' : 'registradas')}{isToday && lastUpdated ? ` · ${t('Última consulta')}: ${timeFormat.format(lastUpdated)}` : ''}</p>
                     </div>
-                    <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--cjm-border)] bg-[var(--cjm-surface-muted)] p-1" role="group" aria-label="Filtrar actividad">
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--cjm-border)] bg-[var(--cjm-surface-muted)] p-1" role="group" aria-label={ptLabel("Filtrar actividad")}>
                         <button type="button" onClick={() => setView('all')} aria-pressed={view === 'all'} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${view === 'all' ? 'bg-[var(--cjm-surface)] app-text shadow-sm' : 'cjm-muted'}`}>{t('Todas')}</button>
                         {isToday && <button type="button" onClick={() => setView('changed')} aria-pressed={view === 'changed'} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${view === 'changed' ? 'bg-[var(--cjm-surface)] app-text shadow-sm' : 'cjm-muted'}`}>{t('Cambios detectados')} ({changedCodes.size})</button>}
                     </div>
                 </div>
                 <p className="mb-3 flex items-center gap-2 text-xs text-[var(--cjm-muted)]"><Info size={14} className="shrink-0" /> {t(USING_CONFIRMED_RECEIPTS ? 'La hora procede del campo configurado en el albarán de compra. Si no existe, no se inventa.' : 'Las horas de recepción no están disponibles. Solo se muestra la hora en que este navegador detecta un cambio.')}</p>
-                {error && <div className="cjm-alert cjm-alert-error mb-4 flex flex-wrap items-center justify-between gap-2" role="alert"><span>{error}{entries.length ? ` ${t('Mostrando la última consulta correcta.')}` : ''}</span><button type="button" className="font-semibold underline" onClick={handleRefresh}>{t('Reintentar')}</button></div>}
+                {error && <div className="cjm-alert cjm-alert-error mb-4 flex flex-wrap items-center justify-between gap-2" role="alert"><span>{uiPt(error)}{entries.length ? ` ${t('Mostrando la última consulta correcta.')}` : ''}</span><button type="button" className="font-semibold underline" onClick={handleRefresh}>{t('Reintentar')}</button></div>}
                 {loading && entries.length === 0 ? (
                     <div className="cjm-empty-state py-14" role="status"><RefreshCw className="mx-auto animate-spin text-[var(--cjm-primary-deep)]" size={26} /><p className="cjm-muted mt-3 text-sm">{t('Consultando datos de stock…')}</p></div>
                 ) : filtered.length === 0 ? (
@@ -347,7 +354,7 @@ export default function EntradasPage() {
                     </div>
                 )}
                 {filtered.length > PAGE_SIZE && (
-                    <nav className="mt-5 flex items-center justify-between gap-3" aria-label="Paginación de entradas">
+                    <nav className="mt-5 flex items-center justify-between gap-3" aria-label={ptLabel("Paginación de entradas")}>
                         <span className="cjm-muted text-xs">{t('Página')} {page} {t('de')} {totalPages} · {filtered.length} {t('resultados')}</span>
                         <div className="flex gap-2">
                             <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1} className="cjm-ghost-button disabled:opacity-40">{t('Anterior')}</button>

@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
 import React from 'react';
 
 function PageHeader({
@@ -9,6 +10,7 @@ function PageHeader({
     children,
     className = '',
 }) {
+    const uiPt = useUiPortuguese();
     return (
         <header className={`cjm-page-header ${className}`}>
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
@@ -19,13 +21,13 @@ function PageHeader({
                 )}
 
                 <div className="min-w-0 flex-1">
-                    {eyebrow && <p className="cjm-kicker">{eyebrow}</p>}
+                    {eyebrow && <p className="cjm-kicker">{uiPt(eyebrow)}</p>}
                     <h1 className="cjm-page-title mt-1 text-2xl font-semibold tracking-tight app-text sm:text-3xl">
-                        {title}
+                        {uiPt(title)}
                     </h1>
                     {description && (
                         <p className="cjm-page-description cjm-muted mt-2 max-w-3xl text-sm leading-6 sm:text-base">
-                            {description}
+                            {uiPt(description)}
                         </p>
                     )}
                     {children}

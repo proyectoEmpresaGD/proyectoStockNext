@@ -1,8 +1,8 @@
 import { format, isToday, isPast, isTomorrow, parseISO } from 'date-fns';
-import { es, enGB } from 'date-fns/locale';
+import { es, enGB, pt } from 'date-fns/locale';
 import { getActiveLocale } from '../../i18n/locale.js';
 import { translateCurrent } from '../../i18n/translations.js';
-const activeDateLocale = () => getActiveLocale() === 'en-GB' ? enGB : es;
+const activeDateLocale = () => getActiveLocale() === 'pt-PT' ? pt : getActiveLocale() === 'en-GB' ? enGB : es;
 
 export const VISIT_TYPES = [
     { value: 'visita', label: 'Visita presencial' },

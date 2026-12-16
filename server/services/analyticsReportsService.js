@@ -58,8 +58,8 @@ function formatForIndicator(label, defaultType) {
 const workbookLanguage = new WeakMap();
 function worksheet(XLSX, workbook, name, description, headers, rows, numeric = {}, emptyMessage = 'Sin datos para los filtros elegidos') {
   const context = workbookLanguage.get(workbook);
-  const english = context?.language === 'en';
-  const label = v => english ? analyticsLabel(v,'en') : v;
+  const english = ['en','pt'].includes(context?.language);
+  const label = v => english ? analyticsLabel(v,context.language) : v;
   const empty = rows.length === 0;
   const records = empty ? [[emptyMessage, ...Array(Math.max(0, headers.length - 1)).fill('')]] : rows;
   const localizedRecords = english ? (empty ? [[label(emptyMessage), ...Array(Math.max(0,headers.length-1)).fill('')]] : records.map(row=>analyticsWorksheetRow(name,row,context))) : records;
@@ -230,7 +230,7 @@ function addClientEvolution(XLSX, wb, filters, evolution) {
       ['Documentos sin cliente identificado', statusCount('Sin cliente identificado'), 'Fila de control, NO es un cliente. Se incluye su importe en el total.'],
     ], { 1: 'decimal' });
   worksheet(XLSX, wb, 'Clientes comparados',
-    workbookLanguage.get(wb)?.language==='en' ? `Sorted by decrease in amount. Previous: ${previousYearDate(filters.from)} to ${previousYearDate(filters.to)}. Current: ${filters.from} to ${filters.to}. Documents without codes are aggregated and not attributed to a customer.` : `Ordenado por caída en importe. Anterior: ${previousYearDate(filters.from)} a ${previousYearDate(filters.to)}. Actual: ${filters.from} a ${filters.to}. Los documentos sin código figuran agregados, sin atribuirlos a cliente.`,
+    (workbookLanguage.get(wb)?.language==='pt' ? `Ordenado pela redução do valor. Anterior: ${previousYearDate(filters.from)} a ${previousYearDate(filters.to)}. Atual: ${filters.from} a ${filters.to}. Os documentos sem código constam de forma agregada, sem atribuição a clientes.` : workbookLanguage.get(wb)?.language==='en' ? `Sorted by decrease in amount. Previous: ${previousYearDate(filters.from)} to ${previousYearDate(filters.to)}. Current: ${filters.from} to ${filters.to}. Documents without codes are aggregated and not attributed to a customer.` : `Ordenado por caída en importe. Anterior: ${previousYearDate(filters.from)} a ${previousYearDate(filters.to)}. Actual: ${filters.from} a ${filters.to}. Los documentos sin código figuran agregados, sin atribuirlos a cliente.`),
     ['Código cliente', 'Razón social', 'Neto anterior', 'Neto actual', 'Diferencia', 'Variación (%)', 'Situación', 'Facturas anteriores', 'Facturas actuales'],
     compared.map((r) => [r.code, r.name, r.previous, r.current, r.change, r.percent ?? '', r.status, r.previousCount, r.currentCount]),
     { 2:'decimal', 3:'decimal', 4:'decimal', 5:'percent', 7:'integer', 8:'integer' });
@@ -277,8 +277,8 @@ function addAnnualComparison(XLSX, wb, filters, data) {
   if (!yc) return;
   const rows = annualComparisonRows(data);
   worksheet(XLSX, wb, 'Comparativa anual',
-    workbookLanguage.get(wb)?.language==='en' ? `Current: ${filters.from} to ${filters.to}. Previous: ${yc.from} to ${yc.to}. ` + (yc.partial ? 'WARNING: previous-year invoices have missing amounts; percentages are not shown. ' : '') + analyticsLabel(varianceReadingNote,'en') : `Actual: ${filters.from} a ${filters.to}. Anterior: ${yc.from} a ${yc.to}. ` +
-    (yc.partial ? 'ATENCIÓN: el ejercicio anterior tiene facturas sin importe; no se muestran porcentajes. ' : '') + varianceReadingNote,
+    (workbookLanguage.get(wb)?.language==='pt' ? `Atual: ${filters.from} a ${filters.to}. Anterior: ${yc.from} a ${yc.to}. ` + (yc.partial ? 'ATENÇÃO: existem faturas sem valor no exercício anterior; não são apresentadas percentagens. ' : '') + analyticsLabel(varianceReadingNote,'pt') : workbookLanguage.get(wb)?.language==='en' ? `Current: ${filters.from} to ${filters.to}. Previous: ${yc.from} to ${yc.to}. ` + (yc.partial ? 'WARNING: previous-year invoices have missing amounts; percentages are not shown. ' : '') + analyticsLabel(varianceReadingNote,'en') : `Actual: ${filters.from} a ${filters.to}. Anterior: ${yc.from} a ${yc.to}. ` +
+    (yc.partial ? 'ATENCIÓN: el ejercicio anterior tiene facturas sin importe; no se muestran porcentajes. ' : '') + varianceReadingNote),
     ['Indicador', 'Actual', 'Año anterior', 'Cambio', 'Variación (%)', 'Cómo interpretarlo'], rows,
     {1:'decimal',2:'decimal',3:'decimal',4:'percent'});
 }
@@ -597,8 +597,8 @@ function analyticsPdfData(report, filters, data, language='es') {
     chartTitle:l(visual.title),chartDescription:chartHelp.easy,
     monthlyDescription:chartHelp.easy,rows,columns:columns.map(c=>({...c,label:l(c.label)})),metric:visual.metric||'importe',
     interpretation:l(report.interpretation),
-    readingTips:analyticsReadingGuide(report,filters).map(([q,a])=>[l(q),en&&q==='¿Qué fechas se han utilizado?'?`Only invoices matching the report filters from ${filters.from} to ${filters.to} are included.`:l(a)]),
-    limitations:`${l(report.limitations)} ${data.yearComparison?.partial ? l('El período anterior tiene importes incompletos: no se presenta una variación porcentual definitiva.') : ''} ${en?'PDF provides a summary; Excel contains the full detail.':'El PDF ofrece resumen y hasta 60 filas; el detalle íntegro permanece en el Excel.'}`};
+    readingTips:analyticsReadingGuide(report,filters).map(([q,a])=>[l(q),language==='pt'&&q==='¿Qué fechas se han utilizado?'?`São incluídas apenas as faturas que correspondem aos filtros do relatório, de ${filters.from} a ${filters.to}.`:en&&q==='¿Qué fechas se han utilizado?'?`Only invoices matching the report filters from ${filters.from} to ${filters.to} are included.`:l(a)]),
+    limitations:`${l(report.limitations)} ${data.yearComparison?.partial ? l('El período anterior tiene importes incompletos: no se presenta una variación porcentual definitiva.') : ''} ${(language==='pt' ? 'O PDF apresenta um resumo e até 60 linhas; o detalhe completo permanece no Excel.' : en?'PDF provides a summary; Excel contains the full detail.':'El PDF ofrece resumen y hasta 60 filas; el detalle íntegro permanece en el Excel.')}`};
 }
 
 const ACCOUNTING_REPORTS = new Set(['resumen_contable','registro','rectificativas','iva_contable','cierre_contable']);
@@ -610,13 +610,17 @@ const representativeName = r => REPORT_REPRESENTATIVE_NAMES[String(r.codvend ?? 
 const amountLabel = f => f.amountMode === 'total' ? 'Total facturado (con impuestos)' : 'Importe bruto registrado';
 const accountScope = f => `${f.from} a ${f.to} · ${accountingUnitLabel(f.businessUnit)} · ${amountLabel(f)} · Importes sin conversión de moneda. ${f.series?.length ? 'Series: '+f.series.map(seriesName).join(', ')+'. ' : ''}${f.vendedor?.length ? 'Representantes: '+f.vendedor.map(v=>REPORT_REPRESENTATIVE_NAMES[v] || 'Sin nombre identificado').join(', ')+'. ' : ''}${f.cliente?.length ? 'Cliente seleccionado. ' : ''}`;
 const localizedAccountScope = (f, language) => {
+  if(language === 'pt') {
+    const l=v=>analyticsLabel(v,language);
+    return `${f.from} a ${f.to} · ${l(accountingUnitLabel(f.businessUnit))} · ${l(amountLabel(f))} · Valores sem conversão de moeda. ${f.series?.length ? 'Séries: '+f.series.map(v=>l(seriesName(v))).join(', ')+'. ' : ''}${f.vendedor?.length ? 'Representantes: '+f.vendedor.map(v=>REPORT_REPRESENTATIVE_NAMES[v] || 'Sem nome identificado').join(', ')+'. ' : ''}${f.cliente?.length ? 'Cliente selecionado. ' : ''}`;
+  }
   if(language !== 'en') return accountScope(f);
   const l=v=>analyticsLabel(v,language);
   return `${f.from} to ${f.to} · ${l(accountingUnitLabel(f.businessUnit))} · ${l(amountLabel(f))} · Amounts without currency conversion. ${f.series?.length ? 'Series: '+f.series.map(v=>l(seriesName(v))).join(', ')+'. ' : ''}${f.vendedor?.length ? 'Representatives: '+f.vendedor.map(v=>REPORT_REPRESENTATIVE_NAMES[v] || 'Name not identified').join(', ')+'. ' : ''}${f.cliente?.length ? 'Selected customer. ' : ''}`;
 };
 const sumKnown = (rows,key) => rows.some(r => asNumber(r[key]) === '') ? '' : rows.reduce((n,r)=>n+Number(r[key]),0);
 function accountingData(report, filters, data, language='es') {
-  const scope = localizedAccountScope(filters,language) + (filters.documentType==='ordinary' ? (language==='en'?' · Non-corrective invoices only.':' · Solo facturas no rectificativas.') : '');
+  const scope = localizedAccountScope(filters,language) + (filters.documentType==='ordinary' ? ((language==='pt' ? ' · Apenas faturas não retificativas.' : language==='en'?' · Non-corrective invoices only.':' · Solo facturas no rectificativas.')) : '');
   const invoices = data.invoices || [];
   const credits = invoices.filter(r=>asFlag(r.es_rectificativa));
   const money = ['impbruto','impbase','impiva','impre','impirpf','impportes','imptotal'];
@@ -665,7 +669,7 @@ function renderAccountingWorkbook(XLSX, report, filters, data, language='es') {
     addMonthlyComparisonChartSheet(XLSX,wb,{name:'Evolución mensual',title:l('Facturación mes a mes'),translateLabel:l,subtitle:`${a.scope} ${l(data.yearComparison?.partial ? 'Comparación omitida por datos anteriores incompletos.' : 'Turquesa: actual. Azul grisáceo: año anterior. Rojo: importe negativo.')}`,months:a.monthly.map(m=>({...m,variacion:reportYearVariance(m.value,m.anterior)??''})),maxMonths:25,includeVariation:true});
   }
   for(const sec of a.sections) worksheet(XLSX,wb,sec.name,`${a.scope} ${l(sec.description)}`,sec.headers,sec.rows,sec.formats);
-  if(language==='en') renameDocumentSheets(wb,l);
+  if(['en','pt'].includes(language)) renameDocumentSheets(wb,l);
   wb.Props={Title:l(report.title),Author:'CJM Group · Stock React'};
   return XLSX.write(wb,{bookType:'xlsx',type:'buffer',compression:true});
 }
@@ -676,7 +680,7 @@ function accountingPdfData(report,filters,data,language='es') {
   const indexes=report.id==='registro'||report.id==='rectificativas'?[0,1,3,12]:report.id==='iva_contable'?[0,1,2,5,6,10]:report.id==='cierre_contable'?[0,1,2,3]:[0,2,3];
   const columns=sec?indexes.filter(i=>i<sec.headers.length).map(i=>({key:`c${i}`,label:l(sec.headers[i])})):[];
   const rows=sec?sec.rows.map(r=>analyticsWorksheetRow(sec.name,r,{language,report,filters})).map(r=>Object.fromEntries(indexes.map(i=>[`c${i}`,r[i]]))):[];
-  return {title:l(report.title),period:`${filters.from} ${en?'to':'a'} ${filters.to}`,scope:a.scope,documentLanguage:language,translateLabel:l,summary:a.summary.map(([key,value])=>[l(key),value]),rows,columns,monthly:a.monthly.length<=12?a.monthly.map(m=>({...m,label:m.label.slice(5)})):[],chart:a.chart.length?a.chart:a.monthly, chartTitle:l(report.id==='rectificativas'?'Rectificativas por mes':'Facturación mensual'),chartDescription:l(amountLabel(filters)),showChart:a.chart.length>0||a.monthly.length>12,interpretation:l(report.interpretation),limitations:`${l(report.limitations)} ${en?'PDF is a summary; see Excel for the full detail.':'El PDF es un resumen; consulta el Excel para el detalle completo.'}`};
+  return {title:l(report.title),period:`${filters.from} ${en?'to':'a'} ${filters.to}`,scope:a.scope,documentLanguage:language,translateLabel:l,summary:a.summary.map(([key,value])=>[l(key),value]),rows,columns,monthly:a.monthly.length<=12?a.monthly.map(m=>({...m,label:m.label.slice(5)})):[],chart:a.chart.length?a.chart:a.monthly, chartTitle:l(report.id==='rectificativas'?'Rectificativas por mes':'Facturación mensual'),chartDescription:l(amountLabel(filters)),showChart:a.chart.length>0||a.monthly.length>12,interpretation:l(report.interpretation),limitations:`${l(report.limitations)} ${(language==='pt' ? 'O PDF é um resumo; consulte o Excel para o detalhe completo.' : en?'PDF is a summary; see Excel for the full detail.':'El PDF es un resumen; consulta el Excel para el detalle completo.')}`};
 }
 
 function renderWorkbook(XLSX, report, filters, data, language='es') {
@@ -721,7 +725,7 @@ function renderWorkbook(XLSX, report, filters, data, language='es') {
   // Comparativa anual siempre al principio, después de Guía; no altera cálculos.
   wb.SheetNames = ['Guía', 'Comparativa anual', ...wb.SheetNames.filter(name => !['Guía','Comparativa anual'].includes(name))];
   if (wb.SheetNames.length > 1) wb.Workbook = { Views: [{ activeTab: 1 }] };
-  if(language==='en') renameDocumentSheets(wb,l);
+  if(['en','pt'].includes(language)) renameDocumentSheets(wb,l);
   wb.Props = { Title: l(report.title), Subject: l(report.analyzes), Author: 'CJM Group · Stock React', CreatedDate: new Date() };
   return XLSX.write(wb, { bookType: 'xlsx', type: 'buffer', compression: true });
 }
@@ -797,7 +801,7 @@ export function validateReportIntegrity(data, reportId) {
 export async function createAnalyticsReportWorkbook(query, { model = AnalyticsModel, xlsx, format = 'xlsx', PdfClass } = {}) {
   const { report, filters } = validateAnalyticsReportRequest(query);
   const language=query.language ?? 'es';
-  if (!['es','en'].includes(language)) throw new ReportError('Idioma de informe no válido.',400,'REPORT_LANGUAGE_UNAVAILABLE');
+  if (!['es','en','pt'].includes(language)) throw new ReportError('Idioma de informe no válido.',400,'REPORT_LANGUAGE_UNAVAILABLE');
   const sourceId = accountingSourceId(report.id);
   const modelFilters = { ...filters, reportStrict: '1',
     reportRequireFiscal: ['fiscal', 'calidad', 'registro', 'rectificativas'].includes(sourceId) ? '1' : '0' };
@@ -867,11 +871,11 @@ export async function createAnalyticsReportWorkbook(query, { model = AnalyticsMo
   validateReportIntegrity(data, sourceId);
   if (format === 'pdf') {
     const buffer = await buildReportPdf(analyticsPdfData(report, filters, data, language), {PdfClass});
-    return {buffer,filename:`CJM_${report.id}_${filters.from}_${filters.to}${language==='en'?'_en':''}.pdf`,report};
+    return {buffer,filename:`CJM_${report.id}_${filters.from}_${filters.to}${(language==='pt' ? '_pt' : language==='en'?'_en':'')}.pdf`,report};
   }
   const XLSX = xlsx || (await import('xlsx-js-style')).default;
   const buffer = renderWorkbook(XLSX, report, filters, data, language);
-  return { buffer, filename: `CJM_${report.id}_${filters.from}_${filters.to}${language==='en'?'_en':''}.xlsx`, report };
+  return { buffer, filename: `CJM_${report.id}_${filters.from}_${filters.to}${(language==='pt' ? '_pt' : language==='en'?'_en':'')}.xlsx`, report };
 }
 
 /** El PDF utiliza exactamente las mismas consultas, filtros y controles que el Excel. */

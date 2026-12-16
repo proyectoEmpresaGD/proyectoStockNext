@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -19,6 +20,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { useHomeIndicators } from '../hooks/useHomeIndicators.js';
 
 function Home() {
+    const uiPt = useUiPortuguese();
     const { language, t } = useLanguage();
     const { token, user } = useAuthContext();
     const { canAccess: canAccessVacations } = useVacationModuleAccess();
@@ -37,7 +39,7 @@ function Home() {
         : 'Equipo';
 
     const currentDate = useMemo(
-        () => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'es-ES', {
+        () => new Intl.DateTimeFormat(language === 'pt' ? 'pt-PT' : language === 'en' ? 'en-GB' : 'es-ES', {
             weekday: 'long',
             day: 'numeric',
             month: 'long',
@@ -185,7 +187,7 @@ function Home() {
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
                                             <p className="cjm-muted text-xs font-semibold uppercase tracking-[0.14em]">
-                                                {kpi.label}
+                                                {uiPt(kpi.label)}
                                             </p>
                                             <p className="app-text mt-2 text-3xl font-semibold tracking-tight tabular-nums">
                                                 {isLoading ? '···' : (kpi.value ?? '—')}
@@ -226,8 +228,8 @@ function Home() {
                                         )}
                                     </div>
                                     <p className="cjm-kicker mt-3 text-[10px]">{card.eyebrow}</p>
-                                    <h3 className="app-text mt-1.5 text-lg font-semibold">{card.title}</h3>
-                                    <p className="cjm-muted mt-2 text-sm leading-6">{card.description}</p>
+                                    <h3 className="app-text mt-1.5 text-lg font-semibold">{uiPt(card.title)}</h3>
+                                    <p className="cjm-muted mt-2 text-sm leading-6">{uiPt(card.description)}</p>
                                 </>
                             );
 

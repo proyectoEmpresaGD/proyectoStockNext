@@ -1,10 +1,12 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Calendar, dateFnsLocalizer, Views } from 'react-big-calendar';
 import { addDays, endOfMonth, format, getDay, parse, startOfDay, startOfMonth, startOfWeek, subDays } from 'date-fns';
-import { es, enGB } from 'date-fns/locale';
+import { es, enGB, pt } from 'date-fns/locale';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { CalendarDays, ChevronLeft, ChevronRight, Info, SlidersHorizontal, Users, X } from 'lucide-react';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
@@ -17,7 +19,7 @@ const localizer = dateFnsLocalizer({
     parse,
     startOfWeek: (date) => startOfWeek(date, { weekStartsOn: 1 }),
     getDay,
-    locales: { es, en: enGB }
+    locales: { es, en: enGB, pt }
 });
 
 const spanishMessages = {
@@ -33,6 +35,12 @@ const spanishMessages = {
     time: 'Hora',
     event: 'Evento',
     noEventsInRange: 'No hay vacaciones en este periodo.'
+};
+
+const portugueseMessages = {
+  today: 'Hoje', previous: 'Anterior', next: 'Seguinte', month: 'Mês', week: 'Semana', day: 'Dia', agenda: 'Agenda',
+  date: 'Data', time: 'Hora', event: 'Atividade', allDay: 'Todo o dia', noEventsInRange: 'Não existem férias neste período.',
+  showMore: (total) => `+${total} mais`,
 };
 
 const englishMessages = {
@@ -71,6 +79,8 @@ function eventStyle(event) {
 }
 
 export default function VacacionesCalendar({ apiBase, token, isManager, onSelectRange, refreshKey = 0, year = null, requestMutation = null }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { language, t } = useLanguage();
     const [currentDate, setCurrentDate] = useState(() => year && Number(year) !== new Date().getFullYear() ? new Date(Number(year), 0, 1) : new Date());
     const [availability, setAvailability] = useState([]);
@@ -316,7 +326,7 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
         setCurrentDate(new Date(scopedYear, 0, 1));
     };
 
-    const monthLabel = format(currentDate, 'MMMM yyyy', { locale: language === 'en' ? enGB : es });
+    const monthLabel = format(currentDate, 'MMMM yyyy', { locale: language === 'pt' ? pt : language === 'en' ? enGB : es });
 
     return (
         <section className="cjm-phase5m-calendar overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm shadow-slate-200/50">
@@ -333,7 +343,7 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
                                     ? 'Calendario global del equipo y control visual de cobertura.'
                                     : 'Marca un rango directamente en el calendario para preparar tu solicitud.'}</TranslatedText>
                             </p>
-                            <p className="mt-1 text-xs font-medium text-slate-400"><TranslatedText>Jornada:</TranslatedText> {COMPANY_WORK_SCHEDULE.label} <TranslatedText>· fines de semana no laborables</TranslatedText></p>
+                            <p className="mt-1 text-xs font-medium text-slate-400"><TranslatedText>Jornada:</TranslatedText> {uiPt(COMPANY_WORK_SCHEDULE.label)} <TranslatedText>· fines de semana no laborables</TranslatedText></p>
                         </div>
                     </div>
                 </div>
@@ -388,8 +398,8 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
 
             <div className="px-3 py-4 sm:px-5">
                 {loading && <div role="status" className="mb-3 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-500"><TranslatedText>Actualizando calendario…</TranslatedText></div>}
-                {loadError && <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{loadError} <button type="button" className="cjm-secondary-button" onClick={() => setRetry((value) => value + 1)}><TranslatedText>Reintentar</TranslatedText></button></div>}
-                {error && <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>}
+                {loadError && <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{ptLabel(loadError)} <button type="button" className="cjm-secondary-button" onClick={() => setRetry((value) => value + 1)}><TranslatedText>Reintentar</TranslatedText></button></div>}
+                {error && <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{uiPt(error)}</div>}
                 {calendarReady && !isManager && !yearConfig.permitir_solicitudes && <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"><TranslatedText>RRHH ha cerrado temporalmente las solicitudes de</TranslatedText> {currentDate.getFullYear()}<TranslatedText>. Puedes consultar el calendario, pero no enviar nuevas solicitudes.</TranslatedText></div>}
                 {calendarReady && <div className="overflow-x-auto rounded-2xl">
                     <div className="vacaciones-calendar h-[620px]">
@@ -409,7 +419,7 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
                             onSelectEvent={(event) => event.kind !== 'selection' && setSelectedEvent(event.resource || null)}
                             dayPropGetter={dayPropGetter}
                             eventPropGetter={(event) => ({ style: eventStyle(event) })}
-                            messages={language === 'en' ? englishMessages : spanishMessages}
+                            messages={language === 'pt' ? portugueseMessages : language === 'en' ? englishMessages : spanishMessages}
                             culture={language}
                             toolbar={false}
                             popup
@@ -437,7 +447,7 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
             )}
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 bg-slate-50 px-5 py-3 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5"><Info size={14} /> <TranslatedText>Departamento:</TranslatedText> <strong className="text-slate-700">{calendarReady ? (meta.departamento || (isManager ? 'Toda la empresa' : 'General')) : '—'}</strong></span>
+                <span className="inline-flex items-center gap-1.5"><Info size={14} /> <TranslatedText>Departamento:</TranslatedText> <strong className="text-slate-700">{calendarReady ? (meta.departamento || (isManager ? ptLabel("Toda la empresa") : ptLabel("General"))) : '—'}</strong></span>
                 <span className="inline-flex items-center gap-1.5"><Users size={14} /> <TranslatedText>Rol:</TranslatedText> <strong className="text-slate-700">{calendarReady ? (meta.role || (isManager ? 'Todos' : '—')) : '—'}</strong></span>
                 {calendarReady && !isManager && <span className="ml-auto"><TranslatedText>Antelación mínima:</TranslatedText> {yearConfig.antelacion_minima_dias || 0} <TranslatedText>días · verde = puedes solicitar.</TranslatedText></span>}
             </div>
@@ -446,9 +456,10 @@ export default function VacacionesCalendar({ apiBase, token, isManager, onSelect
 }
 
 function InfoItem({ label, value }) {
+    const uiPt = useUiPortuguese();
     return (
         <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">{label}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">{uiPt(label)}</p>
             <p className="mt-0.5 font-medium text-slate-700">{value}</p>
         </div>
     );

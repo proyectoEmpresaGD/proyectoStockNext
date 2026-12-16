@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
 import BrandMark from './BrandMark.jsx';
 import { translateCurrent } from '../i18n/translations.js';
 import React, { useRef, useState } from 'react';
@@ -7,6 +8,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { FaArrowRight, FaCheckCircle, FaEye, FaEyeSlash, FaLock, FaUser } from 'react-icons/fa';
 
 function Login() {
+    const uiPt = useUiPortuguese();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -14,7 +16,7 @@ function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { login } = useAuthContext();
-    const { t } = useLanguage();
+    const { t, language, setLanguage, languages } = useLanguage();
     const passwordRef = useRef(null);
     const usernameRef = useRef(null);
     const navigate = useNavigate();
@@ -128,9 +130,16 @@ function Login() {
                             </p>
                         </div>
 
+                        <div className="mt-5 flex items-center justify-between gap-3">
+                            <label htmlFor="login-language" className="text-sm font-semibold text-slate-700">{t('Idioma de la aplicación')}</label>
+                            <select id="login-language" value={language} onChange={(event) => { setLanguage(event.target.value); setError(''); }} className="cjm-input max-w-40 rounded-xl px-3 py-2 text-sm">
+                                {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                            </select>
+                        </div>
+
                         {error && (
                             <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                                {error}
+                                {uiPt(error)}
                             </div>
                         )}
 

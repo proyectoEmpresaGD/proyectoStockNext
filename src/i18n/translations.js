@@ -1,3 +1,6 @@
+import { portugueseFeedback } from './translations.portuguese.feedback.js';
+import { portuguese } from './translations.portuguese.js';
+export { portuguese };
 import { additionalEnglish } from './translations.additional.js';
 import { auditEnglish } from './translations.audit-fixes.js';
 import { moduleEnglish } from './translations.module-audit.js';
@@ -5,7 +8,7 @@ import { moduleEnglish } from './translations.module-audit.js';
  * Spanish is the source language and the fallback. Add user-visible interface
  * messages here; do not translate business records, product names or codes.
  */
-export const LANGUAGES = Object.freeze({ es: 'Español', en: 'English' });
+export const LANGUAGES = Object.freeze({ es: 'Español', en: 'English', pt: 'Português' });
 export const DEFAULT_LANGUAGE = 'es';
 
 export const english = Object.freeze({
@@ -447,12 +450,56 @@ export const english = Object.freeze({
 });
 
 export function normalizeLanguage(value) {
-  return value === 'en' ? 'en' : DEFAULT_LANGUAGE;
+  return typeof value === 'string' && Object.hasOwn(LANGUAGES, value) ? value : DEFAULT_LANGUAGE;
+}
+
+// Match only explicitly reviewed, fully anchored system messages with runtime values.
+const feedbackPatterns = Object.keys(portugueseFeedback)
+  .filter(key => /\{p\d+\}/.test(key))
+  .map(key => {
+    const parts = key.split(/(\{p\d+\})/g);
+    const names = [];
+    const pattern = parts.map(part => {
+      if (/^\{p\d+\}$/.test(part)) { names.push(part.slice(1, -1)); return '(.+?)'; }
+      return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('');
+    return { key, names, regex: new RegExp('^' + pattern + '$', 's') };
+  });
+
+function translateRuntimeFeedback(source) {
+  if (source.length > 2000 || /\{p\d+\}/.test(source)) return source;
+  // The backend pluralizes these counters by adding Spanish suffixes.
+  // Match their actual generated shape, not individual suffix placeholders.
+  let counters = /^No puedes excluir a este empleado mientras tenga (\d+) (?:solicitud|solicitudes) pendientes? y (\d+) ausencias? aprobadas? futuras?\. Resuélvelas o cancélalas primero\.$/.exec(source);
+  if (counters) {
+    const [, pending, approved] = counters;
+    return `Não pode excluir este trabalhador enquanto tiver ${pending} ${pending === '1' ? 'pedido pendente' : 'pedidos pendentes'} e ${approved} ${approved === '1' ? 'ausência futura aprovada' : 'ausências futuras aprovadas'}. Resolva-os ou cancele-os primeiro.`;
+  }
+  counters = /^No se puede cerrar (\d{4}): quedan (\d+) (?:solicitud|solicitudes) pendientes? y (\d+) (?:petición|peticiones) de cambio pendientes?\.$/.exec(source);
+  if (counters) {
+    const [, year, pending, changes] = counters;
+    return `Não é possível encerrar ${year}: existem ${pending} ${pending === '1' ? 'pedido pendente' : 'pedidos pendentes'} e ${changes} ${changes === '1' ? 'pedido de alteração pendente' : 'pedidos de alteração pendentes'}.`;
+  }
+  for (const { key, names, regex } of feedbackPatterns) {
+    const match = regex.exec(source);
+    if (!match) continue;
+    const values = Object.fromEntries(names.map((name, i) => [name, match[i + 1]]));
+    return portugueseFeedback[key].replace(/\{(p\d+)\}/g, (_, name) => values[name] ?? _);
+  }
+  return source;
 }
 
 export function translate(language, text, replacements = {}) {
   const source = String(text ?? '');
-  const result = normalizeLanguage(language) === 'en' ? (english[source] || english[source.replace(/\s+/g, ' ').trim()] || source) : source;
+  const dictionary = normalizeLanguage(language) === 'en' ? english : normalizeLanguage(language) === 'pt' ? portuguese : null;
+  const normalized = source.replace(/\s+/g, ' ').trim();
+  const exact = dictionary && Object.hasOwn(dictionary, source);
+  const match = dictionary && Object.hasOwn(dictionary, normalized);
+  let result = exact ? dictionary[source] : match ? dictionary[normalized] : language === 'pt' ? translateRuntimeFeedback(source) : source;
+  if (!exact && match && language === 'pt') {
+    const [, before, , after] = /^(\s*)(.*?)(\s*)$/s.exec(source);
+    result = before + result + after;
+  }
   return result.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (match, key) =>
     Object.prototype.hasOwnProperty.call(replacements, key) ? String(replacements[key]) : match);
 }
@@ -461,4 +508,17 @@ export function translate(language, text, replacements = {}) {
 export function translateCurrent(text, replacements = {}) {
   const active = typeof document !== 'undefined' ? document.documentElement.lang : DEFAULT_LANGUAGE;
   return translate(active, text, replacements);
+}
+
+/** Presentation only: preserve non-text React children, ERP values and spaces
+ * around fragments. Unknown text is returned verbatim, not guessed. */
+export function translatePortugueseLabel(language, source, values) {
+  if (typeof source !== 'string') return source;
+  if (language !== 'pt') return values ? translate('es', source, values) : source;
+  if (Object.hasOwn(portuguese, source)) return translate('pt', source, values);
+  const match = /^(\s*)(.*?)(\s*)$/s.exec(source);
+  return match[1] + translate('pt', match[2], values) + match[3];
+}
+export function translatePortugueseCurrent(source, values) {
+  return translatePortugueseLabel(typeof document !== 'undefined' ? document.documentElement.lang : DEFAULT_LANGUAGE, source, values);
 }

@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useState, useRef, useEffect } from 'react';
@@ -57,6 +58,7 @@ const buildDownloadFilename = (product) => {
 
 
 function EtiquetaLibro() {
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [suggestions, setSuggestions] = useState([]);
@@ -301,7 +303,7 @@ function EtiquetaLibro() {
                     src={loadBrandLogosUsos[uso]}
                     alt={uso}
                     className="w-[15px] h-[15px] mr-2 cursor-pointer mt-[1px]"
-                    title={`Click para ver el significado de ${uso}`}
+                    title={ptLabel("Click para ver el significado de {p0}", {p0: (uso)})}
                     onClick={() => setShowIconMeaning(uso)}
                 />
             ));
@@ -329,7 +331,7 @@ function EtiquetaLibro() {
                     src={loadBrandLogosMantenimiento[mantenimiento]}
                     alt={mantenimiento}
                     className="w-9 h-4 mx-0 md:mx-1 cursor-pointer"
-                    title={`Click para ver el significado de ${mantenimiento}`}
+                    title={ptLabel("Click para ver el significado de {p0}", {p0: (mantenimiento)})}
                     onClick={() => setShowIconMeaning(mantenimiento)}
                 />
             ));
@@ -365,7 +367,7 @@ function EtiquetaLibro() {
                             objectFit: "contain",
                             marginRight: "2px"
                         }}
-                        title={`Click para ver el significado de ${uso}`}
+                        title={ptLabel("Click para ver el significado de {p0}", {p0: (uso)})}
                         onClick={() => setShowIconMeaning(uso)}
                     />
                     <span style={{ fontSize: "10px", marginBottom: "12px", marginTop: "6px" }}>{uso}</span>
@@ -400,7 +402,7 @@ function EtiquetaLibro() {
                         src={logo}
                         alt={direccion}
                         className={`${imgClass} cursor-pointer`}
-                        title={`Click para ver el significado de ${direccion}`}
+                        title={ptLabel("Click para ver el significado de {p0}", {p0: (direccion)})}
                         onClick={() => setShowIconMeaning(direccion)}
                     />
                     <span className="text-[6px] mt-[6px] mb-[7px] leading-none">
@@ -449,20 +451,15 @@ function EtiquetaLibro() {
             </div>
             <div className="text-content text-[9px] grid grid-cols-3">
                 <div>
-                    <p className="font-extrabold flex items-center min-w-[210px]">
-                        Pattern: <span className="font-light ml-1 mb-[2px]">{selectedProduct.nombre} {selectedProduct.tonalidad}</span>
+                    <p className="font-extrabold flex items-center min-w-[210px]">{"" + ptLabel("Pattern:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.nombre} {selectedProduct.tonalidad}</span>
                     </p>
-                    <p className="font-extrabold flex items-center">
-                        Weight: <span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Weight:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
                     </p>
-                    <p className="font-extrabold flex items-center">
-                        Width: <span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Width:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
                     </p>
                     <p className="font-extrabold flex items-center"><TranslatedText>Composition:</TranslatedText></p>
                     <span className="font-light mb-[2px]">{selectedProduct.composicion}</span>
-                    <p className="font-extrabold flex items-center">
-                        Repeat: H:
-                        <span className="font-light ml-1 mb-[2px]">
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Repeat: H:") + " "}<span className="font-light ml-1 mb-[2px]">
                             {selectedProduct.repminhor && !isNaN(Number(selectedProduct.repminhor)) && selectedProduct.repminhor !== 'NaN'
                                 ? `${formatNumber(selectedProduct.repminhor)} cm`
                                 : '-'}
@@ -478,7 +475,7 @@ function EtiquetaLibro() {
                         Martindale:
                         <span className="font-light ml-1 mb-[2px]">
                             {selectedProduct.martindale?.toString().trim()
-                                ? `${selectedProduct.martindale} cycles`
+                                ? ptLabel("{p0} cycles", {p0: (selectedProduct.martindale)})
                                 : 'N/A'}
                         </span>
                     </p>
@@ -534,14 +531,11 @@ function EtiquetaLibro() {
 
             <div className="text-content text-[9px] grid grid-cols-3">
                 <div>
-                    <p className="font-extrabold flex items-center">
-                        Pattern: <span className="font-light ml-1 mb-[2px]">{selectedProduct.nombre} {selectedProduct.tonalidad} {selectedProduct.shade}</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Pattern:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.nombre} {selectedProduct.tonalidad} {selectedProduct.shade}</span>
                     </p>
-                    <p className="font-extrabold flex items-center">
-                        Weight: <span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Weight:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
                     </p>
-                    <p className="font-extrabold flex items-center">
-                        Width: <span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Width:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
                     </p>
                     <p className="mb-[1px] leading-tight text-justify">
                         <span className="font-extrabold"><TranslatedText>Composition:</TranslatedText></span>{' '}
@@ -552,9 +546,7 @@ function EtiquetaLibro() {
 
 
 
-                    <p className="font-extrabold flex items-center">
-                        Repeat: H:
-                        <span className="font-light ml-1 mb-[2px]">
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Repeat: H:") + " "}<span className="font-light ml-1 mb-[2px]">
                             {selectedProduct.repminhor && !isNaN(Number(selectedProduct.repminhor)) && selectedProduct.repminhor !== 'NaN'
                                 ? `${formatNumber(selectedProduct.repminhor)} cm`
                                 : '-'}
@@ -625,22 +617,17 @@ function EtiquetaLibro() {
 
             <div className="text-content text-[9px] grid grid-cols-3">
                 <div>
-                    <p className="font-extrabold flex items-center">
-                        Pattern: <span className="font-light ml-1 mb-[2px]">{selectedProduct.nombre} {selectedProduct.tonalidad} {selectedProduct.shade}</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Pattern:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.nombre} {selectedProduct.tonalidad} {selectedProduct.shade}</span>
                     </p>
-                    <p className="font-extrabold flex items-center">
-                        Weight: <span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Weight:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
                     </p>
-                    <p className="font-extrabold flex items-center">
-                        Width: <span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Width:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
                     </p>
                     <p className="font-light mb-[2px] text-justify pl-[11ch] indent-[-11ch] leading-tight">
                         <span className="font-extrabold"><TranslatedText>Composition:</TranslatedText></span> {selectedProduct.composicion}
                     </p>
 
-                    <p className="font-extrabold flex items-center">
-                        Repeat: H:
-                        <span className="font-light ml-1 mb-[2px]">
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Repeat: H:") + " "}<span className="font-light ml-1 mb-[2px]">
                             {selectedProduct.repminhor && !isNaN(Number(selectedProduct.repminhor)) && selectedProduct.repminhor !== 'NaN'
                                 ? `${formatNumber(selectedProduct.repminhor)} cm`
                                 : '-'}
@@ -711,22 +698,17 @@ function EtiquetaLibro() {
 
             <div className="text-content text-[9px] grid grid-cols-3">
                 <div>
-                    <p className="font-extrabold flex items-center">
-                        Pattern: <span className="font-light ml-1 mb-[2px]">{selectedProduct.nombre} {selectedProduct.tonalidad} {selectedProduct.shade}</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Pattern:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.nombre} {selectedProduct.tonalidad} {selectedProduct.shade}</span>
                     </p>
-                    <p className="font-extrabold flex items-center">
-                        Weight: <span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Weight:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
                     </p>
-                    <p className="font-extrabold flex items-center">
-                        Width: <span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Width:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
                     </p>
                     <p className="font-light mb-[2px] text-justify pl-[11ch] indent-[-11ch] leading-tight">
                         <span className="font-extrabold"><TranslatedText>Composition:</TranslatedText></span> {selectedProduct.composicion}
                     </p>
 
-                    <p className="font-extrabold flex items-center">
-                        Repeat: H:
-                        <span className="font-light ml-1 mb-[2px]">
+                    <p className="font-extrabold flex items-center">{"" + ptLabel("Repeat: H:") + " "}<span className="font-light ml-1 mb-[2px]">
                             {selectedProduct.repminhor && !isNaN(Number(selectedProduct.repminhor)) && selectedProduct.repminhor !== 'NaN'
                                 ? `${formatNumber(selectedProduct.repminhor)} cm`
                                 : '-'}
@@ -740,7 +722,7 @@ function EtiquetaLibro() {
                     </p>
                     <p className="font-extrabold flex items-center">
                         Martindale: <span className="font-light ml-1 mb-[2px]">
-                            {selectedProduct.martindale ? `${selectedProduct.martindale} cycles` : "N/A"}
+                            {selectedProduct.martindale ? ptLabel("{p0} cycles", {p0: (selectedProduct.martindale)}) : "N/A"}
                         </span>
                     </p>
                 </div>
@@ -794,15 +776,11 @@ function EtiquetaLibro() {
             <button
                 onClick={handlePrint}
                 className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700 transition duration-200"
-            >
-                Descargar Etiqueta de Libro
-            </button>
+            >{"" + ptLabel("Descargar Etiqueta de Libro") + " "}</button>
             <button
                 onClick={handleExportAsJPGDirect}
                 className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700 transition duration-200"
-            >
-                Descargar como JPG
-            </button>
+            >{"" + ptLabel("Descargar como JPG") + " "}</button>
         </div>
     );
 }

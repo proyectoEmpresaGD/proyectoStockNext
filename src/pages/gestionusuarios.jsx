@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -152,6 +154,7 @@ const apiRequest = async (path, options = {}) => {
 };
 
 function GestionUsuarios() {
+    const ptLabel = usePortugueseLabel();
     const [users, setUsers] = useState([]);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -439,10 +442,10 @@ function GestionUsuarios() {
             /></LocalizedElement>
 
             {errorMessage && (
-                <div className="cjm-alert cjm-alert-error mt-4" role="alert">{errorMessage}</div>
+                <div className="cjm-alert cjm-alert-error mt-4" role="alert">{ptLabel(errorMessage)}</div>
             )}
             {successMessage && (
-                <div className="cjm-alert cjm-alert-success mt-4" role="status">{successMessage}</div>
+                <div className="cjm-alert cjm-alert-success mt-4" role="status">{ptLabel(successMessage)}</div>
             )}
 
             <LocalizedElement><section className="cjm-toolbar mt-5 sm:mt-6" aria-label="Filtros de usuarios">
@@ -470,7 +473,7 @@ function GestionUsuarios() {
                         >
                             <option value="all"><TranslatedText>Todos los roles</TranslatedText></option>
                             {roles.map((role) => (
-                                <option key={role} value={role}>{roleLabel(role)}</option>
+                                <option key={role} value={role}>{ptLabel(roleLabel(role))}</option>
                             ))}
                         </select>
                     </label>
@@ -503,9 +506,7 @@ function GestionUsuarios() {
                                     <tr>
                                         <td colSpan="8" className="py-10 text-center">
                                             <span className="inline-flex items-center gap-2 cjm-muted">
-                                                <InlineSpinner className="h-4 w-4" srLabel="Cargando usuarios" />
-                                                Cargando usuarios…
-                                            </span>
+                                                <InlineSpinner className="h-4 w-4" srLabel="Cargando usuarios" />{"" + ptLabel("Cargando usuarios…") + " "}</span>
                                         </td>
                                     </tr>
                                 ) : filteredUsers.length === 0 ? (
@@ -528,7 +529,7 @@ function GestionUsuarios() {
                                         <td>{user.email || '—'}</td>
                                         <td>
                                             <div className="flex flex-col items-start gap-1.5">
-                                                <span className="cjm-badge">{roleLabel(user.role)}</span>
+                                                <span className="cjm-badge">{ptLabel(roleLabel(user.role))}</span>
                                                 {customRouteAccessCount(user.route_access) > 0 && (
                                                     <span className="cjm-muted text-[11px] font-medium">
                                                         {customRouteAccessCount(user.route_access)} <TranslatedText>personalizado</TranslatedText>{customRouteAccessCount(user.route_access) === 1 ? '' : 's'}
@@ -570,9 +571,7 @@ function GestionUsuarios() {
                     {loading ? (
                         <div className="cjm-empty-state flex min-h-40 items-center justify-center">
                             <span className="inline-flex items-center gap-2 text-sm font-semibold app-text">
-                                <InlineSpinner className="h-4 w-4" srLabel="Cargando usuarios" />
-                                Cargando usuarios…
-                            </span>
+                                <InlineSpinner className="h-4 w-4" srLabel="Cargando usuarios" />{"" + ptLabel("Cargando usuarios…") + " "}</span>
                         </div>
                     ) : filteredUsers.length === 0 ? (
                         <div className="cjm-empty-state py-10">
@@ -592,7 +591,7 @@ function GestionUsuarios() {
                                     </div>
                                 </div>
                                 <div className="flex shrink-0 flex-col items-end gap-1">
-                                    <span className="cjm-badge">{roleLabel(user.role)}</span>
+                                    <span className="cjm-badge">{ptLabel(roleLabel(user.role))}</span>
                                     {customRouteAccessCount(user.route_access) > 0 && (
                                         <span className="cjm-muted text-[10px] font-medium">
                                             {customRouteAccessCount(user.route_access)} <TranslatedText>personalizado</TranslatedText>{customRouteAccessCount(user.route_access) === 1 ? '' : 's'}
@@ -604,11 +603,11 @@ function GestionUsuarios() {
                             <div className="mt-4 grid grid-cols-1 gap-2 text-sm">
                                 <p className="flex items-start gap-2">
                                     <FiMail className="mt-0.5 shrink-0 text-[var(--cjm-primary-deep)]" />
-                                    <span className="min-w-0 break-all app-text">{user.email || 'Sin email'}</span>
+                                    <span className="min-w-0 break-all app-text">{user.email || ptLabel("Sin email")}</span>
                                 </p>
                                 <p className="flex items-start gap-2">
                                     <FiBriefcase className="mt-0.5 shrink-0 text-[var(--cjm-primary-deep)]" />
-                                    <span className="app-text">{user.departamento || 'Sin departamento'}</span>
+                                    <span className="app-text">{user.departamento || ptLabel("Sin departamento")}</span>
                                 </p>
                             </div>
 
@@ -699,6 +698,8 @@ function UserModal({
     onRouteAccessChange,
     onRouteAccessReset,
 }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const isCreateMode = mode === 'create';
     const dialogRef = useRef(null);
     const closeRef = useRef(onClose);
@@ -736,11 +737,11 @@ function UserModal({
                 <div className="cjm-modal-header flex items-start justify-between gap-4 border-b px-4 py-4 sm:px-6">
                     <div className="min-w-0">
                         <p className="cjm-kicker"><TranslatedText>Administración de acceso</TranslatedText></p>
-                        <h2 id="user-modal-title" className="mt-1 text-lg font-semibold app-text sm:text-xl">{title}</h2>
+                        <h2 id="user-modal-title" className="mt-1 text-lg font-semibold app-text sm:text-xl">{uiPt(title)}</h2>
                         <p className="cjm-muted mt-1 text-sm">
                             {isCreateMode
-                                ? 'Genera la contraseña y completa los datos del nuevo usuario.'
-                                : 'Modifica los datos y permisos del usuario seleccionado.'}
+                                ? ptLabel("Genera la contraseña y completa los datos del nuevo usuario.")
+                                : ptLabel("Modifica los datos y permisos del usuario seleccionado.")}
                         </p>
                     </div>
                     <LocalizedElement><button
@@ -756,7 +757,7 @@ function UserModal({
 
                 <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
                     <div className="cjm-modal-body px-4 py-5 sm:px-6">
-                        {error && <div role="alert" className="cjm-alert cjm-alert-error mb-4">{error}</div>}
+                        {error && <div role="alert" className="cjm-alert cjm-alert-error mb-4">{uiPt(error)}</div>}
                         <fieldset disabled={saving} className="min-w-0 border-0 p-0">
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <LocalizedElement><FormField label="Usuario" required>
@@ -770,7 +771,7 @@ function UserModal({
                             </FormField></LocalizedElement>
 
                             {isCreateMode && (
-                                <FormField label="Contraseña" required>
+                                <FormField label={ptLabel("Contraseña")} required>
                                     <div className="flex flex-col gap-2 sm:flex-row">
                                         <input
                                             type="text"
@@ -791,14 +792,14 @@ function UserModal({
                                 </FormField>
                             )}
 
-                            <FormField label="Rol" required>
+                            <FormField label={ptLabel("Rol")} required>
                                 <select
                                     value={userData.role}
                                     onChange={(event) => onChange('role', event.target.value)}
                                     className="cjm-input min-h-11 rounded-xl px-3 py-2.5"
                                     required
                                 >
-                                    {roles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+                                    {roles.map((role) => <option key={role} value={role}>{ptLabel(roleLabel(role))}</option>)}
                                 </select>
                             </FormField>
 
@@ -812,7 +813,7 @@ function UserModal({
                                 </select>
                             </FormField></LocalizedElement>
 
-                            <FormField label="Nombre">
+                            <FormField label={ptLabel("Nombre")}>
                                 <input type="text" value={userData.nombre} onChange={(event) => onChange('nombre', event.target.value)} className="cjm-input min-h-11 rounded-xl px-3 py-2.5" />
                             </FormField>
                             <LocalizedElement><FormField label="Primer apellido">
@@ -880,7 +881,7 @@ function UserModal({
                             disabled={saving}
                         >
                             {saving && <InlineSpinner className="h-4 w-4 text-white" srLabel="Guardando" />}
-                            {saving ? 'Guardando…' : isCreateMode ? 'Crear usuario' : 'Guardar cambios'}
+                            {saving ? ptLabel("Guardando…") : isCreateMode ? ptLabel("Crear usuario") : ptLabel("Guardar cambios")}
                         </button>
                     </div>
                 </form>
@@ -891,6 +892,8 @@ function UserModal({
 
 
 function RoutePermissionsEditor({ role, routeAccess, onChange, onReset }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [permissionSearch, setPermissionSearch] = useState('');
     const normalizedRole = String(role || '').trim().toLowerCase();
     const isAdmin = normalizedRole === 'admin';
@@ -921,7 +924,7 @@ function RoutePermissionsEditor({ role, routeAccess, onChange, onReset }) {
                         <TranslatedText>Acceso a módulos y rutas</TranslatedText>
                     </h3>
                     <p className="cjm-muted mt-1 max-w-2xl text-sm leading-6">
-                        <TranslatedText>El rol</TranslatedText> <strong>{roleLabel(normalizedRole)}</strong> <TranslatedText>define la base. Aquí solo guardas excepciones para este usuario.</TranslatedText>
+                        <TranslatedText>El rol</TranslatedText> <strong>{ptLabel(roleLabel(normalizedRole))}</strong> <TranslatedText>define la base. Aquí solo guardas excepciones para este usuario.</TranslatedText>
                     </p>
                 </div>
 
@@ -988,15 +991,13 @@ function RoutePermissionsEditor({ role, routeAccess, onChange, onReset }) {
                                     >
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <p className="font-semibold app-text">{route.label}</p>
+                                                <p className="font-semibold app-text">{uiPt(route.label)}</p>
                                                 <span className={`cjm-badge ${effectiveAllowed ? '' : 'opacity-70'}`}>
-                                                    {statusLabel}
+                                                    {uiPt(statusLabel)}
                                                 </span>
                                             </div>
                                             {route.specialPermission ? (
-                                                <p className="cjm-muted mt-1 text-xs leading-5">
-                                                    Solo controla la visualización de las series H y HH en el historial de compras y catálogo de Clientes. Por defecto están ocultas.
-                                                </p>
+                                                <p className="cjm-muted mt-1 text-xs leading-5">{"" + ptLabel("Solo controla la visualización de las series H y HH en el historial de compras y catálogo de Clientes. Por defecto están ocultas.") + " "}</p>
                                             ) : (
                                                 <p className="cjm-muted mt-1 break-all font-mono text-[11px] sm:text-xs">{route.path}</p>
                                             )}
@@ -1007,9 +1008,9 @@ function RoutePermissionsEditor({ role, routeAccess, onChange, onReset }) {
                                             onChange={(event) => onChange?.(route.path, event.target.value)}
                                             disabled={disabled}
                                             className="cjm-input min-h-11 w-full rounded-xl px-3 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-                                            aria-label={`Permiso para ${route.label}`}
+                                            aria-label={ptLabel("Permiso para {p0}", {p0: (route.label)})}
                                         >
-                                            <option value="inherit">{route.specialPermission ? 'Ocultas (por defecto)' : <TranslatedText>Heredar del rol</TranslatedText>}</option>
+                                            <option value="inherit">{route.specialPermission ? ptLabel("Ocultas (por defecto)") : <TranslatedText>Heredar del rol</TranslatedText>}</option>
                                             <option value="allow"><TranslatedText>Dar acceso</TranslatedText></option>
                                             <option value="deny"><TranslatedText>Bloquear acceso</TranslatedText></option>
                                         </select>
@@ -1032,10 +1033,11 @@ function RoutePermissionsEditor({ role, routeAccess, onChange, onReset }) {
 }
 
 function FormField({ label, required = false, children, className = '' }) {
+    const uiPt = useUiPortuguese();
     return (
         <label className={`block ${className}`}>
             <span className="cjm-control-label">
-                {label}
+                {uiPt(label)}
                 {required && <span className="text-red-500"> *</span>}
             </span>
             {children}

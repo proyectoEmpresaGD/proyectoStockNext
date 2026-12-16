@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
 import { getActiveLocale } from '../i18n/locale.js';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
@@ -35,6 +36,7 @@ const details = (event) => {
 };
 
 export default function SgaAuditHistory({ token, onBack }) {
+    const uiPt = useUiPortuguese();
     const [events, setEvents] = useState([]);
     const [search, setSearch] = useState('');
     const [action, setAction] = useState('');
@@ -66,11 +68,11 @@ export default function SgaAuditHistory({ token, onBack }) {
             </label>
             <label className="sga-w-field"><span><TranslatedText>Tipo de operación</TranslatedText></span><select value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }}>
                 <option value=""><TranslatedText>Todas las operaciones</TranslatedText></option>
-                {Object.entries(LABELS).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+                {Object.entries(LABELS).map(([key,label]) => <option key={key} value={key}>{uiPt(label)}</option>)}
             </select></label>
         </div>
         <button type="button" className="sga-w-secondary" disabled={loading} onClick={() => setReload((n) => n + 1)}><RefreshCw size={19}/> <TranslatedText>Actualizar historial</TranslatedText></button>
-        {error && <div className="sga-w-error" role="alert" style={{ marginTop: 12 }}><AlertTriangle size={20}/>{error}</div>}
+        {error && <div className="sga-w-error" role="alert" style={{ marginTop: 12 }}><AlertTriangle size={20}/>{uiPt(error)}</div>}
         {loading ? <p className="sga-w-message" role="status"><TranslatedText>Consultando el historial…</TranslatedText></p>
             : <div className="sga-audit-list">
                 {events.map((event) => <article key={event.id} className="sga-audit-card">

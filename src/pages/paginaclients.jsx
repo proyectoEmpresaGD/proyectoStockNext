@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import React, { useEffect, useRef, useState } from 'react';
@@ -24,6 +26,8 @@ import PageHeader from '../common/PageHeader.jsx';
 import { QueryLoading, QueryError } from '../common/QueryState.jsx';
 
 export default function Clients() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token, user } = useAuthContext();
     const [searchParams, setSearchParams] = useSearchParams();
 
@@ -280,12 +284,12 @@ export default function Clients() {
                             className={`${portfolioView === 'propia' ? 'cjm-primary-button' : 'cjm-secondary-button'} min-h-11 rounded-xl px-4 text-sm font-semibold`}
                         >
                             {portfolioView === 'propia' ? <FiUsers aria-hidden="true" /> : <FiUserCheck aria-hidden="true" />}
-                            {portfolioView === 'propia' ? 'Ver equipo completo' : 'Solo mis clientes'}
+                            {portfolioView === 'propia' ? ptLabel("Ver equipo completo") : ptLabel("Solo mis clientes")}
                         </button>
                         <span className="cjm-muted text-sm">
                             {portfolioView === 'propia'
-                                ? 'Mostrando únicamente los clientes asignados directamente a ti.'
-                                : 'Mostrando tus clientes y los de tus representantes.'}
+                                ? ptLabel("Mostrando únicamente los clientes asignados directamente a ti.")
+                                : ptLabel("Mostrando tus clientes y los de tus representantes.")}
                         </span>
                     </div>
                 )}
@@ -319,7 +323,7 @@ export default function Clients() {
                         aria-controls="cjm-clientes-filtros-avanzados"
                     >
                         <FiFilter aria-hidden="true" />
-                        {filtersOpen ? 'Ocultar filtros y opciones' : 'Mostrar filtros y opciones'}
+                        {filtersOpen ? ptLabel("Ocultar filtros y opciones") : ptLabel("Mostrar filtros y opciones")}
                         <FiChevronDown aria-hidden="true" className={`transition ${filtersOpen ? 'rotate-180' : ''}`} />
                     </button>
                 </div>
@@ -331,6 +335,7 @@ export default function Clients() {
                             inputId="cjm-clientes-pais"
                             instanceId="cjm-clientes-pais"
                             options={countryCodes}
+                            getOptionLabel={(option) => ptLabel(option.label)}
                             value={countryCodes.find((option) => option.value === selectedCountry) || null}
                             onChange={(option) => {
                                 const country = option?.value || null;
@@ -398,7 +403,7 @@ export default function Clients() {
                             className={`w-full ${sortByBilling ? 'cjm-primary-button' : 'cjm-secondary-button'}`}
                         >
                             <FiTrendingUp aria-hidden="true" />
-                            {sortByBilling ? 'Ordenado por facturación' : 'Ordenar por facturación'}
+                            {sortByBilling ? ptLabel("Ordenado por facturación") : ptLabel("Ordenar por facturación")}
                         </button>
 
                         <button
@@ -407,9 +412,7 @@ export default function Clients() {
                             disabled={!hasActiveFilters}
                             className="cjm-ghost-button w-full"
                         >
-                            <FiRotateCcw aria-hidden="true" />
-                            Limpiar
-                        </button>
+                            <FiRotateCcw aria-hidden="true" />{"" + ptLabel("Limpiar") + " "}</button>
                     </div>
                 </div>
 
@@ -421,7 +424,7 @@ export default function Clients() {
                     <div className="flex flex-wrap items-center gap-2">
                         {hasActiveFilters && <span className="cjm-badge"><TranslatedText>Filtros activos</TranslatedText></span>}
                         {sortByBilling && <span className="cjm-badge"><TranslatedText>Orden por facturación</TranslatedText></span>}
-                        {portfolioView === 'propia' && <span className="cjm-badge">Solo mis clientes</span>}
+                        {portfolioView === 'propia' && <span className="cjm-badge">{"" + ptLabel("Solo mis clientes") + ""}</span>}
                     </div>
                 </div>
             </section></LocalizedElement>
@@ -431,7 +434,7 @@ export default function Clients() {
 
             <section className="mt-5 sm:mt-6">
                 {loading ? (
-                    <QueryLoading message="Cargando clientes…" />
+                    <QueryLoading message={uiPt("Cargando clientes…")} />
                 ) : listError ? (
                     <QueryError message={listError} onRetry={() => setReloadList(value => value + 1)} />
                 ) : (

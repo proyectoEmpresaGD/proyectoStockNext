@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import { startNonOverlappingPoll } from '../utils/nonOverlappingPoll.js';
 import { filterReservas, buildReservasRapidas, buildTejidosReservados, summarizeReservas } from '../features/reservas/reservasSelectors.js';
 import {
@@ -35,6 +37,8 @@ import ProductSearchBar from '../components/productos/SearchBar.jsx';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 
 function ReservasTejido() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token, user } = useAuthContext();
 
     const currentUserLabel = getUserLabel(user);
@@ -1140,7 +1144,7 @@ function ReservasTejido() {
                 /></LocalizedElement>
                 {error && (
                     <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-                        {error}
+                        {uiPt(error)}
                     </div>
                 )}
 
@@ -1201,9 +1205,9 @@ function ReservasTejido() {
                         </div>
 
                         {loading ? (
-                            <QueryLoading message="Cargando tejidos reservados..." />
+                            <QueryLoading message={uiPt("Cargando tejidos reservados...")} />
                         ) : listError ? (
-                            <QueryError message="No se pudieron cargar las reservas." onRetry={loadReservas} />
+                            <QueryError message={uiPt("No se pudieron cargar las reservas.")} onRetry={loadReservas} />
                         ) : tejidosReservados.length === 0 ? (
                             <EmptyState compact title={translateCurrent("No hay tejidos reservados para mostrar.")} />
                         ) : (
@@ -1355,7 +1359,7 @@ function ReservasTejido() {
                         <div className="mb-5 rounded-2xl border border-gray-200 bg-gray-50 p-4">
                             <p className="text-sm font-semibold text-gray-700"><TranslatedText>Usuario que crea la reserva</TranslatedText></p>
                             <p className="mt-1 text-base font-bold text-gray-900">
-                                {currentUserLabel || 'Usuario autenticado'}
+                                {currentUserLabel || ptLabel("Usuario autenticado")}
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
                                 <TranslatedText>Este campo se guarda automáticamente desde la sesión.</TranslatedText>
@@ -1792,9 +1796,9 @@ function ReservasTejido() {
                         </div>
 
                         {loading ? (
-                            <QueryLoading message="Cargando reservas..." />
+                            <QueryLoading message={uiPt("Cargando reservas...")} />
                         ) : listError ? (
-                            <QueryError message="No se pudieron cargar las reservas." onRetry={loadReservas} />
+                            <QueryError message={uiPt("No se pudieron cargar las reservas.")} onRetry={loadReservas} />
                         ) : reservasRapidas.length === 0 ? (
                             <EmptyState compact title={translateCurrent("No hay productos reservados para mostrar.")} />
                         ) : (
@@ -1806,7 +1810,7 @@ function ReservasTejido() {
                                                 <div className="min-w-0">
                                                     <p className="cjm-muted text-xs"><TranslatedText>Reserva #</TranslatedText>{item.idreserva}</p>
                                                     <p className="mt-1 text-lg font-bold app-text">{item.codprodu}</p>
-                                                    <p className="cjm-muted mt-0.5 line-clamp-2 text-sm">{item.desprodu || 'Sin descripción'}</p>
+                                                    <p className="cjm-muted mt-0.5 line-clamp-2 text-sm">{item.desprodu || ptLabel("Sin descripción")}</p>
                                                 </div>
                                                 <span
                                                     className={[
@@ -1980,9 +1984,9 @@ function ReservasTejido() {
                         </div>
 
                         {loading ? (
-                            <QueryLoading message="Cargando reservas..." />
+                            <QueryLoading message={uiPt("Cargando reservas...")} />
                         ) : listError ? (
-                            <QueryError message="No se pudieron cargar las reservas." onRetry={loadReservas} />
+                            <QueryError message={uiPt("No se pudieron cargar las reservas.")} onRetry={loadReservas} />
                         ) : filteredReservas.length === 0 ? (
                             <EmptyState compact title={translateCurrent("No hay reservas para mostrar.")} />
                         ) : (
@@ -2015,7 +2019,7 @@ function ReservasTejido() {
                                                                     : 'bg-red-100 text-red-700',
                                                             ].join(' ')}
                                                         >
-                                                            {activa ? 'Activa' : 'Vencida'}
+                                                            {activa ? ptLabel("Activa") : ptLabel("Vencida")}
                                                         </span>
                                                     </div>
 

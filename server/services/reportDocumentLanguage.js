@@ -1,4 +1,5 @@
-import { clientReportLabel, clientReportChartEnglish } from './clientReportLanguage.js';
+import { portugueseReportLabel } from '../../shared/reportPortuguese.js';
+import { clientReportLabel, clientReportChartEnglish, clientReportChartPortuguese } from './clientReportLanguage.js';
 
 // Translate generated labels only. Never apply this to customer names, product
 // references/descriptions, representative names, or unstructured ERP fields.
@@ -114,11 +115,23 @@ const english = Object.freeze({
   'No se pudo recuperar el detalle de las facturas afectadas. El número de incidencias procede del resumen agregado de CDI.':'The affected invoice details could not be retrieved. The issue count comes from the CDI aggregate summary.','ADVERTENCIA: el listado de facturas recuperadas es incompleto; revisar también en CDI.':'WARNING: the retrieved invoice list is incomplete; also check CDI.',
   'Para interpretar el informe':'Interpreting the report','Qué conviene mirar primero':'What to review first','Criterios y limitaciones':'Criteria and limitations','Sin nombre':'No name','Sin asignar':'Unassigned','sin numeración':'no number',
 });
-export const documentLabel = (value, language) => language === 'en' && typeof value === 'string'
+export const documentLabel = (value, language) => language === 'pt' ? portugueseReportLabel(value) : language === 'en' && typeof value === 'string'
   ? Object.hasOwn(english,value) ? english[value] : clientReportLabel(value,language) : value;
 // Region names are generated from ISO codes, not translated from ERP data.
 const englishRegions = new Intl.DisplayNames(['en-GB'], {type:'region'});
+const portugueseRegions = new Intl.DisplayNames(['pt-PT'], {type:'region'});
 export function documentTerritory(row, type, language, fallback) {
+  if (language === 'pt') {
+    if (type === 'provincias' || type === 'articulos_provincia') {
+      if (!row.provincia) return 'Sem província atribuída';
+      if (typeof fallback === 'string' && fallback.startsWith('Provincia ')) return `Província ${row.provincia} (sem descrição no catálogo)`;
+      return fallback;
+    }
+    if (!row.pais) return 'Sem país atribuído';
+    const code = String(row.pais).trim().toUpperCase();
+    const name = /^[A-Z]{2}$/.test(code) ? portugueseRegions.of(code) : null;
+    return name && name !== code ? name : `País ${code}`;
+  }
   if (language !== 'en') return fallback;
   if (type === 'provincias' || type === 'articulos_provincia') {
     if (!row.provincia) return 'No assigned province';
@@ -138,6 +151,7 @@ export function renameDocumentSheets(wb, label) {
   wb.SheetNames = names;
 }
 export function commercialDocumentChart(report, original) {
+  if (report.documentLanguage === 'pt') return commercialDocumentChartPortuguese(report, original);
   if (report.documentLanguage !== 'en') return original;
   const { type, from, to, prevFrom, prevTo, pais, provincia } = report.filters;
   const comparison = `Current period: ${from} to ${to}. Reference period: ${prevFrom} to ${prevTo} (same dates last year).`;
@@ -174,4 +188,42 @@ export function commercialDocumentChart(report, original) {
     main = `${easy} ${comparison} The chart does not compare changes between years.`;
   }
   return {...original, mainTitle, easy, main, comparison, monthlyEasy:geo?monthlyEasy:'', monthly:geo?monthly:'', notes:[['Quick explanation',easy],['What is being measured',main]], monthlyNotes:geo?[['Quick explanation',monthlyEasy],['What is compared',monthly]]:[]};
+}
+
+function commercialDocumentChartPortuguese(report, original) {
+  const { type, from, to, prevFrom, prevTo, pais, provincia } = report.filters;
+  const comparison = `Período atual: ${from} a ${to}. Período de referência: ${prevFrom} a ${prevTo} (mesmas datas do ano anterior).`;
+  const selected = report.mode === 'clientes_pais' || report.mode === 'clientes_provincia' || (type === 'paises' ? !!pais : !!provincia);
+  const geo = ['paises','provincias'].includes(type);
+  const products = type.startsWith('articulos_');
+  const area = type === 'paises' ? 'país' : 'província espanhola';
+  const monthlyEasy = 'Turquesa: faturação de cada mês do período selecionado. Cinzento ou azul: faturação do mesmo mês do ano anterior.';
+  const monthly = `Comparação mensal da faturação autorizada no mesmo território e carteira. ${comparison} Contam-se apenas os dias de cada intervalo; os meses parciais não são meses completos. Os valores negativos refletem as notas de crédito líquidas. ${report.summary?.totalesParciales ? 'Existem faturas sem valor; os valores são PARCIAIS.' : ''}`.trim();
+  let mainTitle, easy, main;
+  if (type === 'analisis_clientes') {
+    const chart = clientReportChartPortuguese(report, original);
+    return {...original, ...chart, mainTitle:chart.title, comparison};
+  }
+  if (geo) {
+    mainTitle = selected ? `Faturação por cliente ${type === 'paises' ? 'no país selecionado' : 'na província selecionada'}` : `Faturação total por ${area}`;
+    easy = selected ? `Cada barra apresenta a faturação autorizada de um cliente ${type === 'paises' ? 'no país selecionado' : 'na província selecionada'}.` : `Cada barra apresenta a faturação total autorizada por ${area}.`;
+    main = `${easy} ${comparison} O gráfico principal apresenta os valores do período atual, não a variação entre anos. Os clientes sem faturas constam do detalhe; a comparação mensal é apresentada separadamente.`;
+  } else if (products) {
+    mainTitle = 'Top 10 · referências por quantidade líquida';
+    easy = 'Cada barra apresenta a quantidade líquida faturada de uma referência. Compare apenas unidades de medida iguais.';
+    main = `${easy} ${comparison} Excluem-se os portes e as encomendas pendentes; as devoluções mantêm os respetivos sinais. O gráfico apresenta as quantidades do período atual, não a diferença entre anos.`;
+  } else if (type === 'evolucion') {
+    mainTitle = 'Maiores variações anuais de faturação por cliente';
+    easy = 'As barras apresentam a faturação atual menos a faturação anterior comparável. Um valor positivo indica crescimento; um negativo, redução.';
+    main = `${easy} ${comparison} A classificação é feita pela variação absoluta, não pela faturação total.`;
+  } else if (type === 'sin_facturacion') {
+    mainTitle = 'Faturação anterior dos clientes sem faturas atuais';
+    easy = 'Cada barra apresenta a faturação anterior de um cliente sem faturas no período selecionado.';
+    main = `${easy} ${comparison} Não se trata de uma dívida nem de prova de perda do cliente.`;
+  } else {
+    mainTitle = 'Principais clientes por faturação';
+    easy = 'Cada barra apresenta a faturação autorizada do cliente durante o período selecionado.';
+    main = `${easy} ${comparison} O gráfico não compara a variação entre anos.`;
+  }
+  return {...original, mainTitle, easy, main, comparison, monthlyEasy:geo?monthlyEasy:'', monthly:geo?monthly:'', notes:[['Explicação breve',easy],['O que está a ser medido',main]], monthlyNotes:geo?[['Explicação breve',monthlyEasy],['O que é comparado',monthly]]:[]};
 }

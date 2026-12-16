@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { getActiveLocale } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -141,6 +143,7 @@ const MetricButton = ({ option, active, onClick }) => (
 );
 
 const MapLegend = ({ metric }) => {
+    const uiPt = useUiPortuguese();
   const items =
     metric === "variacion_pct"
       ? [
@@ -168,7 +171,7 @@ const MapLegend = ({ metric }) => {
               className="h-3 w-3 rounded-full border border-white shadow-sm"
               style={{ backgroundColor: item.color }}
             />
-            <span>{item.label}</span>
+            <span>{uiPt(item.label)}</span>
           </div>
         ))}
       </div>
@@ -183,6 +186,8 @@ function MapaClientes({
   metric = "facturacion_total",
   onMetricChange = () => {},
 }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
   const { token } = useAuthContext();
   const navigate = useNavigate();
   const [currentData, setCurrentData] = useState({});
@@ -408,7 +413,7 @@ function MapaClientes({
     <div className="w-full">
       {(error || geoDataError) && (
         <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {geoDataError || error}
+          {geoDataError || uiPt(error)}
         </div>
       )}
 
@@ -505,7 +510,7 @@ function MapaClientes({
                     <TranslatedText>No se pudo mostrar el mapa</TranslatedText>
                   </p>
                   <p className="mt-2 text-sm text-red-700">
-                    {geoDataError || "No se han recibido los datos geográficos."}
+                    {geoDataError || ptLabel("No se han recibido los datos geográficos.")}
                   </p>
                 </div>
               </div>
@@ -640,7 +645,7 @@ function MapaClientes({
                   <LocalizedElement><StatCard label="Contract / Proyectos" value={formatCurrency(selectedRow.facturacion_contract)} /></LocalizedElement>
                   <LocalizedElement><StatCard label="Clientes" value={formatNumber(selectedRow.clientes)} /></LocalizedElement>
                   <LocalizedElement translationKeys={{ label: "ticket_medio_por_cliente" }}><StatCard label="Ticket medio" value={formatCurrency(selectedRow.ticket_medio)} /></LocalizedElement>
-                  <StatCard label={`Vs ${previousYear}`} value={formatPercent(selectedRow.variacion_pct)} helper={`Diferencia: ${formatCurrency(selectedRow.delta)}`} />
+                  <StatCard label={ptLabel("Vs {p0}", {p0: (previousYear)})} value={formatPercent(selectedRow.variacion_pct)} helper={ptLabel("Diferencia: {p0}", {p0: (formatCurrency(selectedRow.delta))})} />
                 </div>
                 <button
                   type="button"

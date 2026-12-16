@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -11,6 +12,7 @@ import html2canvas from 'html2canvas';
 import piexif from 'piexifjs';
 
 function EtiquetasLibro35Tipo1() {
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
 
     const [searchTerm, setSearchTerm] = useState('');
@@ -455,20 +457,17 @@ function EtiquetasLibro35Tipo1() {
 
                 <div className="text-content text-[9px] grid grid-cols-3">
                     <div>
-                        <p className="font-extrabold flex items-center w-[240px]">
-                            Pattern:{' '}
+                        <p className="font-extrabold flex items-center w-[240px]">{"" + ptLabel("Pattern:") + ""}{' '}
                             <span className="font-light ml-1 mb-[2px] ">
                                 {selectedProduct.nombre} {selectedProduct.tonalidad} {selectedProduct.shade}
                             </span>
                         </p>
 
-                        <p className="font-extrabold flex items-center">
-                            Weight:{' '}
+                        <p className="font-extrabold flex items-center">{"" + ptLabel("Weight:") + ""}{' '}
                             <span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
                         </p>
 
-                        <p className="font-extrabold flex items-center">
-                            Width: <span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
+                        <p className="font-extrabold flex items-center">{"" + ptLabel("Width:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
                         </p>
 
                         <p className="mb-[1px] leading-tight w-[200px] text-justify">
@@ -476,9 +475,7 @@ function EtiquetasLibro35Tipo1() {
                             <span className="font-normal relative -top-[1px]">{selectedProduct.composicion}</span>
                         </p>
 
-                        <p className="font-extrabold flex items-center">
-                            Repeat: H:
-                            <span className="font-light ml-1 mb-[2px]">
+                        <p className="font-extrabold flex items-center">{"" + ptLabel("Repeat: H:") + " "}<span className="font-light ml-1 mb-[2px]">
                                 {selectedProduct.repminhor &&
                                     !isNaN(Number(selectedProduct.repminhor)) &&
                                     selectedProduct.repminhor !== 'NaN'
@@ -499,8 +496,7 @@ function EtiquetasLibro35Tipo1() {
                         <p className="font-extrabold flex items-center whitespace-nowrap">
                             Martindale:{' '}
                             <span className="font-light ml-1 mb-[2px] whitespace-nowrap">
-                                {martindaleValue} cycles
-                                <span className="font-normal ml-2 whitespace-nowrap">
+                                {martindaleValue}{" " + ptLabel("cycles") + " "}<span className="font-normal ml-2 whitespace-nowrap">
                                     {martindalePhrase}
                                 </span>
                             </span>
@@ -548,16 +544,12 @@ function EtiquetasLibro35Tipo1() {
             <button
                 onClick={handlePrint}
                 className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700 transition duration-200"
-            >
-                Descargar Etiqueta de Libro
-            </button>
+            >{"" + ptLabel("Descargar Etiqueta de Libro") + " "}</button>
 
             <button
                 onClick={handleExportAsJPGDirect}
                 className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700 transition duration-200"
-            >
-                Descargar como JPG
-            </button>
+            >{"" + ptLabel("Descargar como JPG") + " "}</button>
         </div>
     );
 }

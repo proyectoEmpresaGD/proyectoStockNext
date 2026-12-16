@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 // src/pages/etiquetas/EtiquetaLibroIconos.jsx
@@ -884,6 +886,8 @@ function ProductInfoCell({
 */
 
 export default function EtiquetaLibroIconosCompleta() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const {
         token,
     } =
@@ -2255,7 +2259,7 @@ export default function EtiquetaLibroIconosCompleta() {
 
                 {error && (
                     <div className="mx-auto mt-4 max-w-2xl rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                        {error}
+                        {uiPt(error)}
                     </div>
                 )}
 
@@ -2479,7 +2483,7 @@ export default function EtiquetaLibroIconosCompleta() {
                                             }}
                                         >
                                             <ProductInfoCell
-                                                label="Pattern"
+                                                label={ptLabel("Pattern")}
                                                 value={
                                                     productName
                                                 }
@@ -2487,7 +2491,7 @@ export default function EtiquetaLibroIconosCompleta() {
                                             />
 
                                             <ProductInfoCell
-                                                label="Shade"
+                                                label={ptLabel("Shade")}
                                                 value={
                                                     tonalidad
                                                 }
@@ -2505,7 +2509,7 @@ export default function EtiquetaLibroIconosCompleta() {
                                             }}
                                         >
                                             <ProductInfoCell
-                                                label="Collection"
+                                                label={ptLabel("Collection")}
                                                 value={
                                                     collection
                                                 }
@@ -2513,7 +2517,7 @@ export default function EtiquetaLibroIconosCompleta() {
                                             />
 
                                             <ProductInfoCell
-                                                label="Composition"
+                                                label={ptLabel("Composition")}
                                                 value={
                                                     composition
                                                 }
@@ -2539,7 +2543,7 @@ export default function EtiquetaLibroIconosCompleta() {
                                             />
 
                                             <ProductInfoCell
-                                                label="Width"
+                                                label={ptLabel("Width")}
                                                 value={
                                                     width
                                                 }

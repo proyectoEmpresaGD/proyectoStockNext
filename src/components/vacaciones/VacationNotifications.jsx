@@ -1,3 +1,5 @@
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { localizeVacationNotice } from '../../i18n/vacationNotices.js';
 import { getActiveLocale } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -61,6 +63,7 @@ function getPanelPosition(buttonElement) {
 
 
 export default function VacationNotifications({ apiBase, token, refreshKey = 0, onOpenNotification }) {
+    const { language } = useLanguage();
     const [rows, setRows] = useState([]);
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -239,10 +242,10 @@ export default function VacationNotifications({ apiBase, token, refreshKey = 0, 
                             <div className="flex items-start gap-2">
                                 {!row.leida && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-sky-600" />}
                                 <div className="min-w-0 flex-1">
-                                    <p className="break-words text-sm font-semibold text-slate-800">{row.titulo}</p>
+                                    <p className="break-words text-sm font-semibold text-slate-800">{localizeVacationNotice(language, row).titulo}</p>
                                     {row.mensaje && (
                                         <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-600">
-                                            {row.mensaje}
+                                            {localizeVacationNotice(language, row).mensaje}
                                         </p>
                                     )}
                                     <p className="mt-1 text-[11px] text-slate-400">{formatDate(row.created_at)}</p>

@@ -1,3 +1,4 @@
+import { portugueseReportLabel } from '../../shared/reportPortuguese.js';
 /** Localized presentation only. Never pass customer/product names through label(). */
 const english = Object.freeze({
   'Resumen':'Summary', 'Clientes':'Customers', 'Guía':'Guide', 'Gráfico':'Chart', 'Facturas sin importe':'Invoices without amounts',
@@ -43,14 +44,21 @@ const english = Object.freeze({
   'Sin cantidades netas diferentes de cero en este período':'No non-zero net quantities in this period', 'Sin importes diferentes de cero en este período':'No non-zero amounts in this period',
   'Explicación rápida':'Quick explanation', 'Qué se está contando':'What is being measured',
 });
-export const normalizeReportLanguage = value => value === 'en' ? 'en' : 'es';
+export const normalizeReportLanguage = value => value === 'pt' ? 'pt' : value === 'en' ? 'en' : 'es';
 
 // Only used for generated headings, statuses and help text; never for business identifiers.
 export function clientReportLabel(value, language) {
+  if (language === 'pt') return portugueseReportLabel(value);
   return language === 'en' && typeof value === 'string' && Object.hasOwn(english, value) ? english[value] : value;
 }
 
 export function clientReportRepresentative(row, fallback, language) {
+  if (language === 'pt') {
+    if (row.variosRepresentantes) return 'Vários representantes';
+    if (fallback === 'Sin representante asignado' && !row.representante) return 'Sem representante atribuído';
+    if (fallback === `Sin nombre registrado (código ${String(row.representante ?? '').trim()})`) return `Sem nome registado (código ${String(row.representante ?? '').trim()})`;
+    return fallback;
+  }
   if (language !== 'en') return fallback;
   if (row.variosRepresentantes) return 'Multiple representatives';
   if (fallback === 'Sin representante asignado' && !row.representante) return 'No assigned representative';
@@ -83,8 +91,37 @@ export function clientReportChartEnglish(report, chartHelp) {
 }
 
 export function clientReportSheetDescription(name, filters, language) {
+  if (language === 'pt') {
+    if (name === 'Resumen') return `Principais valores da sua carteira de ${filters.from} a ${filters.to}. Consulte o «Guia» para os interpretar.`;
+    if (name === 'Clientes') return ({cartera:'Cada linha representa um cliente da carteira autorizada.',evolucion:'Cada linha compara a faturação atual e anterior de um cliente.',sin_facturacion:'Cada linha identifica um cliente sem faturas no período selecionado.',principales:'Cada linha identifica um dos principais clientes por faturação autorizada.'})[filters.type] || 'Cada linha representa um cliente. São apresentados apenas os dados relevantes para a análise de clientes.';
+    return null;
+  }
   if (language !== 'en') return null;
   if (name === 'Resumen') return `Key figures for your portfolio from ${filters.from} to ${filters.to}. Open “Guide” to understand them.`;
   if (name === 'Clientes') return ({cartera:'Each row represents a customer in the authorized portfolio.',evolucion:'Each row compares a customer’s current and previous sales.',sin_facturacion:'Each row identifies a customer without invoices in the selected period.',principales:'Each row identifies a leading customer by authorized sales.'})[filters.type] || 'Each row represents a customer. Only information relevant to customer analysis is shown.';
   return null;
+}
+
+export function clientReportChartPortuguese(report, chartHelp) {
+  const { from, to, prevFrom, prevTo } = report.filters;
+  const comparison = `Período atual: ${from} a ${to}. Período de referência: ${prevFrom} a ${prevTo} (mesmas datas do ano anterior).`;
+  const mode = chartHelp.clientChartMode;
+  let title = 'Clientes com maiores aumentos ou reduções face ao ano anterior';
+  let easy = 'As barras comparam a faturação de cada cliente com o ano anterior: aumentos à direita e reduções à esquerda. A tabela apresenta ambos os valores.';
+  let main = `O gráfico mostra a DIFERENÇA entre a faturação de ${from} a ${to} e a de ${prevFrom} a ${prevTo} para cada cliente. As barras à direita representam crescimento e as da esquerda, redução. A tabela inclui também os clientes com maior faturação, mesmo que não estejam entre as maiores variações.`;
+  if (mode === 'previous') {
+    title = 'Faturação anterior dos clientes sem faturas atuais';
+    easy = 'É apresentada a atividade do ano anterior para identificar clientes a recuperar.';
+    main = `Cada barra apresenta a faturação do período anterior (${prevFrom} a ${prevTo}) dos clientes selecionados sem faturas atuais.`;
+  } else if (mode === 'sales') {
+    title = 'Clientes com maior faturação atual';
+    easy = 'As barras apresentam a faturação atual, não a variação entre anos.';
+    main = `Cada barra apresenta a faturação autorizada do cliente de ${from} a ${to}, por ordem decrescente.`;
+  } else if (mode === 'loss' || mode === 'growth') {
+    const loss = mode === 'loss';
+    title = loss ? 'Clientes com maiores reduções' : 'Clientes com maiores aumentos';
+    easy = loss ? 'As barras indicam quanto diminuiu a faturação de cada cliente.' : 'As barras indicam quanto aumentou a faturação de cada cliente.';
+    main = `O gráfico mostra a diferença entre a faturação atual e a do período anterior comparável. ${comparison} São apresentadas apenas as ${loss ? 'reduções' : 'subidas'} dos clientes incluídos nos resultados.`;
+  }
+  return { title, easy, notes: [['Explicação breve', easy], ['O que está a ser medido', main]] };
 }

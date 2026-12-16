@@ -161,3 +161,16 @@ test('resumen Excel calcula categorías y estados una única vez sin alterar los
   ]);
   assert.deepEqual(fake.sheets, ['Resumen', 'Todos']);
 });
+
+test('Portuguese catalog export localizes both sheets and headers without changing business data', async () => {
+    const fake = fakeXlsx();
+    const sheets = {};
+    const append = fake.xlsx.utils.book_append_sheet;
+    fake.xlsx.utils.book_append_sheet = (book, ws, name) => { sheets[name] = ws; append(book, ws, name); };
+    const filtros = parseCatalogosFilters({tipo:'libros', buscar:'Descripción original'});
+    await crearLibroCatalogos([producto({codprodu:'00123',desprodu:'Producto original',stockactual:8,canpenservir:3,canpenfabri:5})], filtros, true, {xlsx:fake.xlsx,language:'pt',fecha:'16/12/2026'});
+    assert.deepEqual(fake.sheets,['Resumo','Todos']);
+    assert.deepEqual(sheets.Todos.__data[0],['Referência','Descrição','Em stock (armazém 00)','Por expedir (armazém 00)','Por fabricar (todos os armazéns)']);
+    assert.deepEqual(sheets.Todos.__data[1],['00123','Producto original',8,3,5]);
+    assert.deepEqual(sheets.Resumo.__data[5],['Pesquisa','Descripción original']);
+});

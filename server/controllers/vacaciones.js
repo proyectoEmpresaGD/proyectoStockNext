@@ -1,3 +1,4 @@
+import { localizeVacationHeaders, localizeVacationRequestStatus } from '../services/hrExportLanguage.js';
 import { VacacionesModel } from '../models/Postgres/vacaciones.js';
 import { civilDay as normalizeDateKey, countCompanyWorkingDays, validateVacationEndpoints } from '../utils/vacationDateRules.js';
 
@@ -1876,13 +1877,14 @@ export class VacacionesController {
             if (!canManage(req.user.role)) return res.status(403).json({ error: 'Solo RRHH puede exportar vacaciones.' });
             const year = Number(req.query.year) || new Date().getFullYear();
             const type = String(req.query.type || 'summary');
+            const language = req.query.language === 'pt' ? 'pt' : 'es';
 
             let headers = [];
             let rows = [];
             if (type === 'requests') {
                 const data = await VacacionesModel.list({ requesterId: req.user.id, requesterRole: req.user.role, year });
                 headers = ['ID','Empleado','Departamento','Rol','Inicio','Fin','Días','Estado','Origen','Excepción','Motivo','Comentario RRHH'];
-                rows = data.map(r => [r.id,r.empleado_nombre,r.departamento,r.empleado_role,String(r.fecha_inicio).slice(0,10),String(r.fecha_fin).slice(0,10),r.dias_solicitados,r.estado,r.origen,r.excepcion_aprobada?'Sí':'No',r.motivo||'',r.comentario_rrhh||'']);
+                rows = data.map(r => [r.id,r.empleado_nombre,r.departamento,r.empleado_role,String(r.fecha_inicio).slice(0,10),String(r.fecha_fin).slice(0,10),r.dias_solicitados,localizeVacationRequestStatus(r.estado,language),r.origen,r.excepcion_aprobada?(language==='pt'?'Sim':'Sí'):(language==='pt'?'Não':'No'),r.motivo||'',r.comentario_rrhh||'']);
             } else if (type === 'audit') {
                 const data = await VacacionesModel.listAudit({ year, limit: 500 });
                 headers = ['Fecha','Actor','Acción','Empleado','Entidad','ID','Detalle'];
@@ -1890,14 +1892,14 @@ export class VacacionesController {
             } else if (type === 'changes') {
                 const data = await VacacionesModel.listChangeRequests({ requesterId: req.user.id, requesterRole: req.user.role, year });
                 headers = ['ID','Empleado','Tipo','Estado','Inicio actual','Fin actual','Inicio nuevo','Fin nuevo','Motivo','Comentario RRHH'];
-                rows = data.map(r => [r.id,r.empleado_nombre,r.tipo,r.estado,String(r.fecha_inicio_actual).slice(0,10),String(r.fecha_fin_actual).slice(0,10),r.fecha_inicio_nueva?String(r.fecha_inicio_nueva).slice(0,10):'',r.fecha_fin_nueva?String(r.fecha_fin_nueva).slice(0,10):'',r.motivo||'',r.comentario_rrhh||'']);
+                rows = data.map(r => [r.id,r.empleado_nombre,r.tipo,localizeVacationRequestStatus(r.estado,language),String(r.fecha_inicio_actual).slice(0,10),String(r.fecha_fin_actual).slice(0,10),r.fecha_inicio_nueva?String(r.fecha_inicio_nueva).slice(0,10):'',r.fecha_fin_nueva?String(r.fecha_fin_nueva).slice(0,10):'',r.motivo||'',r.comentario_rrhh||'']);
             } else {
                 const data = await VacacionesModel.getEmployeesSummary({ year });
                 headers = ['Empleado','Departamento','Rol','Cupo base','Ajustes','Arrastre','Aprobados','Pendientes','Disponibles'];
                 rows = data.map(r => [r.empleado_nombre,r.departamento,r.role,r.allowance,r.dias_ajuste||0,r.dias_arrastre||0,r.dias_aprobados||0,r.dias_pendientes||0,r.dias_disponibles||0]);
             }
 
-            const csv = '\uFEFF' + [headers, ...rows].map(row => row.map(csvCell).join(';')).join('\r\n');
+            const csv = '\uFEFF' + [localizeVacationHeaders(headers, language), ...rows].map(row => row.map(csvCell).join(';')).join('\r\n');
             res.setHeader('Content-Type', 'text/csv; charset=utf-8');
             res.setHeader('Content-Disposition', `attachment; filename="vacaciones_${type}_${year}.csv"`);
             return res.send(csv);

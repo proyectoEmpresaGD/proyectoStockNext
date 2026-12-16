@@ -1,8 +1,10 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../../i18n/LanguageContext.jsx";
 import TranslatedText from '../../../i18n/TranslatedText.jsx';
 import React, { useState, useRef, useEffect } from 'react';
 import { FiChevronDown, FiEye, FiEyeOff } from 'react-icons/fi';
 
 export default function ColumnMenu({ allColumns, visibleCols, setVisibleCols }) {
+    const uiPt = useUiPortuguese();
     const [open, setOpen] = useState(false);
     const ref = useRef();
 
@@ -44,7 +46,7 @@ export default function ColumnMenu({ allColumns, visibleCols, setVisibleCols }) 
                                     className="mr-2"
                                 />
                                 {isVisible ? <FiEye /> : <FiEyeOff />}
-                                <span className="ml-2">{col.label}</span>
+                                <span className="ml-2">{uiPt(col.label)}</span>
                             </label>
                         );
                     })}

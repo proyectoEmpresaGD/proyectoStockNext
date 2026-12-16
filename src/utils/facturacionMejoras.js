@@ -21,10 +21,10 @@ export const SERIES_EXPORT_COLUMNS = Object.freeze([
 
 // CSV compatible con Excel en configuración española: BOM UTF-8 y separador de punto y coma.
 // Ante fórmulas introducidas en textos del ERP, neutralizar antes de que Excel las ejecute.
-export function csvCell(value) {
+export function csvCell(value, t = (text) => text) {
     if (value === null || value === undefined) return '""';
     if (typeof value === 'number' && Number.isFinite(value)) return String(value).replace('.', ',');
-    if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+    if (typeof value === 'boolean') return t(value ? 'Sí' : 'No');
     let str = String(value);
     if (/^[\s\uFEFF]*[=+@\-\t\r\n]/u.test(str)) str = `'${str}`;
     return `"${str.replaceAll('"', '""')}"`;
@@ -36,16 +36,16 @@ const NUMERIC_FIELDS = new Set([
     'numero_facturas', 'numero_facturas_compare',
 ]);
 
-export function exportRowsToCsv(rows, columns, { compareYear } = {}) {
-    const headers = columns.map(([field, label]) => compareYear && field === 'ventas_compare' ? `${label} ${compareYear}` : label);
+export function exportRowsToCsv(rows, columns, { compareYear, t = (text) => text } = {}) {
+    const headers = columns.map(([field, label]) => compareYear && field === 'ventas_compare' ? `${t(label)} ${compareYear}` : t(label));
     const asCell = (row, field) => {
         const value = row?.[field];
-        if (!NUMERIC_FIELDS.has(field) || value === null || value === undefined || value === '') return csvCell(value);
+        if (!NUMERIC_FIELDS.has(field) || value === null || value === undefined || value === '') return csvCell(value, t);
         const numeric = Number(value);
         return Number.isFinite(numeric) ? csvCell(numeric) : csvCell(value);
     };
     return '\uFEFFsep=;\r\n' + [
-        headers.map(csvCell).join(';'),
+        headers.map((value) => csvCell(value, t)).join(';'),
         ...rows.map((row) => columns.map(([field]) => asCell(row, field)).join(';')),
     ].join('\r\n');
 }

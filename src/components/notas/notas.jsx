@@ -1,12 +1,13 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 // src/components/notas/NotasPage.jsx
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { format, parseISO, isValid, subDays } from 'date-fns';
-import { es, enGB } from 'date-fns/locale';
+import { es, enGB, pt } from 'date-fns/locale';
 import { getActiveLocale } from '../../i18n/locale.js';
 import { translateCurrent } from '../../i18n/translations.js';
-const activeDateLocale = () => getActiveLocale() === 'en-GB' ? enGB : es;
+const activeDateLocale = () => getActiveLocale() === 'pt-PT' ? pt : getActiveLocale() === 'en-GB' ? enGB : es;
 import Select from 'react-select';
 import { Pencil, Trash2 } from 'lucide-react';
 import { AiOutlineClose } from 'react-icons/ai';
@@ -40,6 +41,7 @@ function ImagenConLoader({ src, alt, onClick }) {
  * Página de Notas
  */
 export default function NotasPage() {
+    const uiPt = useUiPortuguese();
     const { token } = useAuthContext();
     const navigate = useNavigate();
 
@@ -488,7 +490,7 @@ export default function NotasPage() {
                         : 'border-amber-200 bg-amber-50 text-amber-800'
                         }`}
                 >
-                    {feedback.message}
+                    {uiPt(feedback.message)}
                 </div>
             )}
 
@@ -566,7 +568,7 @@ export default function NotasPage() {
                         <span
                             className={`rounded-full px-2 py-1 text-xs font-semibold uppercase tracking-wide ${card.accent}`}
                         >
-                            {card.label}
+                            {uiPt(card.label)}
                         </span>
                         <p className="mt-3 text-3xl font-semibold text-gray-900">{card.value}</p>
                         <p className="mt-1 text-sm text-gray-500">{card.helper}</p>
@@ -686,7 +688,7 @@ export default function NotasPage() {
                                                     key={eid}
                                                     className="rounded-full bg-indigo-100 px-2.5 py-1 text-[11px] text-indigo-700"
                                                 >
-                                                    {label}
+                                                    {uiPt(label)}
                                                 </span>
                                             );
                                         })}
@@ -795,7 +797,7 @@ export default function NotasPage() {
                                                                     key={eid}
                                                                     className="rounded-full bg-indigo-100 px-2.5 py-1 text-[11px] text-indigo-700"
                                                                 >
-                                                                    {label}
+                                                                    {uiPt(label)}
                                                                 </span>
                                                             );
                                                         })}
@@ -937,7 +939,7 @@ export default function NotasPage() {
                                                             navigate(`/agenda?eventId=${ev.id}`);
                                                         }}
                                                     >
-                                                        {ev.label}
+                                                        {uiPt(ev.label)}
                                                     </span>
                                                 );
                                             })}

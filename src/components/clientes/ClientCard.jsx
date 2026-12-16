@@ -1,4 +1,5 @@
 import TranslatedText from '../../i18n/TranslatedText.jsx';
+import { getActiveLocale } from '../../i18n/locale.js';
 import React from 'react';
 import { FiMapPin, FiCalendar } from 'react-icons/fi';
 
@@ -26,7 +27,7 @@ export default function ClientCard({ client, billing, colorClass, onClick }) {
                     <FiCalendar />{' '}
                     <span>
                         <TranslatedText>{client.ultimaVisita
-                            ? new Date(client.ultimaVisita).toLocaleDateString()
+                            ? new Date(client.ultimaVisita).toLocaleDateString(getActiveLocale())
                             : 'Sin visitas'}</TranslatedText>
                     </span>
                 </div>

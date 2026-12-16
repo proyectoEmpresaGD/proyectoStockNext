@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../i18n/translations.js';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
@@ -85,6 +87,8 @@ function SummaryItem({ label, value, important = false }) {
 }
 
 export default function SgaPage() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { t } = useLanguage();
     const { user, token } = useAuthContext();
     const { canAccess: canAccessVacations } = useVacationModuleAccess();
@@ -288,7 +292,7 @@ export default function SgaPage() {
     if (operation === MOVEMENT_TYPES.EXIT) {
         return <div className="sga-w-page cjm-sga-operations" data-testid="sga-order-picking">
             <header className="sga-w-top"><div className="sga-w-brand"><Warehouse size={27}/><div><small><TranslatedText>STOCK+ · ALMACÉN</TranslatedText></small><h1>{t('Preparar pedidos')}</h1></div></div>
-                <div className="sga-w-header-side"><span className="sga-w-simulation"><ShieldCheck size={16}/> <TranslatedText>CDI · COMPROBAR ORIGEN ANTES DE ENVIAR</TranslatedText></span><span className="sga-w-operator"><UserRound size={16} aria-hidden="true"/> {activeUser?.username || 'Operario'}</span></div>
+                <div className="sga-w-header-side"><span className="sga-w-simulation"><ShieldCheck size={16}/> <TranslatedText>CDI · COMPROBAR ORIGEN ANTES DE ENVIAR</TranslatedText></span><span className="sga-w-operator"><UserRound size={16} aria-hidden="true"/> {activeUser?.username || ptLabel("Operario")}</span></div>
             </header>
             <SgaCdiOrderPicking operator={activeUser?.username} token={token} onHome={goHome}/>
         </div>;
@@ -296,20 +300,20 @@ export default function SgaPage() {
     if (operation === MOVEMENT_TYPES.ENTRY) {
         return <div className="sga-w-page cjm-sga-operations" data-testid="sga-purchase-receiving">
             <header className="sga-w-top"><div className="sga-w-brand"><Warehouse size={27}/><div><small><TranslatedText>STOCK+ · ALMACÉN</TranslatedText></small><h1>{t('Entradas de mercancía')}</h1></div></div>
-                <div className="sga-w-header-side"><span className="sga-w-simulation"><LockKeyhole size={16}/> <TranslatedText>{logisticsDemo ? 'SIMULACIÓN · NO MODIFICA STOCK' : 'CDI · CONSULTA O ENSAYO AUTORIZADO'}</TranslatedText></span><span className="sga-w-operator"><UserRound size={16} aria-hidden="true"/> {activeUser?.username || 'Operario'}</span></div>
+                <div className="sga-w-header-side"><span className="sga-w-simulation"><LockKeyhole size={16}/> <TranslatedText>{logisticsDemo ? 'SIMULACIÓN · NO MODIFICA STOCK' : 'CDI · CONSULTA O ENSAYO AUTORIZADO'}</TranslatedText></span><span className="sga-w-operator"><UserRound size={16} aria-hidden="true"/> {activeUser?.username || ptLabel("Operario")}</span></div>
             </header>
             {logisticsDemo ? <SgaPurchaseReceiving operator={activeUser?.username} token={token} onHome={goHome}/>
                 : <SgaCdiLogisticsTablet kind="RECEIPT" token={token} onHome={goHome} onDemo={() => setLogisticsDemo(true)}/>}
         </div>;
     }
     if (operation === MOVEMENT_TYPES.ADJUST && !logisticsDemo) return <div className="sga-w-page cjm-sga-operations" data-testid="sga-inventory-cdi">
-        <header className="sga-w-top"><div className="sga-w-brand"><Warehouse size={27}/><div><small>STOCK+ · ALMACÉN</small><h1>Regularizaciones</h1></div></div></header>
+        <header className="sga-w-top"><div className="sga-w-brand"><Warehouse size={27}/><div><small>{"" + ptLabel("STOCK+ · ALMACÉN") + ""}</small><h1>{"" + ptLabel("Regularizaciones") + ""}</h1></div></div></header>
         <SgaCdiLogisticsTablet kind="INVENTORY" token={token} onHome={goHome} onDemo={() => setLogisticsDemo(true)}/>
     </div>;
     return <div className="sga-w-page cjm-sga-operations" data-testid="sga-wizard">
         <header className="sga-w-top">
             <div className="sga-w-brand"><Warehouse size={27}/><div><small><TranslatedText>STOCK+ · ALMACÉN</TranslatedText></small><h1>{t(selectedOperation ? selectedOperation.label : 'Mi almacén')}</h1></div></div>
-            <div className="sga-w-header-side"><span className="sga-w-simulation"><LockKeyhole size={16}/> <TranslatedText>{operation === MOVEMENT_TYPES.ADJUST ? 'RECUENTO DE PRUEBA · NO MODIFICA CDI' : 'CONSULTA EL MODO ACTIVO ANTES DE ENVIAR'}</TranslatedText></span><span className="sga-w-operator"><UserRound size={16} aria-hidden="true"/> {activeUser?.username || 'Operario'}</span></div>
+            <div className="sga-w-header-side"><span className="sga-w-simulation"><LockKeyhole size={16}/> <TranslatedText>{operation === MOVEMENT_TYPES.ADJUST ? 'RECUENTO DE PRUEBA · NO MODIFICA CDI' : 'CONSULTA EL MODO ACTIVO ANTES DE ENVIAR'}</TranslatedText></span><span className="sga-w-operator"><UserRound size={16} aria-hidden="true"/> {activeUser?.username || ptLabel("Operario")}</span></div>
         </header>
 
         {operation === null && showAudit ? <SgaAuditHistory token={token} onBack={() => setShowAudit(false)} /> : operation === null ? <>
@@ -330,7 +334,7 @@ export default function SgaPage() {
             </div></LocalizedElement>
             <div className="sga-w-home-grid" role="group" aria-label={t('¿Qué necesitas hacer?')}>
                 {OPERATIONS.map(({ type, label, caption, icon: Icon }) => <button key={type} type="button" className={`sga-w-home-action ${type === MOVEMENT_TYPES.EXIT ? 'sga-w-home-primary' : ''}`} onClick={() => beginOperation(type)}>
-                    <span className="sga-w-icon"><Icon size={32}/></span><span className="sga-w-action-name"><span className="sga-ops-action-eyebrow block text-[10px] font-black tracking-[.12em] text-[#658495]">{type === MOVEMENT_TYPES.EXIT ? '01 · SALIDAS' : type === MOVEMENT_TYPES.ENTRY ? '02 · ENTRADAS' : '03 · INVENTARIO'}</span><strong>{t(label)}</strong><small>{t(caption)}</small><em>{type === MOVEMENT_TYPES.EXIT ? `${workload.sales ?? '—'} ${t('pedidos de prueba pendientes')}` : type === MOVEMENT_TYPES.ENTRY ? `${workload.purchases ?? '—'} ${t('compras de prueba pendientes')}` : t('Control y revisión de diferencias')}</em></span><span className="sga-ops-action-arrow grid h-[37px] w-[37px] shrink-0 place-items-center self-start rounded-xl bg-[#eff3f5] text-[#35677b] max-[919px]:hidden"><ArrowUpRight size={23}/></span>
+                    <span className="sga-w-icon"><Icon size={32}/></span><span className="sga-w-action-name"><span className="sga-ops-action-eyebrow block text-[10px] font-black tracking-[.12em] text-[#658495]">{type === MOVEMENT_TYPES.EXIT ? ptLabel("01 · SALIDAS") : type === MOVEMENT_TYPES.ENTRY ? '02 · ENTRADAS' : ptLabel("03 · INVENTARIO")}</span><strong>{t(label)}</strong><small>{t(caption)}</small><em>{type === MOVEMENT_TYPES.EXIT ? `${workload.sales ?? '—'} ${t('pedidos de prueba pendientes')}` : type === MOVEMENT_TYPES.ENTRY ? `${workload.purchases ?? '—'} ${t('compras de prueba pendientes')}` : t('Control y revisión de diferencias')}</em></span><span className="sga-ops-action-arrow grid h-[37px] w-[37px] shrink-0 place-items-center self-start rounded-xl bg-[#eff3f5] text-[#35677b] max-[919px]:hidden"><ArrowUpRight size={23}/></span>
                 </button>)}
                 {userCanAccessRoute(role, '/stock', activeUser?.route_access) && <Link to="/stock" className="sga-w-home-action sga-w-home-stock">
                     <span className="sga-w-icon"><PackageSearch size={31}/></span><span className="sga-w-action-name"><span className="sga-ops-action-eyebrow block text-[10px] font-black tracking-[.12em] text-[#658495]"><TranslatedText>04 · CONSULTA</TranslatedText></span><strong><TranslatedText>Consultar stock</TranslatedText></strong><small><TranslatedText>Consultar existencias y lotes sin modificarlos</TranslatedText></small><em><TranslatedText>Acceso a Stock+</TranslatedText></em></span><span className="sga-ops-action-arrow grid h-[37px] w-[37px] shrink-0 place-items-center self-start rounded-xl bg-[#eff3f5] text-[#35677b] max-[919px]:hidden"><ArrowUpRight size={23}/></span>
@@ -346,13 +350,13 @@ export default function SgaPage() {
                 <button type="button" className="sga-w-secondary" onClick={() => setShowAudit(true)}><TranslatedText>Ver historial</TranslatedText> <ChevronRight size={21}/></button>
             </div>
             <details className="mt-5 rounded-2xl border-2 border-slate-200 bg-white p-4">
-                <summary className="flex min-h-14 cursor-pointer items-center text-base font-bold text-[#18334b]">Administración · albaranes para revisar</summary>
-                <p className="mb-3 text-sm text-slate-700">Este apartado es para comprobar albaranes; no hace falta abrirlo para preparar un pedido.</p>
+                <summary className="flex min-h-14 cursor-pointer items-center text-base font-bold text-[#18334b]">{"" + ptLabel("Administración · albaranes para revisar") + ""}</summary>
+                <p className="mb-3 text-sm text-slate-700">{"" + ptLabel("Este apartado es para comprobar albaranes; no hace falta abrirlo para preparar un pedido.") + ""}</p>
                 <SgaCdiInvoiceQueue token={token}/>
             </details>
             <details className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
-                <summary className="cursor-pointer text-sm font-bold">Diagnósticos CDI · solo administradores</summary>
-                <p className="mt-3 text-sm text-slate-600">Para preparar pedidos utiliza «Preparar pedidos». Las herramientas siguientes son únicamente de diagnóstico técnico.</p>
+                <summary className="cursor-pointer text-sm font-bold">{"" + ptLabel("Diagnósticos CDI · solo administradores") + ""}</summary>
+                <p className="mt-3 text-sm text-slate-600">{"" + ptLabel("Para preparar pedidos utiliza «Preparar pedidos». Las herramientas siguientes son únicamente de diagnóstico técnico.") + ""}</p>
                 <SgaCdiReadPanel token={token}/>
                 <SgaCdiTestPanel token={token}/>
             </details>
@@ -367,24 +371,24 @@ export default function SgaPage() {
             <LocalizedElement><div className="sga-ops-step-progress mx-1 mb-5 h-[5px] overflow-hidden rounded-b bg-[#e8eef1]" role="progressbar" aria-label="Avance de la regularización" aria-valuemin={0} aria-valuemax={5} aria-valuenow={step + 1}>
                 <span className="block h-full rounded-r bg-[#20847a] transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${(step + 1) * 20}%` }} />
             </div></LocalizedElement>
-            {operation === MOVEMENT_TYPES.ADJUST && <div className="sga-tablet-mode"><LockKeyhole size={20}/><span><b>REGULARIZACIÓN EN DEMOSTRACIÓN.</b> Las existencias visibles son de ejemplo. Confirmar aquí no ajusta el stock en CDI.</span></div>}
+            {operation === MOVEMENT_TYPES.ADJUST && <div className="sga-tablet-mode"><LockKeyhole size={20}/><span><b>{"" + ptLabel("REGULARIZACIÓN EN DEMOSTRACIÓN.") + ""}</b>{" " + ptLabel("Las existencias visibles son de ejemplo. Confirmar aquí no ajusta el stock en CDI.") + ""}</span></div>}
             {operation === MOVEMENT_TYPES.ADJUST && adjustmentRestore ? <section className="sga-tablet-choice" role="alert">
-                <RotateCcw size={38}/><h2>Hay un recuento sin terminar</h2>
-                <p>Se guardó un recuento de demostración en esta tablet. Comprueba de nuevo el artículo, la ubicación y lo que has contado.</p>
+                <RotateCcw size={38}/><h2>{"" + ptLabel("Hay un recuento sin terminar") + ""}</h2>
+                <p>{"" + ptLabel("Se guardó un recuento de demostración en esta tablet. Comprueba de nuevo el artículo, la ubicación y lo que has contado.") + ""}</p>
                 <div className="sga-tablet-choice-actions">
-                    <button type="button" className="sga-w-primary" onClick={restoreRecount}><RotateCcw size={22}/> Continuar mi recuento</button>
-                    <button type="button" className="sga-w-secondary" onClick={() => { removeDemoDraft(draftStorage(), recuentoIdentity); setAdjustmentRestore(null); }}>Empezar otro recuento (borrar borrador)</button>
-                    <button type="button" className="sga-w-secondary" onClick={goHome} disabled={auditBusy}>Volver a tareas</button>
+                    <button type="button" className="sga-w-primary" onClick={restoreRecount}><RotateCcw size={22}/>{" " + ptLabel("Continuar mi recuento") + ""}</button>
+                    <button type="button" className="sga-w-secondary" onClick={() => { removeDemoDraft(draftStorage(), recuentoIdentity); setAdjustmentRestore(null); }}>{"" + ptLabel("Empezar otro recuento (borrar borrador)") + ""}</button>
+                    <button type="button" className="sga-w-secondary" onClick={goHome} disabled={auditBusy}>{"" + ptLabel("Volver a tareas") + ""}</button>
                 </div>
             </section> : <div className="sga-w-workspace">
                 <main className="sga-w-card" aria-live="polite" aria-busy={auditBusy}>
-                    {operation === MOVEMENT_TYPES.ADJUST && productCode && step < 4 && <div className="sga-tablet-savebar" role="status"><Save size={18}/><span>{adjustmentSaveState || 'Guardando borrador en esta tablet...'}</span><button type="button" onClick={goHome} disabled={auditBusy}><PauseCircle size={19}/> Guardar y pausar</button></div>}
+                    {operation === MOVEMENT_TYPES.ADJUST && productCode && step < 4 && <div className="sga-tablet-savebar" role="status"><Save size={18}/><span>{adjustmentSaveState || ptLabel("Guardando borrador en esta tablet...")}</span><button type="button" onClick={goHome} disabled={auditBusy}><PauseCircle size={19}/>{" " + ptLabel("Guardar y pausar") + ""}</button></div>}
                     {step === 0 && <>
                         <div className="sga-w-step-header"><span><TranslatedText>PASO 1 DE 5</TranslatedText></span><h2><TranslatedText>¿Qué producto vas a registrar?</TranslatedText></h2><p><TranslatedText>Busca por referencia o descripción y selecciona el artículo.</TranslatedText></p></div>
                         <LocalizedElement><SgaSuggestInput label="Producto o referencia" value={query} onChange={setQuery} options={searchResults}
                             getKey={(item) => item.code} getLabel={(item) => item.description} getDetail={(item) => `${item.code} · ${item.unit === 'm' ? 'Metros' : 'Unidades'}`}
                             onSelect={chooseProduct} placeholder="Buscar código o nombre del producto"/></LocalizedElement>
-                        {loading ? <p className="sga-w-message" role="status"><TranslatedText>Cargando productos de ejemplo…</TranslatedText></p> : dataError ? <p className="sga-w-message" role="alert">{dataError}</p> : <div className="sga-w-products">
+                        {loading ? <p className="sga-w-message" role="status"><TranslatedText>Cargando productos de ejemplo…</TranslatedText></p> : dataError ? <p className="sga-w-message" role="alert">{ptLabel(dataError)}</p> : <div className="sga-w-products">
                             {searchResults.length ? searchResults.slice(0, 8).map((item) => <button type="button" key={item.code} onClick={() => chooseProduct(item)} className={item.code === productCode ? 'is-selected' : ''} aria-pressed={item.code === productCode}>
                                 <span><strong>{item.description}</strong><small>{item.code} · {item.unit === 'm' ? 'Metros' : 'Unidades'}</small></span>{item.code === productCode ? <CheckCircle2 size={25}/> : <ChevronRight size={22}/>}
                             </button>) : <p className="sga-w-message"><TranslatedText>No hay productos de prueba con ese nombre.</TranslatedText></p>}
@@ -415,10 +419,10 @@ export default function SgaPage() {
                                     {countDifference === 0 && <p><TranslatedText>Sin diferencia: no hace falta regularizar. Este asistente no generará un ajuste con variación cero.</TranslatedText></p>}
                                 </div>}
                                 <div className={`sga-tablet-count-result ${countDifference < 0 ? 'is-loss' : countDifference > 0 ? 'is-gain' : 'is-same'}`} role="status">
-                                    {countDifference === null ? <p>Introduce lo que has contado físicamente para calcular la diferencia.</p>
-                                        : countDifference === 0 ? <p><strong>Todo coincide.</strong> No es necesaria una regularización.</p>
-                                        : countDifference < 0 ? <p><strong>Hay menos stock del registrado.</strong> La diferencia sería {formatAmount(Math.abs(countDifference), unit)} menos. Cuenta una segunda vez antes de continuar.</p>
-                                        : <p><strong>Hay más stock del registrado.</strong> La diferencia sería {formatAmount(countDifference, unit)} más.</p>}
+                                    {countDifference === null ? <p>{"" + ptLabel("Introduce lo que has contado físicamente para calcular la diferencia.") + ""}</p>
+                                        : countDifference === 0 ? <p><strong>{"" + ptLabel("Todo coincide.") + ""}</strong>{" " + ptLabel("No es necesaria una regularización.") + ""}</p>
+                                        : countDifference < 0 ? <p><strong>{"" + ptLabel("Hay menos stock del registrado.") + ""}</strong>{" " + ptLabel("La diferencia sería") + " "}{formatAmount(Math.abs(countDifference), unit)}{" " + ptLabel("menos. Cuenta una segunda vez antes de continuar.") + ""}</p>
+                                        : <p><strong>{"" + ptLabel("Hay más stock del registrado.") + ""}</strong>{" " + ptLabel("La diferencia sería") + " "}{formatAmount(countDifference, unit)}{" " + ptLabel("más.") + ""}</p>}
                                 </div>
                                 <label className="sga-w-field"><span>{t('¿Por qué regularizas?')}</span><select value={form.reason} onChange={(e) => changeField('reason', e.target.value)}><option value="">{t('Elegir motivo…')}</option>{REASONS.map((item) => <option key={item.value} value={item.value}>{t(item.label)}</option>)}</select></label></>}
                             <label className="sga-w-field"><span><TranslatedText>{operation === MOVEMENT_TYPES.ENTRY ? 'Documento de recepción' : operation === MOVEMENT_TYPES.EXIT ? 'Número de pedido o referencia' : 'Referencia interna (opcional)'}</TranslatedText></span><LocalizedElement><input value={form.reference} onChange={(e) => changeField('reference', e.target.value)} placeholder="Escribir referencia" autoComplete="off" /></LocalizedElement></label>
@@ -428,12 +432,12 @@ export default function SgaPage() {
                     </>}
                     {step === 3 && <>
                         <div className="sga-w-step-header"><span><TranslatedText>PASO 4 DE 5</TranslatedText></span><h2><TranslatedText>Comprueba los datos</TranslatedText></h2><p><TranslatedText>Revisa las cantidades. Si ves algo incorrecto, pulsa «Atrás» para corregirlo.</TranslatedText></p></div>
-                        <div className="sga-w-check-title"><PackageCheck size={23}/><div><strong>{product?.description || 'Producto'}</strong><small>{product?.code || ''} · <TranslatedText>{product?.tracksLots === false ? 'Sin lote' : `Lote ${lot?.code || '—'}`}</TranslatedText></small></div></div>
+                        <div className="sga-w-check-title"><PackageCheck size={23}/><div><strong>{product?.description || ptLabel("Producto")}</strong><small>{product?.code || ''} · <TranslatedText>{product?.tracksLots === false ? 'Sin lote' : `Lote ${lot?.code || '—'}`}</TranslatedText></small></div></div>
                         <div className="sga-w-summary-grid"><LocalizedElement><SummaryItem label="Almacén" value={warehouses.find((item) => item.code === form.warehouse)?.name || form.warehouse} /></LocalizedElement><LocalizedElement><SummaryItem label="Ubicación" value={locations.find((item) => item.code === form.location)?.name || form.location}/></LocalizedElement><LocalizedElement><SummaryItem label="Stock antes" value={formatAmount(movement.physicalBefore, unit)} /></LocalizedElement><LocalizedElement></LocalizedElement><LocalizedElement><SummaryItem label="Stock reservado" value={formatAmount(movement.reservedBefore, unit)} /></LocalizedElement>
                             {operation === MOVEMENT_TYPES.EXIT && <><LocalizedElement><SummaryItem label="Para el cliente / albarán" value={formatAmount(movement.billableQuantity, unit)} important/></LocalizedElement><LocalizedElement></LocalizedElement><LocalizedElement><SummaryItem label="Merma interna (no facturar)" value={formatAmount(movement.wasteQuantity, unit)} /></LocalizedElement></>}
                             <LocalizedElement><SummaryItem label="Variación de stock" value={`${movement.stockDelta > 0 ? '+' : ''}${formatAmount(movement.stockDelta, unit)}`} /></LocalizedElement><LocalizedElement></LocalizedElement><LocalizedElement><SummaryItem label="Stock después (simulado)" value={formatAmount(movement.physicalAfter, unit)} important /></LocalizedElement>
                         </div>
-                        {operation === MOVEMENT_TYPES.ADJUST && countDifference < 0 && <label className="sga-w-confirm sga-tablet-recount-confirm"><input type="checkbox" checked={countDoubleChecked} disabled={auditBusy} onChange={(e) => { setCountDoubleChecked(e.target.checked); setErrors([]); }}/><span>He contado una segunda vez y confirmo que faltan {formatAmount(Math.abs(countDifference), unit)}. Esto es solo una simulación.</span></label>}
+                        {operation === MOVEMENT_TYPES.ADJUST && countDifference < 0 && <label className="sga-w-confirm sga-tablet-recount-confirm"><input type="checkbox" checked={countDoubleChecked} disabled={auditBusy} onChange={(e) => { setCountDoubleChecked(e.target.checked); setErrors([]); }}/><span>{"" + ptLabel("He contado una segunda vez y confirmo que faltan") + " "}{formatAmount(Math.abs(countDifference), unit)}{"" + ptLabel(". Esto es solo una simulación.") + ""}</span></label>}
                         <label className="sga-w-confirm"><input type="checkbox" checked={reviewConfirmed} disabled={auditBusy} onChange={(e) => { setReviewConfirmed(e.target.checked); setErrors([]); }}/><span><TranslatedText>He comprobado el artículo, el almacén, el lote si corresponde y la cantidad contada.</TranslatedText></span></label>
                     </>}
                     {step === 4 && <>
@@ -446,7 +450,7 @@ export default function SgaPage() {
                         <p className="sga-w-subnote"><LockKeyhole size={17}/> <TranslatedText>BORRADOR de simulación. No acredita recepción, entrega ni cambio de stock.</TranslatedText></p>
                         <button type="button" className="sga-w-primary sga-w-print" onClick={() => window.print()}><FileText size={21}/> <TranslatedText>Imprimir / Guardar como PDF</TranslatedText></button>
                     </>}
-                    {errors.length > 0 && <div className="sga-w-error" role="alert"><AlertTriangle size={22}/><div><strong><TranslatedText>Revisa estos datos:</TranslatedText></strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div></div>}
+                    {errors.length > 0 && <div className="sga-w-error" role="alert"><AlertTriangle size={22}/><div><strong><TranslatedText>Revisa estos datos:</TranslatedText></strong><ul>{errors.map((error) => <li key={error}>{uiPt(error)}</li>)}</ul></div></div>}
                     <footer className="sga-w-actions">
                         {step > 0 ? <button type="button" className="sga-w-secondary" onClick={goBack} disabled={auditBusy}><ArrowLeft size={21}/> <TranslatedText>Atrás</TranslatedText></button> : <button type="button" className="sga-w-secondary" onClick={goHome} disabled={auditBusy}><ArrowLeft size={21}/> <TranslatedText>Cancelar</TranslatedText></button>}
                         {step < 4 ? <button type="button" className="sga-w-primary" onClick={goNext} disabled={auditBusy}>{auditBusy ? t('Guardando…') : t(step === 3 ? 'Preparar documento' : 'Continuar')}<ArrowRight size={21}/></button> : <button type="button" className="sga-w-secondary" onClick={() => beginOperation(operation)}><RefreshCw size={19}/> <TranslatedText>Nueva simulación</TranslatedText></button>}

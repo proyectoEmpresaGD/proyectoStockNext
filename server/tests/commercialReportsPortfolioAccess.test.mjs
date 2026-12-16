@@ -511,3 +511,56 @@ for (const representative of ['010','023']) test(`Rafael ${representative}: full
     }
   }
 });
+
+test('Lola: territorial restriction applies to all invoices and portfolio; national rules never leak', async () => {
+  const lola = {role:'comercial',codrepre:'012',codrepres:['047']};
+  for (const user of [lola, {role:'admin'}]) {
+    for (const type of types) {
+      for (const path of [...formats, '/clientes/search', '/ubicaciones']) {
+        const query = {...queryFor(type), ...(user.role === 'admin' ? {representante:'012'} : {})};
+        const {response,calls} = await request(path,user,query);
+        assert.equal(response.statusCode,200);
+        for (const {sql,params} of calls.filter(c=>!isMetadata(c.sql) && !c.sql.includes("SELECT codrepres FROM public.usuarios"))) {
+          const idx = params.findIndex(p=>Array.isArray(p)&&p.includes('US')&&p.includes('FR'));
+          assert.ok(idx >= 0, `${user.role} ${type} ${path}: ${sql}`);
+          assert.ok(!params[idx].includes('ES'));
+          assert.ok(sql.includes(`UPPER(BTRIM(COALESCE(c.codpais::text, ''))) = ANY($${idx+1}::text[])`));
+          assert.doesNotMatch(sql,/arturo_amount|rafael_amount|430003069/);
+        }
+      }
+    }
+  }
+  const params=[];
+  const result=service.buildCommercialSalesScope({role:'comercial',ownerRepresentative:'012',codrepres:['012'],arturoRules:true,rafaelRules:true},{},params);
+  assert.equal(result.netFreight,false);
+  assert.equal(result.amountExpression,'f.impbruto');
+});
+
+test('CAMEO virtual distributor is scoped by client in all commercial reports', async () => {
+  for (const representative of ['032','VIRTUAL_GREEN_APPLE','012','001','003','047']) {
+    for (const type of types) {
+      for (const path of [...formats, '/clientes/search', '/ubicaciones']) {
+        const {response,calls}=await request(path,{role:'admin'},{...queryFor(type),representante:representative});
+        assert.equal(response.statusCode,200);
+        for (const {sql} of calls.filter(c=>!isMetadata(c.sql)&&!c.sql.includes('SELECT codrepres FROM public.usuarios'))) {
+          if (['032','012'].includes(representative)) assert.match(sql,/430088003/);
+          else assert.doesNotMatch(sql,/430088003/);
+          if (['VIRTUAL_GREEN_APPLE','012'].includes(representative)) assert.match(sql,/430085001/);
+          else assert.doesNotMatch(sql,/430085001/);
+        }
+      }
+    }
+  }
+});
+
+test('GREEN APPLE virtual selector is authorized for Lola only', async () => {
+  const lola = {role:'comercial',codrepre:'012',codrepres:['032']};
+  const list = await request('/representantes',lola,{});
+  assert.equal(list.response.statusCode,200);
+  assert.ok(list.response.body.representatives.some(r=>r.codigo==='VIRTUAL_GREEN_APPLE' && r.nombre==='GREEN APPLE'));
+  const selected = await request('/preview',lola,{...queryFor('cartera'),representante:'VIRTUAL_GREEN_APPLE'});
+  assert.equal(selected.response.statusCode,200);
+  assert.ok(selected.calls.some(c=>c.sql.includes('430085001')));
+  const denied = await request('/preview',commercial,{...queryFor('cartera'),representante:'VIRTUAL_GREEN_APPLE'});
+  assert.equal(denied.response.statusCode,403);
+});

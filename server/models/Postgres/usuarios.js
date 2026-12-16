@@ -122,7 +122,7 @@ const normalizeUserData = (data) => {
     }
 
     if (Object.prototype.hasOwnProperty.call(normalizedData, 'idioma')) {
-        normalizedData.idioma = normalizedData.idioma === 'en' ? 'en' : 'es';
+        normalizedData.idioma = ['es', 'en', 'pt'].includes(normalizedData.idioma) ? normalizedData.idioma : 'es';
     }
 
     if (Object.prototype.hasOwnProperty.call(normalizedData, 'tema')) {

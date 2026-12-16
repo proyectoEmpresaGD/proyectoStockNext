@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../../i18n/LanguageContext.jsx";
 import TranslatedText from '../../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../../i18n/LocalizedElement.jsx';
 import React, { useMemo } from 'react';
@@ -102,10 +103,12 @@ const getPaymentLabel = (value) => {
 };
 
 function Detail({ title, children }) {
-    return <div className="clients-info__item"><dt>{title}</dt><dd>{children || '—'}</dd></div>;
+    const uiPt = useUiPortuguese();
+    return <div className="clients-info__item"><dt>{uiPt(title)}</dt><dd>{children || '—'}</dd></div>;
 }
 
 export default function InfoTab({ client }) {
+    const uiPt = useUiPortuguese();
     const emails = useMemo(() => String(client?.email || '')
         .split(/[,;\s]+/).map((email) => email.trim()).filter((email) => email.includes('@')),
         [client?.email]);
@@ -139,7 +142,7 @@ export default function InfoTab({ client }) {
                         )) : null}</Detail></LocalizedElement>
                         <LocalizedElement><Detail title="Dirección">{client?.direccion}</Detail></LocalizedElement>
                         <LocalizedElement><Detail title="Localidad">{client?.localidad}</Detail></LocalizedElement>
-                        <Detail title="Provincia">{provinceName}</Detail>
+                        <Detail title={uiPt("Provincia")}>{provinceName}</Detail>
                         <Detail title="País">{client?.codpais}</Detail>
                     </dl>
                     {address && (

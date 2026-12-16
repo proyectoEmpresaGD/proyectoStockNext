@@ -157,6 +157,6 @@ const english = {
 };
 
 export function useEntryT() {
-    const { language } = useLanguage();
-    return (message) => language === 'en' ? (english[message] || message) : message;
+    const { language, t } = useLanguage();
+    return (message) => language === 'pt' ? t(message) : language === 'en' ? (english[message] || message) : message;
 }

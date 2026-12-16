@@ -1,3 +1,5 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
@@ -30,6 +32,7 @@ const adminTab = { id: 'administracion', label: 'Administración', icon: ShieldC
 const validTabs = new Set([...baseTabs, adminTab].map((tab) => tab.id));
 
 export default function AgendaWorkspace({ initialTab = 'hoy' }) {
+    const uiPt = useUiPortuguese();
     const { token, user } = useAuthContext();
     const { t } = useLanguage();
     const isAdmin = String(user?.role || '').trim().toLowerCase() === 'admin';
@@ -69,7 +72,7 @@ export default function AgendaWorkspace({ initialTab = 'hoy' }) {
                 notifiedRef.current.add(reminder.id);
                 const title = reminder.titulo || reminder.visita_titulo || reminder.nota_titulo || 'Recordatorio de agenda';
                 const detail = reminder.cliente_nombre || reminder.mensaje || '';
-                toast.info(detail ? `${title} · ${detail}` : title, { autoClose: 7000 });
+                toast.info(ptNotify(detail ? `${title} · ${detail}` : title), { autoClose: 7000 });
                 if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
                     try { new Notification(title, { body: detail }); }
                     catch (notificationError) { console.debug('Notificación nativa no disponible', notificationError); }
@@ -162,7 +165,7 @@ export default function AgendaWorkspace({ initialTab = 'hoy' }) {
         let full = visit;
         if (!visit?.fecha || !visit?.titulo) {
             try { full = await agendaClient.getVisit(token, visit.id); }
-            catch (error) { return toast.error(error.message); }
+            catch (error) { return toast.error(ptNotify(error.message)); }
         }
         mergeVisits([full]);
         setVisitDetail({ open: true, visit: full });
@@ -172,7 +175,7 @@ export default function AgendaWorkspace({ initialTab = 'hoy' }) {
         let full = note;
         if (!note?.contenido) {
             try { full = await agendaClient.getNote(token, note.id); }
-            catch (error) { return toast.error(error.message); }
+            catch (error) { return toast.error(ptNotify(error.message)); }
         }
         setNoteDetail({ open: true, note: full });
     };
@@ -207,7 +210,7 @@ export default function AgendaWorkspace({ initialTab = 'hoy' }) {
                 await agendaClient.reminderAction(token, reminder.id, action);
             }
             loadOverview({ silent: true });
-        } catch (error) { toast.error(error.message); }
+        } catch (error) { toast.error(ptNotify(error.message)); }
     };
 
     const allAvailableVisits = useMemo(() => [...availableVisits].sort((a, b) => new Date(b.fecha || 0).getTime() - new Date(a.fecha || 0).getTime()), [availableVisits]);
@@ -229,7 +232,7 @@ export default function AgendaWorkspace({ initialTab = 'hoy' }) {
             <LocalizedElement><nav className="agenda2-tabs" aria-label="Secciones de agenda">
                 {visibleTabs.map(({ id, label, description, icon: Icon }) => (
                     <button type="button" key={id} className={activeTab === id ? 'active' : ''} aria-current={activeTab === id ? 'page' : undefined} onClick={() => changeTab(id)}>
-                        <span><Icon size={18} /></span><span><strong>{label}</strong><small>{description}</small></span>
+                        <span><Icon size={18} /></span><span><strong>{uiPt(label)}</strong><small>{uiPt(description)}</small></span>
                     </button>
                 ))}
             </nav></LocalizedElement>

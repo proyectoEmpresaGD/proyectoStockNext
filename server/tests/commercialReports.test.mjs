@@ -755,6 +755,14 @@ test('English client analysis workbook translates generated cells, preserves nam
   assert.match(ec.A2.v,/Country: FR · Activity: All customers/);
   assert.equal(report.rows[0].estado,'Crece');
   // Empty and partial branches also need English explanations.
+  const pt=await service.createCommercialExcel({...report,documentLanguage:'pt'},{xlsx});
+  const portuguese=JSON.parse(pt.buffer);
+  assert.deepEqual(portuguese.SheetNames,['Resumo','Clientes','Guia']);
+  assert.equal(portuguese.Props.Title,'Análise de clientes');
+  assert.match(pt.filename,/_pt\.xlsx$/);
+  const pc=portuguese.Sheets.Clientes;
+  assert.equal(pc.A4.v,'Clientes'); assert.equal(pc.B4.v,'Actual');
+  for(const key of ['C4','D4','E4','F4','I4','M4']) {assert.equal(pc[key].v,sc[key].v,key);assert.equal(pc[key].t,'n',key);}
   const partial={...report,summary:{...report.summary,totalesParciales:true,facturasSinImporte:2},missingDetailsIncomplete:true,missingInvoices:[{cliente:'Clientes',clienteCodigo:'00123',representante:'07',representanteNombre:'Actual',origenCartera:'Cartera propia',serie:'A',numero:'0001',fecha:'2026-05-05',periodo:'anterior',incidencia:'Factura sin importe bruto en CDI'}]};
   const partialBook=JSON.parse((await service.createCommercialExcel({...partial,documentLanguage:'en'},{xlsx})).buffer);
   assert.ok(partialBook.SheetNames.includes('Invoices without amounts'));
@@ -775,6 +783,10 @@ for(const type of ['analisis_clientes','cartera','evolucion','sin_facturacion','
     const out=await createCommercialPdf({...prepared,filters:f,documentLanguage:'en'},{PdfClass:LocalPdf});
     assert.match(out.filename,/_en\.pdf$/);
     assert.ok(pdf.texts.flat().some(t=>/Customer|portfolio|customers/i.test(String(t))));
+    assert.ok(pdf.texts.flat().some(t=>String(t).includes('Resumen')));
+    const pt=await createCommercialPdf({...prepared,filters:f,documentLanguage:'pt'},{PdfClass:LocalPdf});
+    assert.match(pt.filename,/_pt\.pdf$/);
+    assert.ok(pdf.texts.flat().some(t=>/Cliente|carteira|faturação/i.test(String(t))));
     assert.ok(pdf.texts.flat().some(t=>String(t).includes('Resumen')));
   });
 }

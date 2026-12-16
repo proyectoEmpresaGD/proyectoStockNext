@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -12,6 +13,7 @@ import piexif from 'piexifjs';
 import html2canvas from 'html2canvas';
 
 function EtiquetaLibro35Ancho() {
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
 
     const [searchTerm, setSearchTerm] = useState('');
@@ -446,20 +448,17 @@ function EtiquetaLibro35Ancho() {
 
                     {/* Info (era tu Col 1) */}
                     <div>
-                        <p className="font-extrabold flex items-center w-[240px]">
-                            Pattern:{" "}
+                        <p className="font-extrabold flex items-center w-[240px]">{"" + ptLabel("Pattern:") + ""}{" "}
                             <span className="font-light ml-1 mb-[2px]">
                                 {selectedProduct.nombre} {selectedProduct.tonalidad} {selectedProduct.shade}
                             </span>
                         </p>
 
-                        <p className="font-extrabold flex items-center">
-                            Weight:{" "}
+                        <p className="font-extrabold flex items-center">{"" + ptLabel("Weight:") + ""}{" "}
                             <span className="font-light ml-1 mb-[2px]">{selectedProduct.gramaje} g/m²</span>
                         </p>
 
-                        <p className="font-extrabold flex items-center">
-                            Width: <span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
+                        <p className="font-extrabold flex items-center">{"" + ptLabel("Width:") + " "}<span className="font-light ml-1 mb-[2px]">{selectedProduct.ancho}</span>
                         </p>
 
                         <p className="mb-[1px] leading-tight text-justify">
@@ -467,9 +466,7 @@ function EtiquetaLibro35Ancho() {
                             <span className="font-normal relative -top-[1px]">{selectedProduct.composicion}</span>
                         </p>
 
-                        <p className="font-extrabold flex items-center">
-                            Repeat: H:
-                            <span className="font-light ml-1 mb-[2px]">
+                        <p className="font-extrabold flex items-center">{"" + ptLabel("Repeat: H:") + " "}<span className="font-light ml-1 mb-[2px]">
                                 {selectedProduct.repminhor && !Number.isNaN(Number(selectedProduct.repminhor))
                                     ? `${formatNumber(selectedProduct.repminhor)} cm`
                                     : "-"}
@@ -485,7 +482,7 @@ function EtiquetaLibro35Ancho() {
                         <p className="font-extrabold flex items-center">
                             Martindale:
                             <span className="font-light ml-1 mb-[2px]">
-                                {selectedProduct.martindale ? `${selectedProduct.martindale} cycles` : "N/A"}
+                                {selectedProduct.martindale ? ptLabel("{p0} cycles", {p0: (selectedProduct.martindale)}) : "N/A"}
                             </span>
                         </p>
                     </div>
@@ -519,7 +516,7 @@ function EtiquetaLibro35Ancho() {
                         >
                             <img
                                 src={productImageBase64}
-                                alt={`Imagen ${selectedProduct.codprodu}`}
+                                alt={ptLabel("Imagen {p0}", {p0: (selectedProduct.codprodu)})}
                                 onLoad={() => setImageLoaded(true)}
                                 onError={() => setImageLoaded(false)}
                                 style={{
@@ -677,17 +674,13 @@ function EtiquetaLibro35Ancho() {
                 onClick={handlePrint}
                 className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700 transition duration-200 disabled:opacity-50"
                 disabled={!selectedProduct}
-            >
-                Descargar Etiqueta
-            </button>
+            >{"" + ptLabel("Descargar Etiqueta") + " "}</button>
 
             <button
                 onClick={handleExportAsJPG}
                 className="mt-4 bg-green-600 text-white py-2 px-6 rounded-full hover:bg-green-700 transition duration-200 disabled:opacity-50"
                 disabled={!selectedProduct}
-            >
-                Descargar como JPG
-            </button>
+            >{"" + ptLabel("Descargar como JPG") + " "}</button>
         </div>
     );
 }

@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import React, { useEffect, useId, useRef, useState } from 'react';
@@ -31,6 +33,8 @@ export default function SearchBar({
     trustServerMatches = false,
     suggestionDetail,
 }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const generatedId = useId();
     const inputId = providedInputId || `client-search-${generatedId}`;
@@ -229,7 +233,7 @@ export default function SearchBar({
             className="relative w-full"
         >
             <label className="cjm-control-label" id={`${inputId}-label`} htmlFor={inputId}>
-                {label === 'Buscar cliente' ? <TranslatedText>Buscar cliente</TranslatedText> : label}
+                {label === 'Buscar cliente' ? <TranslatedText>Buscar cliente</TranslatedText> : uiPt(label)}
             </label>
 
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -284,9 +288,7 @@ export default function SearchBar({
                         onClick={() => { setShowSuggestions(false); handleSearchEnter(); }}
                         className="cjm-primary-button min-h-12 w-full rounded-xl px-5 py-3 text-sm font-semibold sm:w-auto"
                     >
-                        <FiSearch aria-hidden="true" />
-                        Buscar
-                    </button>
+                        <FiSearch aria-hidden="true" />{"" + ptLabel("Buscar") + " "}</button>
                 )}
             </div>
 

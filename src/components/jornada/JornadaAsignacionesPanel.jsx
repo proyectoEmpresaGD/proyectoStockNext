@@ -1,3 +1,5 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -34,6 +36,7 @@ const personLabel = (person) => (
 const normalize = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export default function JornadaAsignacionesPanel({ token, onChanged }) {
+    const ptLabel = usePortugueseLabel();
     const [people, setPeople] = useState([]);
     const [loading, setLoading] = useState(false);
     const [savingId, setSavingId] = useState(null);
@@ -48,7 +51,7 @@ export default function JornadaAsignacionesPanel({ token, onChanged }) {
             const data = await loadTeamJornadaAssignments(token);
             setPeople(data.people || []);
         } catch (error) {
-            toast.error(error.message || 'No se pudo cargar la clasificación de usuarios.');
+            toast.error(ptNotify(error.message || 'No se pudo cargar la clasificación de usuarios.'));
         } finally {
             setLoading(false);
         }
@@ -89,15 +92,15 @@ export default function JornadaAsignacionesPanel({ token, onChanged }) {
                 motivo: null,
             });
             if (data.assignment?.no_change) {
-                toast.info(`${personLabel(person)} ya estaba confirmado como trabajador.`);
+                toast.info(ptNotify(`${personLabel(person)} ya estaba confirmado como trabajador.`));
             } else {
-                toast.success(`${personLabel(person)} confirmado: debe registrar jornada.`);
+                toast.success(ptNotify(`${personLabel(person)} confirmado: debe registrar jornada.`));
             }
             setExcludeId(null);
             setExcludeReason('');
             await refreshAll();
         } catch (error) {
-            toast.error(error.message || 'No se pudo guardar la clasificación.');
+            toast.error(ptNotify(error.message || 'No se pudo guardar la clasificación.'));
         } finally {
             setSavingId(null);
         }
@@ -130,9 +133,9 @@ export default function JornadaAsignacionesPanel({ token, onChanged }) {
                     translateCurrent('{person} excluido desde {date} para conservar sus fichajes anteriores.', { person: personLabel(person), date: String(assignment.effective_from).slice(0, 10) })
                 );
             } else if (assignment.no_change) {
-                toast.info(`${personLabel(person)} ya estaba excluido.`);
+                toast.info(ptNotify(`${personLabel(person)} ya estaba excluido.`));
             } else {
-                toast.success(`${personLabel(person)} marcado como cuenta no laboral.`);
+                toast.success(ptNotify(`${personLabel(person)} marcado como cuenta no laboral.`));
             }
             setExcludeId(null);
             setExcludeReason('');
@@ -140,9 +143,9 @@ export default function JornadaAsignacionesPanel({ token, onChanged }) {
         } catch (error) {
             const suggested = error.details?.suggestedEffectiveFrom;
             toast.error(
-                suggested
+                ptNotify(suggested
                     ? `${error.message} Fecha sugerida: ${suggested}.`
-                    : (error.message || 'No se pudo excluir la cuenta.')
+                    : (error.message || 'No se pudo excluir la cuenta.'))
             );
         } finally {
             setSavingId(null);
@@ -199,7 +202,7 @@ export default function JornadaAsignacionesPanel({ token, onChanged }) {
                         className="cjm-secondary-button"
                     >
                         <CheckCheck size={16} />
-                        {bulkSaving ? 'Confirmando…' : `Confirmar pendientes como trabajadores (${pending})`}
+                        {bulkSaving ? ptLabel("Confirmando…") : ptLabel("Confirmar pendientes como trabajadores ({p0})", {p0: (pending)})}
                     </button>
                     <LocalizedElement><button
                         type="button"

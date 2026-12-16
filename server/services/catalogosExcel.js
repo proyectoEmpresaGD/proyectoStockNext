@@ -1,3 +1,47 @@
+const catalogPortuguese = Object.freeze({
+  "Libros": "Livros",
+  "Perchas": "Cabides",
+  "Todos": "Todos",
+  "Con stock": "Com stock",
+  "Sin stock": "Sem stock",
+  "Por fabricar": "Por fabricar",
+  "Por servir": "Por expedir",
+  "Por recibir": "Por receber",
+  "Obsoletos": "Obsoletos",
+  "Referencia": "Referência",
+  "Descripción": "Descrição",
+  "En stock (almacén 00)": "Em stock (armazém 00)",
+  "Por servir (almacén 00)": "Por expedir (armazém 00)",
+  "Por fabricar (todos almacenes)": "Por fabricar (todos os armazéns)",
+  "Catálogo": "Catálogo",
+  "CATÁLOGOS · EXPORTACIÓN": "CATÁLOGOS · EXPORTAÇÃO",
+  "Fecha de exportación": "Data de exportação",
+  "Tipo seleccionado": "Tipo selecionado",
+  "Todos los tipos": "Todos os tipos",
+  "Marca": "Marca",
+  "Todas": "Todas",
+  "Estado": "Estado",
+  "Búsqueda": "Pesquisa",
+  "Sin filtro": "Sem filtro",
+  "Incluidos": "Incluídos",
+  "Excluidos": "Excluídos",
+  "RESUMEN DE PRODUCTOS": "RESUMO DE PRODUTOS",
+  "Cantidad": "Quantidade",
+  "Total de artículos": "Total de artigos",
+  "Notas": "Notas",
+  "En stock / Por servir": "Em stock / Por expedir",
+  "Datos del almacén 00": "Dados do armazém 00",
+  "Suma de todos los almacenes (incluido 01)": "Soma de todos os armazéns (incluindo o 01)",
+  "Celdas vacías": "Células vazias",
+  "No hay dato registrado; no equivalen a cero": "Não existem dados registados; não equivalem a zero",
+  "Origen": "Origem",
+  "Datos de Catálogos de Stock+ (solo lectura)": "Dados dos catálogos do Stock+ (só de leitura)",
+  "Resumen": "Resumo",
+  "Catálogos Stock+": "Catálogos Stock+",
+  "Inventario de muestrarios": "Inventário de amostras"
+});
+export const catalogExportLabel = (language, text) => language === "pt" ? (catalogPortuguese[text] ?? text) : text;
+
 // Exportación de catálogos de solo lectura: usa exactamente las cantidades
 // agregadas que ya muestra la pantalla (almacén 00 / fabricación global).
 // xlsx-js-style ya es una dependencia del backend; no se necesita instalar nada.
@@ -52,8 +96,8 @@ const tituloStyle = {
   font: { name: 'Aptos Display', sz: 17, bold: true, color: { rgb: '233B54' } },
 };
 
-function anadirHojaDatos(XLSX, libro, nombre, productos) {
-  const data = [CABECERAS, ...productos.map(catalogoExcelRow)];
+function anadirHojaDatos(XLSX, libro, nombre, productos, t) {
+  const data = [CABECERAS.map(t), ...productos.map(catalogoExcelRow)];
   const ws = XLSX.utils.aoa_to_sheet(data);
   ws['!cols'] = [
     { wch: 21 }, { wch: 50 }, { wch: 24 },
@@ -90,30 +134,30 @@ function contarResumen(productos) {
   return resultado;
 }
 
-function anadirResumen(XLSX, libro, productos, filtros, incluirObsoletos, fecha) {
+function anadirResumen(XLSX, libro, productos, filtros, incluirObsoletos, fecha, t) {
   const totales = contarResumen(productos);
   const datos = [
-    ['CATÁLOGOS · EXPORTACIÓN', ''],
-    ['Fecha de exportación', fecha],
-    ['Tipo seleccionado', filtros.tipo === 'todos' ? 'Todos los tipos' : nombreTipo(filtros.tipo)],
-    ['Marca', MARCAS[filtros.marca] || filtros.marca || 'Todas'],
-    ['Estado', ESTADOS[filtros.estado] || 'Todos'],
-    ['Búsqueda', excelText(filtros.buscar) || 'Sin filtro'],
-    ['Obsoletos', incluirObsoletos ? 'Incluidos' : 'Excluidos'],
+    [t('CATÁLOGOS · EXPORTACIÓN'), ''],
+    [t('Fecha de exportación'), fecha],
+    [t('Tipo seleccionado'), filtros.tipo === 'todos' ? t('Todos los tipos') : t(nombreTipo(filtros.tipo))],
+    [t('Marca'), MARCAS[filtros.marca] || filtros.marca || t('Todas')],
+    [t('Estado'), t(ESTADOS[filtros.estado] || 'Todos')],
+    [t('Búsqueda'), excelText(filtros.buscar) || t('Sin filtro')],
+    [t('Obsoletos'), incluirObsoletos ? t('Incluidos') : t('Excluidos')],
     ['', ''],
-    ['RESUMEN DE PRODUCTOS', 'Cantidad'],
-    ['Total de artículos', productos.length],
-    ['Libros', totales.libros],
+    [t('RESUMEN DE PRODUCTOS'), t('Cantidad')],
+    [t('Total de artículos'), productos.length],
+    [t('Libros'), totales.libros],
     ['Carré Game', totales.carre],
-    ['Perchas', totales.perchas],
-    ['Con stock', totales.disponibles],
-    ['Obsoletos', totales.obsoletos],
+    [t('Perchas'), totales.perchas],
+    [t('Con stock'), totales.disponibles],
+    [t('Obsoletos'), totales.obsoletos],
     ['', ''],
-    ['Notas', ''],
-    ['En stock / Por servir', 'Datos del almacén 00'],
-    ['Por fabricar', 'Suma de todos los almacenes (incluido 01)'],
-    ['Celdas vacías', 'No hay dato registrado; no equivalen a cero'],
-    ['Origen', 'Datos de Catálogos de Stock+ (solo lectura)'],
+    [t('Notas'), ''],
+    [t('En stock / Por servir'), t('Datos del almacén 00')],
+    [t('Por fabricar'), t('Suma de todos los almacenes (incluido 01)')],
+    [t('Celdas vacías'), t('No hay dato registrado; no equivalen a cero')],
+    [t('Origen'), t('Datos de Catálogos de Stock+ (solo lectura)')],
   ];
   const ws = XLSX.utils.aoa_to_sheet(datos);
   ws['!cols'] = [{ wch: 38 }, { wch: 64 }];
@@ -124,18 +168,19 @@ function anadirResumen(XLSX, libro, productos, filtros, incluirObsoletos, fecha)
     if (cell) cell.s = cabeceraStyle;
   }
   ws['!autofilter'] = undefined;
-  XLSX.utils.book_append_sheet(libro, ws, 'Resumen');
+  XLSX.utils.book_append_sheet(libro, ws, t('Resumen'));
 }
 
 export async function crearLibroCatalogos(productos, filtros, incluirObsoletos, options = {}) {
   const XLSX = options.xlsx || (await import('xlsx-js-style')).default;
-  const fecha = options.fecha || new Intl.DateTimeFormat('es-ES', {
+  const t = (text) => catalogExportLabel(options.language, text);
+  const fecha = options.fecha || new Intl.DateTimeFormat(options.language === 'pt' ? 'pt-PT' : 'es-ES', {
     dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid',
   }).format(new Date());
   const libro = XLSX.utils.book_new();
-  libro.Props = { Title: 'Catálogos Stock+', Subject: 'Inventario de muestrarios', Author: 'Stock+' };
-  anadirResumen(XLSX, libro, productos, filtros, incluirObsoletos, fecha);
+  libro.Props = { Title: t('Catálogos Stock+'), Subject: t('Inventario de muestrarios'), Author: 'Stock+' };
+  anadirResumen(XLSX, libro, productos, filtros, incluirObsoletos, fecha, t);
   // Exportaciones generales y filtradas tienen siempre las mismas dos pestañas.
-  anadirHojaDatos(XLSX, libro, 'Todos', productos);
+  anadirHojaDatos(XLSX, libro, t('Todos'), productos, t);
   return XLSX.write(libro, { bookType: 'xlsx', type: 'buffer', compression: true });
 }

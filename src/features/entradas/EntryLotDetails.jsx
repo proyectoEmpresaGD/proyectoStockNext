@@ -1,11 +1,12 @@
+import { localeNumberFormatter, localeDateTimeFormatter } from '../../i18n/locale.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Clock3, LoaderCircle, PackageCheck } from 'lucide-react';
 import { normalizeCurrentLots, receiptLineDetails, receivedUnit, summarizeCurrentLots } from './lotDetailsUtils.js';
 import { useEntryT } from './entryCopy.js';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-const formatQuantity = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const formatMadridTime = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
+const formatQuantity = localeNumberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatMadridTime = localeDateTimeFormatter({ timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
 
 export default function EntryLotDetails({ entry, token, confirmed }) {
     const t = useEntryT();

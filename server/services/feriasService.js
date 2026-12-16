@@ -206,7 +206,7 @@ export function createFairService({ pool, mailer, stockReader = opts => StockMod
       const intendedRecipient = purpose === 'INTERNO' ? notificationAddress : text(record.cliente?.email);
       const originalSubject = purpose==='INTERNO'
         ? `[Feria ${record.feria}] ${record.tipo==='PEDIDO'?'Pedido solicitado':'Nuevo contacto'} · ${record.cliente.company}`
-        : `${record.idioma_correo==='en'?'Thank you for visiting us at':record.idioma_correo==='fr'?'Merci de votre visite à':'Gracias por visitarnos en'} ${record.feria} · CJM Group`;
+        : `${record.idioma_correo==='en'?'Thank you for visiting us at':record.idioma_correo==='fr'?'Merci de votre visite à':record.idioma_correo==='pt'?'Agradecemos a sua visita em':'Gracias por visitarnos en'} ${record.feria} · CJM Group`;
       const previewNotice = testDelivery
         ? `<div style="padding:14px 18px;background:#fff5d6;border:1px solid #e6c779;font:14px Arial,sans-serif;color:#493800"><strong>MODO PRUEBA: no enviado al destinatario final.</strong> Destinatario previsto: ${escapeHtml(intendedRecipient)}</div>`
         : '';
@@ -371,9 +371,10 @@ export function createFairService({ pool, mailer, stockReader = opts => StockMod
   }
   async function exportFairReport(filters,user) {
     const report=await getFairReport(filters,user);
+    const language=filters.language === 'pt' ? 'pt' : 'es';
     const {default:XLSX}=await import('xlsx-js-style');
-    return {buffer:createFairRepresentativeWorkbook(report,XLSX),
-      filename:`CJM_Feria_${report.fair.replace(/[^a-z0-9_-]/gi,'_').slice(0,35)}_Comercial_${report.representativeCode.replace(/[^a-z0-9_-]/gi,'_')}.xlsx`,
+    return {buffer:createFairRepresentativeWorkbook(report,XLSX,language),
+      filename:`CJM_Feria_${report.fair.replace(/[^a-z0-9_-]/gi,'_').slice(0,35)}_Comercial_${report.representativeCode.replace(/[^a-z0-9_-]/gi,'_')}${language==='pt'?'_pt':''}.xlsx`,
       summary:report.summary};
   }
   async function getStatus(id,user) {

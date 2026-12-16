@@ -1,7 +1,8 @@
+import { novedades } from './scripts/novedades.mjs';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   // ID único para cada compilación. Se comparte entre el JS en ejecución y /app-version.json.
   // No incluir aquí secretos ni variables privadas de la aplicación.
@@ -34,6 +35,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), versionPlugin],
     define: {
       __STOCK_BUILD_ID__: JSON.stringify(buildId),
+      __STOCK_NEWS__: JSON.stringify(await novedades()),
     },
     optimizeDeps: {
       include: ['qrcode.react'],

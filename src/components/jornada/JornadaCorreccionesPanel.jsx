@@ -1,3 +1,5 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import { localeDateTimeFormatter } from '../../i18n/locale.js';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
@@ -47,6 +49,7 @@ const statusClass = (status) => status === 'aprobada'
         : 'bg-amber-100 text-amber-800';
 
 export default function JornadaCorreccionesPanel({ token, isManager, canRequest = true, todayEvents = [], history = [], onApplied }) {
+    const uiPt = useUiPortuguese();
     const [corrections, setCorrections] = useState([]);
     const [teamCorrections, setTeamCorrections] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -83,7 +86,7 @@ export default function JornadaCorreccionesPanel({ token, isManager, canRequest 
                 setTeamCorrections(team.corrections || []);
             }
         } catch (error) {
-            toast.error(error.message || 'No se pudieron cargar las correcciones.');
+            toast.error(ptNotify(error.message || 'No se pudieron cargar las correcciones.'));
         } finally {
             setLoading(false);
         }
@@ -132,7 +135,7 @@ export default function JornadaCorreccionesPanel({ token, isManager, canRequest 
             setShowForm(false);
             await refresh();
         } catch (error) {
-            toast.error(error.message || 'No se pudo registrar la corrección.');
+            toast.error(ptNotify(error.message || 'No se pudo registrar la corrección.'));
         } finally {
             setSaving(false);
         }
@@ -141,7 +144,7 @@ export default function JornadaCorreccionesPanel({ token, isManager, canRequest 
     const decide = async (correction, decision) => {
         let note = '';
         if (decision === 'rechazada') {
-            note = window.prompt('Motivo del rechazo:') || '';
+            note = window.prompt(ptNotify('Motivo del rechazo:')) || '';
             if (note.trim().length < 3) return;
         }
         try {
@@ -150,7 +153,7 @@ export default function JornadaCorreccionesPanel({ token, isManager, canRequest 
             await refresh();
             await onApplied?.();
         } catch (error) {
-            toast.error(error.message || 'No se pudo resolver la corrección.');
+            toast.error(ptNotify(error.message || 'No se pudo resolver la corrección.'));
         }
     };
 
@@ -237,7 +240,7 @@ export default function JornadaCorreccionesPanel({ token, isManager, canRequest 
                     <article key={item.id} className="rounded-2xl border border-slate-200 p-3">
                         <div className="flex items-center justify-between gap-3">
                             <p className="font-semibold capitalize text-slate-900">{String(item.operacion).replace('_', ' ')}</p>
-                            <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClass(item.estado)}`}>{item.estado}</span>
+                            <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClass(item.estado)}`}>{uiPt(item.estado)}</span>
                         </div>
                         <p className="mt-2 text-xs text-slate-500"><TranslatedText>Solicitada</TranslatedText> {formatDateTime(item.created_at)}</p>
                         {item.occurred_at_propuesto && <p className="mt-1 text-sm text-slate-700"><TranslatedText>Propuesta:</TranslatedText> {formatDateTime(item.occurred_at_propuesto)} · {EVENT_LABEL[item.tipo_propuesto] || item.tipo_propuesto}</p>}

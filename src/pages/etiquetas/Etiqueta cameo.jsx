@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useState, useRef, useEffect } from 'react';
@@ -9,6 +10,7 @@ import { v4 as uuidv4 } from 'uuid';
 import html2pdf from 'html2pdf.js';
 
 function EtiquetaCameo() {
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [suggestions, setSuggestions] = useState([]);
@@ -200,9 +202,7 @@ function EtiquetaCameo() {
             <button
                 onClick={handlePrint}
                 className="mt-4 bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition duration-200"
-            >
-                Descargar Etiqueta
-            </button>
+            >{"" + ptLabel("Descargar Etiqueta") + " "}</button>
         </div>
     );
 }

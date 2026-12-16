@@ -808,6 +808,8 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
   const wb=XLSX.utils.book_new();
   const {filters,rows,summary,charts}=report;
   const english = report.documentLanguage === 'en';
+  const pt = report.documentLanguage === 'pt';
+  const localized = english || pt;
   const label = v => documentLabel(v, report.documentLanguage);
   const month = v => documentMonth(v, report.documentLanguage);
   const territory = (row, fallback) => documentTerritory(row, filters.type, report.documentLanguage, fallback);
@@ -817,7 +819,7 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
   const geographic=['paises','provincias'].includes(filters.type);
   const products=['articulos_pais','articulos_provincia','articulos_cliente'].includes(filters.type);
   const titles={paises:'Facturación por país',provincias:'Facturación por provincia',articulos_pais:'Artículos facturados por país',articulos_provincia:'Artículos facturados por provincia',articulos_cliente:'Artículos facturados por cliente'};
-  const title=selectedTerritoryClients ? `${english?'Customers in':'Clientes de'} ${territory(filters, provinceClients ? spanishProvinceName(filters.provincia) : geoLabel(filters.pais))}` : label(titles[filters.type]);
+  const title=selectedTerritoryClients ? `${(report.documentLanguage === 'pt' ? 'Clientes de' : english?'Customers in':'Clientes de')} ${territory(filters, provinceClients ? spanishProvinceName(filters.provincia) : geoLabel(filters.pais))}` : label(titles[filters.type]);
   const colors={navy:'17384D',teal:'147D82',stripe:'F3F8FA',warn:'9C2F36',white:'FFFFFF'};
   function sheet(name,headers,data,numberCols=[],percentCols=[]) {
     const descriptions = {
@@ -832,21 +834,21 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
       'Criterios': 'Empieza aquí si tienes dudas: encontrarás qué significa cada cifra, cómo comparar y qué revisar.',
     };
     const subtitle = descriptions[name] || `Datos del ${filters.from} al ${filters.to}. Consulta la hoja «Criterios» para entender las cifras.`;
-    const localizedData = !english ? data : data.map(row => {
+    const localizedData = !localized ? data : data.map(row => {
       if (name === 'Resumen') return [label(row[0]), ...row.slice(1)];
       if (name === 'Criterios') {
         const [question, answer] = row;
         return [label(question), question === '¿Qué fechas se comparan?'
-          ? `${filters.from} to ${filters.to} vs ${filters.prevFrom} to ${filters.prevTo}.`
+          ? (pt ? `${filters.from} a ${filters.to} face a ${filters.prevFrom} a ${filters.prevTo}.` : `${filters.from} to ${filters.to} vs ${filters.prevFrom} to ${filters.prevTo}.`)
           : question === 'Diagnóstico incompleto'
-            ? `${summary.facturasSinImporte} invoices with missing amounts were found, but only ${(report.missingInvoices||[]).length} were retrieved. This list is incomplete. Check CDI.` : label(answer)];
+            ? (pt ? `Foram detetadas ${summary.facturasSinImporte} faturas sem valor, mas apenas ${(report.missingInvoices||[]).length} foram obtidas. A lista está incompleta. Consulte o CDI.` : `${summary.facturasSinImporte} invoices with missing amounts were found, but only ${(report.missingInvoices||[]).length} were retrieved. This list is incomplete. Check CDI.`) : label(answer)];
       }
       if (name === 'Evolución representantes') return row.map((v,i)=>i===1?month(v):v);
       if (name === 'Facturas sin importe') return row.map((v,i)=>[6,10,11].includes(i)?label(v):v);
       return row;
     });
-    const translatedHeaders = headers.map(h => english && /^Con facturas \d{4}$/.test(h) ? h.replace('Con facturas','With invoices') : english && /^Sin facturas \d{4}$/.test(h) ? h.replace('Sin facturas','Without invoices') : label(h));
-    const localizedSubtitle = english && !descriptions[name] ? `Data from ${filters.from} to ${filters.to}. See the “Criteria” sheet to understand the figures.` : label(subtitle);
+    const translatedHeaders = headers.map(h => pt && /^Con facturas \d{4}$/.test(h) ? h.replace('Con facturas','Com faturas') : pt && /^Sin facturas \d{4}$/.test(h) ? h.replace('Sin facturas','Sem faturas') : english && /^Con facturas \d{4}$/.test(h) ? h.replace('Con facturas','With invoices') : english && /^Sin facturas \d{4}$/.test(h) ? h.replace('Sin facturas','Without invoices') : label(h));
+    const localizedSubtitle = pt && !descriptions[name] ? `Dados de ${filters.from} a ${filters.to}. Consulte a folha «Critérios» para interpretar os valores.` : english && !descriptions[name] ? `Data from ${filters.from} to ${filters.to}. See the “Criteria” sheet to understand the figures.` : label(subtitle);
     const values=[[`CJM GROUP / ${title}`],[`${localizedSubtitle} · ${filters.from} ${english?'to':'a'} ${filters.to}`],translatedHeaders,...localizedData.map(r=>r.map(safeCell))];
     const sh=XLSX.utils.aoa_to_sheet(values);
     sh['!cols']=headers.map((h,i)=>({wch:name==='Criterios' && i===1?95:/(Descripción|cliente|ubicación|territorio|criterio|explicación|^Artículo$)/i.test(h)?43:/gráfico|visual/i.test(h)?39:Math.max(18,Math.min(h.length+5,28))}));
@@ -877,7 +879,7 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
       : geographic ? 'La facturación por país o provincia según el representante de cada factura.'
       : 'Las marcas y artículos que más han vendido a los clientes seleccionados.'],
     ['¿De quién son estas ventas?', 'De las facturas de representantes autorizados y sus subordinados, con los permisos de cliente aplicables. Se incluye la facturación de clientes dados de baja o reasignados. Si interviene más de un representante, aparece un desglose separado.'],
-    ...(products ? [[english ? 'Country filter' : 'Filtro de país', filters.pais ? territory({ pais: filters.pais }, geoLabel(filters.pais)) : (english ? 'All authorized countries' : 'Todos los países autorizados')], [english ? 'Province filter (Spain)' : 'Filtro de provincia (España)', filters.provincia ? documentTerritory({ provincia: filters.provincia }, 'provincias', report.documentLanguage, spanishProvinceName(filters.provincia)) : (english ? 'No province restriction' : 'Sin restricción provincial')]] : []),
+    ...(products ? [[(report.documentLanguage === 'pt' ? 'Filtro de país' : english ? 'Country filter' : 'Filtro de país'), filters.pais ? territory({ pais: filters.pais }, geoLabel(filters.pais)) : ((report.documentLanguage === 'pt' ? 'Todos os países autorizados' : english ? 'All authorized countries' : 'Todos los países autorizados'))], [(report.documentLanguage === 'pt' ? 'Filtro de província (Espanha)' : english ? 'Province filter (Spain)' : 'Filtro de provincia (España)'), filters.provincia ? documentTerritory({ provincia: filters.provincia }, 'provincias', report.documentLanguage, spanishProvinceName(filters.provincia)) : ((report.documentLanguage === 'pt' ? 'Sem restrição de província' : english ? 'No province restriction' : 'Sin restricción provincial'))]] : []),
     ['¿Qué fechas se comparan?', `${filters.from} a ${filters.to} frente a ${filters.prevFrom} a ${filters.prevTo}.`],
     ['¿Cómo leer la variación (%)?', varianceReadingNote],
     ...(geographic ? [['¿Cómo interpretar un cambio?', 'Cambio = facturación actual menos facturación del mismo período del año pasado. Si es negativo, se ha facturado menos. Los abonos también reducen el importe.']] : [['¿Qué significa más vendido?', products ? 'El ranking muestra las referencias con más cantidad facturada. Comprueba sus unidades de medida antes de compararlas.' : 'El ranking muestra las referencias con mayor importe facturado. Más importe no significa necesariamente más unidades vendidas.']]),
@@ -888,15 +890,15 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
     ['Importante', geographic
       ? 'Se utiliza la ubicación actual del cliente. La facturación no es dinero cobrado; no se convierten monedas.'
       : 'Las cantidades solo son comparables si utilizan la misma unidad de medida. Solo se incluyen artículos de Arena, Bassari, Flamenco, Harbour y CJM; se excluyen portes.'],
-    ...((filters.arturoRules || filters.rafaelRules) ? [[english ? 'National team: reading the figures' : 'Equipo nacional: interpretación de cifras', english
+    ...((filters.arturoRules || filters.rafaelRules) ? [[(report.documentLanguage === 'pt' ? 'Equipa nacional: interpretação dos valores' : english ? 'National team: reading the figures' : 'Equipo nacional: interpretación de cifras'), (report.documentLanguage === 'pt' ? 'A afetação territorial utiliza a localização da fatura; os filtros e grupos do relatório utilizam a ficha atual do cliente. Os representantes partilhados e as zonas reatribuídas a Rafael podem constar de ambos os relatórios para períodos históricos. Não some os relatórios individuais para obter o total geral. Os relatórios de produtos incluem apenas as cinco marcas oficiais.' : english
       ? 'Territorial eligibility uses the invoice location; report filters and groups use the current customer record. Shared representatives and territories reassigned to Rafael can appear in both reports for historical periods. Do not add the individual reports to obtain the overall total. Product reports cover only the five official brands.'
-      : 'La atribución territorial usa la ubicación de la factura; los filtros y grupos del informe usan la ficha actual del cliente. Los representantes compartidos y las zonas reasignadas a Rafael pueden figurar en ambos informes de períodos históricos. No sumes sus informes individuales para obtener el total general. Los informes de productos solo incluyen las cinco marcas oficiales.']] : []),
-    ...(filters.arturoRules ? [[english ? 'Arturo Hidalgo: scope' : 'Arturo Hidalgo: criterio de facturación', english
+      : 'La atribución territorial usa la ubicación de la factura; los filtros y grupos del informe usan la ficha actual del cliente. Los representantes compartidos y las zonas reasignadas a Rafael pueden figurar en ambos informes de períodos históricos. No sumes sus informes individuales para obtener el total general. Los informes de productos solo incluyen las cinco marcas oficiales.')]] : []),
+    ...(filters.arturoRules ? [[(report.documentLanguage === 'pt' ? 'Arturo Hidalgo: critério de faturação' : english ? 'Arturo Hidalgo: scope' : 'Arturo Hidalgo: criterio de facturación'), (report.documentLanguage === 'pt' ? 'As regras de representantes e províncias mudam em 01/09/2026. Peppa Studio (024) está incluída sem exclusões territoriais. Excluem-se GEI, H/HH e linhas de portes. As regras anteriores a janeiro e posteriores a outubro de 2026 são provisórias.' : english
       ? 'Historical representative and province rules change on 1 September 2026. Peppa Studio (024) is included without territorial exclusions. GEI, H/HH and freight lines are excluded. Rules before January 2026 and after October 2026 are provisional.'
-      : 'Las reglas de representantes y provincias cambian el 01/09/2026. Peppa Studio (024) se incluye sin exclusiones territoriales. Se excluyen GEI, H/HH y líneas de portes. Las reglas anteriores a enero y posteriores a octubre de 2026 son provisionales.']] : []),
-    ...(filters.rafaelRules ? [[english ? 'Rafael García: scope' : 'Rafael García: criterio de facturación', english
+      : 'Las reglas de representantes y provincias cambian el 01/09/2026. Peppa Studio (024) se incluye sin exclusiones territoriales. Se excluyen GEI, H/HH y líneas de portes. Las reglas anteriores a enero y posteriores a octubre de 2026 son provisionales.')]] : []),
+    ...(filters.rafaelRules ? [[(report.documentLanguage === 'pt' ? 'Rafael García: critério de faturação' : english ? 'Rafael García: scope' : 'Rafael García: criterio de facturación'), (report.documentLanguage === 'pt' ? 'Aplica-se a carteira atual a todo o período selecionado e à comparação anterior, incluindo Mata (010) e Javier Navarro (023). Excluem-se Málaga, GEI, os dois códigos de cliente da Buccara e as linhas de portes. H/HH segue as regras gerais de acesso. É uma análise da carteira atual, não da afetação histórica.' : english
       ? 'The current team and territory rules apply to the entire selected period and the prior-year comparison, including Mata (010) and Javier Navarro (023). Málaga, GEI, both Buccara client codes and freight lines are excluded. H/HH follows the existing access rules. This is a current-portfolio analysis, not historical assignment.'
-      : 'Se aplica la cartera actual a todo el período seleccionado y a la comparativa anterior, incluyendo a Mata (010) y Javier Navarro (023). Se excluyen Málaga, GEI, los dos códigos de cliente de Buccara y las líneas de portes. H/HH sigue las reglas generales de acceso. Es un análisis de cartera actual, no de atribución histórica.']] : []),
+      : 'Se aplica la cartera actual a todo el período seleccionado y a la comparativa anterior, incluyendo a Mata (010) y Javier Navarro (023). Se excluyen Málaga, GEI, los dos códigos de cliente de Buccara y las líneas de portes. H/HH sigue las reglas generales de acceso. Es un análisis de cartera actual, no de atribución histórica.')]] : []),
     ['Permisos', 'Se aplican las restricciones de cartera y de series H/HH configuradas para el usuario.'],
     ...(geographic ? [['¿Cómo interpretar la actividad de cartera?', 'Con facturas = clientes de la cartera actual con al menos una factura autorizada del representante en el período señalado, aunque sea un abono o de importe cero. Sin facturas en ambos = sin ninguna factura autorizada en los dos períodos.']] : []),
   ];
@@ -915,7 +917,7 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
     const months = report.monthly || [];
     addMonthlyComparisonChartSheet(XLSX, wb, { name:'Evolución mensual',
       title:label('Facturación mes a mes · comparación anual'), translateLabel:label,
-      subtitle:english ? `${chartHelp.monthlyEasy} ${chartHelp.comparison}` : `${chartHelp.monthlyEasy} Períodos: ${filters.from} a ${filters.to} frente a ${filters.prevFrom} a ${filters.prevTo}.`,
+      subtitle:(report.documentLanguage === 'pt' ? `${chartHelp.monthlyEasy} ${chartHelp.comparison}` : english ? `${chartHelp.monthlyEasy} ${chartHelp.comparison}` : `${chartHelp.monthlyEasy} Períodos: ${filters.from} a ${filters.to} frente a ${filters.prevFrom} a ${filters.prevTo}.`),
       currentLabel:filters.from.slice(0,4), previousLabel:filters.prevFrom.slice(0,4),
       notes:chartHelp.monthlyNotes.slice(0,2), includeVariation:true,
       months:months.map(m=>({...m,variacion:summary.totalesParciales ? '' : m.variacion ?? ''})) });
@@ -999,7 +1001,7 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
     if (report.missingDetailsIncomplete) guide.push(['Diagnóstico incompleto',
       `Se detectaron ${summary.facturasSinImporte} facturas con importe ausente, pero solo se recuperaron ${(report.missingInvoices||[]).length} para el detalle. No considerar completo este listado. Revisa CDI.`]);
   }
-  if (!products) addVisualChartSheet(XLSX, wb, { title:english?chartHelp.mainTitle:commercialChartTitle(report), translateLabel:label,
+  if (!products) addVisualChartSheet(XLSX, wb, { title:(report.documentLanguage === 'pt' ? chartHelp.mainTitle : english?chartHelp.mainTitle:commercialChartTitle(report)), translateLabel:label,
     subtitle:chartHelp.easy, notes:chartHelp.notes.slice(0,2),
     items:commercialReportChartItems(report),metric:'importe' });
   sheet('Criterios',['Concepto','Explicación'],guide);
@@ -1010,7 +1012,7 @@ export async function createCommercialGeoExcel(report,{xlsx}={}) {
     'Por representante', 'Evolución representantes', 'Actividad clientes', 'Clientes sin facturas', 'Facturas sin importe', 'Criterios']
     .filter(name => wb.SheetNames.includes(name));
   wb.Workbook={Views:[{activeTab:0}]};
-  if (english) renameDocumentSheets(wb,label);
+  if (localized) renameDocumentSheets(wb,label);
   wb.Props={Title:title,Subject:label('Cartera comercial autorizada'),Author:'CJM Group · Stock React',CreatedDate:new Date()};
-  return {buffer:XLSX.write(wb,{bookType:'xlsx',type:'buffer',compression:true}),filename:`CJM_Comercial_${filters.type}_${filters.orden === 'cantidad' ? 'cantidad_' : ''}${filters.from}_${filters.to}${products && filters.provincia ? `_ES_${filters.provincia}` : ''}${english?'_en':''}.xlsx`};
+  return {buffer:XLSX.write(wb,{bookType:'xlsx',type:'buffer',compression:true}),filename:`CJM_Comercial_${filters.type}_${filters.orden === 'cantidad' ? 'cantidad_' : ''}${filters.from}_${filters.to}${products && filters.provincia ? `_ES_${filters.provincia}` : ''}${(report.documentLanguage === 'pt' ? '_pt' : english?'_en':'')}.xlsx`};
 }

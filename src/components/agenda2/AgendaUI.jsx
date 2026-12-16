@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -52,12 +54,13 @@ export function AgendaDrawer({ open, onClose, title, eyebrow, children, footer, 
 }
 
 export function MetricCard({ icon: Icon, label, value, detail, tone = 'brand', onClick }) {
+    const uiPt = useUiPortuguese();
     const Component = onClick ? 'button' : 'div';
     return (
         <Component type={onClick ? 'button' : undefined} onClick={onClick} className={`agenda2-metric agenda2-tone-${tone} ${onClick ? 'agenda2-metric-action' : ''}`}>
             <span className="agenda2-metric-icon"><Icon size={20} /></span>
             <span className="min-w-0 text-left">
-                <span className="block text-xs font-semibold uppercase tracking-[0.13em] cjm-muted">{label}</span>
+                <span className="block text-xs font-semibold uppercase tracking-[0.13em] cjm-muted">{uiPt(label)}</span>
                 <span className="mt-1 block text-2xl font-semibold app-text">{value}</span>
                 {detail && <span className="mt-1 block truncate text-xs cjm-muted">{detail}</span>}
             </span>
@@ -66,36 +69,41 @@ export function MetricCard({ icon: Icon, label, value, detail, tone = 'brand', o
 }
 
 export function StatusBadge({ status, kind = 'visit' }) {
+    const ptLabel = usePortugueseLabel();
     const labels = kind === 'note' ? NOTE_STATUS : VISIT_STATUS;
-    return <span className={`agenda2-badge agenda2-status-${status || 'pendiente'}`}>{labels[status] || status || 'Pendiente'}</span>;
+    return <span className={`agenda2-badge agenda2-status-${status || 'pendiente'}`}>{labels[status] || status || ptLabel("Pendiente")}</span>;
 }
 
 export function PriorityBadge({ priority = 'media' }) {
+    const uiPt = useUiPortuguese();
     const label = PRIORITIES.find((item) => item.value === priority)?.label || priority;
-    return <span className={`agenda2-badge agenda2-priority-${priority}`}><Flag size={12} /> {label}</span>;
+    return <span className={`agenda2-badge agenda2-priority-${priority}`}><Flag size={12} /> {uiPt(label)}</span>;
 }
 
 export function EmptyAgenda({ icon: Icon = CalendarClock, title, description = '', action = null }) {
+    const uiPt = useUiPortuguese();
     return (
         <div className="agenda2-empty">
             <span className="agenda2-empty-icon"><Icon size={25} /></span>
-            <h3 className="mt-4 text-base font-semibold app-text">{title}</h3>
-            {description && <p className="mt-1 max-w-md text-sm cjm-muted">{description}</p>}
+            <h3 className="mt-4 text-base font-semibold app-text">{uiPt(title)}</h3>
+            {description && <p className="mt-1 max-w-md text-sm cjm-muted">{uiPt(description)}</p>}
             {action && <div className="mt-4">{action}</div>}
         </div>
     );
 }
 
 export function LoadingPanel({ label = 'Cargando información…' }) {
+    const uiPt = useUiPortuguese();
     return (
         <div className="agenda2-loading" role="status">
             <Loader2 className="animate-spin" size={22} />
-            <span>{label}</span>
+            <span>{uiPt(label)}</span>
         </div>
     );
 }
 
 export function VisitCard({ visit, onClick, compact = false }) {
+    const ptLabel = usePortugueseLabel();
     const overdue = isOverdue(visit);
     return (
         <button type="button" onClick={() => onClick?.(visit)} className={`agenda2-item-card ${overdue ? 'agenda2-item-overdue' : ''}`}>
@@ -109,7 +117,7 @@ export function VisitCard({ visit, onClick, compact = false }) {
                         <StatusBadge status={visit.estado} />
                         {!compact && <PriorityBadge priority={visit.prioridad} />}
                     </div>
-                    <p className="mt-1 truncate text-sm cjm-muted">{visit.cliente_nombre || visit.cliente_id || 'Sin cliente'}</p>
+                    <p className="mt-1 truncate text-sm cjm-muted">{visit.cliente_nombre || visit.cliente_id || ptLabel("Sin cliente")}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs cjm-muted">
                         <span className="inline-flex items-center gap-1"><Clock3 size={13} /> {formatDayLabel(visit.fecha)}</span>
                         {visit.asignado_a && <span className="inline-flex items-center gap-1"><UserRound size={13} /> {visit.asignado_nombre || visit.asignado_a}</span>}
@@ -122,6 +130,7 @@ export function VisitCard({ visit, onClick, compact = false }) {
 }
 
 export function FollowUpCard({ item, onClick }) {
+    const ptLabel = usePortugueseLabel();
     const overdue = isOverdue({ ...item, fecha: item.fecha });
     const isOverdueVisit = item.tipo_seguimiento === 'visita_atrasada';
     const originLabel = item.origen === 'nota' ? 'Nota' : (isOverdueVisit ? 'Visita atrasada' : 'Próxima acción');
@@ -135,8 +144,8 @@ export function FollowUpCard({ item, onClick }) {
                     <span className="agenda2-badge">{originLabel}</span>
                     <PriorityBadge priority={item.prioridad} />
                 </div>
-                <h3 className="mt-2 truncate text-sm font-semibold app-text sm:text-base">{item.titulo || 'Seguimiento pendiente'}</h3>
-                <p className="mt-1 truncate text-sm cjm-muted">{item.cliente_nombre || item.cliente_id || 'Sin cliente relacionado'}</p>
+                <h3 className="mt-2 truncate text-sm font-semibold app-text sm:text-base">{item.titulo || ptLabel("Seguimiento pendiente")}</h3>
+                <p className="mt-1 truncate text-sm cjm-muted">{item.cliente_nombre || item.cliente_id || ptLabel("Sin cliente relacionado")}</p>
                 <p className={`mt-2 text-xs ${overdue ? 'text-red-600' : 'cjm-muted'}`}>{formatDayLabel(item.fecha)}</p>
             </div>
             <ChevronRight size={18} className="shrink-0 cjm-muted" />
@@ -145,6 +154,7 @@ export function FollowUpCard({ item, onClick }) {
 }
 
 export function ClientPicker({ token, value, onChange, disabled = false, label = 'Cliente' }) {
+    const uiPt = useUiPortuguese();
     const [query, setQuery] = useState(value?.razclien || value?.cliente_nombre || '');
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -178,7 +188,7 @@ export function ClientPicker({ token, value, onChange, disabled = false, label =
 
     return (
         <label className="agenda2-field relative">
-            <span>{label}</span>
+            <span>{uiPt(label)}</span>
             <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 cjm-muted" size={17} />
                 <LocalizedElement><input
@@ -222,10 +232,11 @@ export function ClientPicker({ token, value, onChange, disabled = false, label =
 }
 
 export function TeamSelect({ users = [], value, onChange, disabled, label = 'Responsable', allowEmpty = true }) {
+    const uiPt = useUiPortuguese();
     const options = useMemo(() => users.map((user) => ({ ...user, label: getUserLabel(user) })), [users]);
     return (
         <label className="agenda2-field">
-            <span>{label}</span>
+            <span>{uiPt(label)}</span>
             <select value={value || ''} onChange={(event) => onChange?.(event.target.value ? Number(event.target.value) : null)} className="cjm-input min-h-11 rounded-xl px-3 text-base" disabled={disabled}>
                 {allowEmpty && <option value=""><TranslatedText>Sin asignar</TranslatedText></option>}
                 {options.map((user) => <option key={user.id} value={user.id}>{user.label}</option>)}

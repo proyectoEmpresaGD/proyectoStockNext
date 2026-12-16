@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -40,6 +42,8 @@ export default function VisitDetailDrawer({
     onChanged,
     onDeleted,
 }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [activeTab, setActiveTab] = useState('resumen');
     const [notes, setNotes] = useState([]);
     const [history, setHistory] = useState([]);
@@ -216,29 +220,29 @@ export default function VisitDetailDrawer({
     );
 
     return (
-        <AgendaDrawer open={open} onClose={onClose} title={visit?.titulo || 'Detalle de visita'} eyebrow={visit?.cliente_nombre || visit?.cliente_id || 'Agenda comercial'} footer={footer} size="xl">
+        <AgendaDrawer open={open} onClose={onClose} title={visit?.titulo || ptLabel("Detalle de visita")} eyebrow={visit?.cliente_nombre || visit?.cliente_id || ptLabel('Agenda comercial')} footer={footer} size="xl">
             <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={visit?.estado} />
                 <PriorityBadge priority={visit?.prioridad} />
-                <span className="agenda2-badge">{typeLabel}</span>
+                <span className="agenda2-badge">{ptLabel(typeLabel)}</span>
             </div>
 
             <div className="agenda2-detail-grid mt-5">
                 <div><CalendarClock size={18} /><span><small><TranslatedText>Inicio</TranslatedText></small><strong>{formatDateTime(visit?.fecha)}</strong></span></div>
                 <div><Clock3 size={18} /><span><small><TranslatedText>Duración</TranslatedText></small><strong>{visit?.duracion_minutos || 60} <TranslatedText>minutos</TranslatedText></strong></span></div>
-                <div><UserRound size={18} /><span><small><TranslatedText>Responsable</TranslatedText></small><strong>{visit?.asignado_nombre || visit?.asignado_a || 'Sin asignar'}</strong></span></div>
-                <div><MapPin size={18} /><span><small><TranslatedText>Cliente</TranslatedText></small><strong>{visit?.cliente_nombre || visit?.cliente_id || 'Sin cliente'}</strong></span></div>
+                <div><UserRound size={18} /><span><small><TranslatedText>Responsable</TranslatedText></small><strong>{visit?.asignado_nombre || visit?.asignado_a || ptLabel("Sin asignar")}</strong></span></div>
+                <div><MapPin size={18} /><span><small><TranslatedText>Cliente</TranslatedText></small><strong>{visit?.cliente_nombre || visit?.cliente_id || ptLabel("Sin cliente")}</strong></span></div>
             </div>
 
             <LocalizedElement><nav className="agenda2-inner-tabs mt-6" aria-label="Detalle de la visita">
-                {tabs.map((tab) => <button type="button" key={tab.id} onClick={() => setActiveTab(tab.id)} className={activeTab === tab.id ? 'active' : ''}>{tab.label}</button>)}
+                {tabs.map((tab) => <button type="button" key={tab.id} onClick={() => setActiveTab(tab.id)} className={activeTab === tab.id ? 'active' : ''}>{uiPt(tab.label)}</button>)}
             </nav></LocalizedElement>
 
             {loading ? <LoadingPanel /> : (
                 <div className="mt-5">
                     {activeTab === 'resumen' && (
                         <div className="grid gap-4">
-                            <section className="agenda2-content-block"><h3><TranslatedText>Descripción</TranslatedText></h3><p>{visit?.descripcion || 'No se añadió una descripción.'}</p></section>
+                            <section className="agenda2-content-block"><h3><TranslatedText>Descripción</TranslatedText></h3><p>{visit?.descripcion || ptLabel("No se añadió una descripción.")}</p></section>
                             {visit?.resultado && <section className="agenda2-content-block agenda2-content-success"><h3><TranslatedText>Resultado</TranslatedText></h3><p>{visit.resultado}</p></section>}
                             {visit?.estado === 'cancelada' && visit?.cancel_reason && <section className="agenda2-content-block agenda2-content-danger"><h3><TranslatedText>Motivo de cancelación</TranslatedText></h3><p>{visit.cancel_reason}</p></section>}
                             {visit?.proxima_accion && <section className="agenda2-content-block"><h3><TranslatedText>Próxima acción</TranslatedText></h3><p>{visit.proxima_accion}</p>{visit.fecha_proxima_accion && <small>{formatDateTime(visit.fecha_proxima_accion)}</small>}</section>}
@@ -285,13 +289,13 @@ export default function VisitDetailDrawer({
                                 <button type="button" className="agenda2-admin-choice agenda2-admin-choice-danger" onClick={() => setAdminConfirm('delete')}><Trash2 size={19} /><span><strong><TranslatedText>Eliminar definitivamente</TranslatedText></strong><small><TranslatedText>Borra la visita, sus recordatorios y sus vínculos con notas.</TranslatedText></small></span></button>
                             </div>}
                             {adminConfirm === 'reopen' && <div className="agenda2-admin-confirm-inline"><h4><TranslatedText>¿Reabrir esta visita?</TranslatedText></h4><p><TranslatedText>Se conservará el historial. Los datos de finalización o cancelación se retirarán y la visita volverá a estar pendiente.</TranslatedText></p><div><button type="button" className="cjm-icon-button" onClick={() => setAdminConfirm(null)}><TranslatedText>Volver</TranslatedText></button><button type="button" className="cjm-primary-button" onClick={reopen} disabled={saving}><TranslatedText>{saving ? 'Reabriendo…' : 'Confirmar reapertura'}</TranslatedText></button></div></div>}
-                            {adminConfirm === 'delete' && <div className="agenda2-admin-confirm-inline agenda2-admin-confirm-danger"><h4><TranslatedText>¿Eliminar definitivamente?</TranslatedText></h4><p><TranslatedText>Esta acción no puede deshacerse. Las notas se conservarán, pero perderán la relación con esta visita.</TranslatedText></p><div><button type="button" className="cjm-icon-button" onClick={() => setAdminConfirm(null)}><TranslatedText>Volver</TranslatedText></button><button type="button" className="agenda2-danger-button" onClick={removeVisit} disabled={saving}>{saving ? 'Eliminando…' : 'Eliminar visita'}</button></div></div>}
+                            {adminConfirm === 'delete' && <div className="agenda2-admin-confirm-inline agenda2-admin-confirm-danger"><h4><TranslatedText>¿Eliminar definitivamente?</TranslatedText></h4><p><TranslatedText>Esta acción no puede deshacerse. Las notas se conservarán, pero perderán la relación con esta visita.</TranslatedText></p><div><button type="button" className="cjm-icon-button" onClick={() => setAdminConfirm(null)}><TranslatedText>Volver</TranslatedText></button><button type="button" className="agenda2-danger-button" onClick={removeVisit} disabled={saving}>{saving ? ptLabel("Eliminando…") : 'Eliminar visita'}</button></div></div>}
                             <button type="button" className="agenda2-link-button mt-4" onClick={() => { setMode(null); setAdminConfirm(null); }}><TranslatedText>Cerrar administración</TranslatedText></button>
                         </>
                     )}
                 </div>
             )}
-            {error && <div className="agenda2-error mt-5">{error}</div>}
+            {error && <div className="agenda2-error mt-5">{uiPt(error)}</div>}
         </AgendaDrawer>
     );
 }

@@ -1,3 +1,6 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { localeNumberFormatter } from '../../i18n/locale.js';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
@@ -77,6 +80,8 @@ const repairs = [
 const number = (value) => localeNumberFormatter().format(Number(value) || 0);
 
 export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, onChanged }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [section, setSection] = useState('diagnostico');
     const [health, setHealth] = useState(null);
     const [visits, setVisits] = useState([]);
@@ -133,12 +138,12 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
         setWorking(true);
         try {
             const result = await agendaClient.adminRepair(token, pendingRepair.id);
-            toast.success(`${pendingRepair.title}: ${translateCurrent(Number(result?.affected) === 1 ? 'Un registro corregido' : '{count} registros corregidos', { count: number(result?.affected) })}`);
+            toast.success(ptNotify(`${pendingRepair.title}: ${translateCurrent(Number(result?.affected) === 1 ? 'Un registro corregido' : '{count} registros corregidos', { count: number(result?.affected) })}`));
             setPendingRepair(null);
             await load({ silent: true });
             onChanged?.();
         } catch (requestError) {
-            toast.error(requestError.message || 'No se pudo ejecutar la corrección.');
+            toast.error(ptNotify(requestError.message || 'No se pudo ejecutar la corrección.'));
         } finally {
             setWorking(false);
         }
@@ -154,7 +159,7 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
             await load({ silent: true });
             onChanged?.();
         } catch (requestError) {
-            toast.error(requestError.message || 'No se pudo eliminar el recordatorio.');
+            toast.error(ptNotify(requestError.message || 'No se pudo eliminar el recordatorio.'));
         } finally {
             setWorking(false);
         }
@@ -211,7 +216,7 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
             <LocalizedElement><nav className="agenda2-admin-tabs" aria-label="Herramientas administrativas">
                 {sections.map(({ id, label, icon: Icon }) => (
                     <button type="button" key={id} className={section === id ? 'active' : ''} onClick={() => setSection(id)}>
-                        <Icon size={17} /> {label}
+                        <Icon size={17} /> {uiPt(label)}
                     </button>
                 ))}
             </nav></LocalizedElement>
@@ -219,11 +224,11 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
             {section !== 'diagnostico' && (
                 <label className="agenda2-search-field agenda2-admin-search">
                     <Search size={17} />
-                    <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Buscar ${section === 'avisos' ? 'recordatorios' : section} por título, cliente o responsable`} />
+                    <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={ptLabel("Buscar {p0} por título, cliente o responsable", {p0: (section === 'avisos' ? 'recordatorios' : section)})} />
                 </label>
             )}
 
-            {error && <div className="agenda2-error" role="alert">{error}</div>}
+            {error && <div className="agenda2-error" role="alert">{uiPt(error)}</div>}
 
             {section === 'diagnostico' && (
                 <div className="grid gap-5">
@@ -237,8 +242,8 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
                                 return (
                                     <button type="button" key={repair.id} onClick={() => setPendingRepair(repair)}>
                                         <span><Icon size={19} /></span>
-                                        <strong>{repair.title}</strong>
-                                        <small>{repair.description}</small>
+                                        <strong>{uiPt(repair.title)}</strong>
+                                        <small>{uiPt(repair.description)}</small>
                                     </button>
                                 );
                             })}
@@ -281,7 +286,7 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
                 visits.length ? <div className="agenda2-admin-list">{visits.map((visit) => (
                     <button type="button" key={visit.id} onClick={() => onVisit?.(visit)}>
                         <span className="agenda2-date-tile"><CalendarClock size={18} /></span>
-                        <span className="min-w-0 flex-1 text-left"><strong>{visit.titulo || 'Visita comercial'}</strong><small>{visit.cliente_nombre || visit.cliente_id || 'Sin cliente'} · {formatDateTime(visit.fecha)}</small><span className="mt-2 flex flex-wrap gap-2"><StatusBadge status={visit.estado} /><PriorityBadge priority={visit.prioridad} /></span></span>
+                        <span className="min-w-0 flex-1 text-left"><strong>{visit.titulo || 'Visita comercial'}</strong><small>{visit.cliente_nombre || visit.cliente_id || ptLabel("Sin cliente")} · {formatDateTime(visit.fecha)}</small><span className="mt-2 flex flex-wrap gap-2"><StatusBadge status={visit.estado} /><PriorityBadge priority={visit.prioridad} /></span></span>
                         <span className="agenda2-admin-open"><TranslatedText>Gestionar</TranslatedText></span>
                     </button>
                 ))}</div> : <LocalizedElement><EmptyAgenda title="No hay visitas que coincidan" /></LocalizedElement>
@@ -291,7 +296,7 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
                 notes.length ? <div className="agenda2-admin-list">{notes.map((note) => (
                     <button type="button" key={note.id} onClick={() => onNote?.(note)}>
                         <span className="agenda2-date-tile agenda2-date-note"><FileText size={18} /></span>
-                        <span className="min-w-0 flex-1 text-left"><strong>{note.titulo || 'Nota'}</strong><small>{note.cliente_nombre || 'Sin cliente'} · {formatDateTime(note.fechaactualizado || note.fechacreado)}</small><span className="mt-2 flex flex-wrap gap-2"><StatusBadge status={note.estado} kind="note" /><PriorityBadge priority={note.prioridad} /></span></span>
+                        <span className="min-w-0 flex-1 text-left"><strong>{note.titulo || 'Nota'}</strong><small>{note.cliente_nombre || ptLabel("Sin cliente")} · {formatDateTime(note.fechaactualizado || note.fechacreado)}</small><span className="mt-2 flex flex-wrap gap-2"><StatusBadge status={note.estado} kind="note" /><PriorityBadge priority={note.prioridad} /></span></span>
                         <span className="agenda2-admin-open"><TranslatedText>Gestionar</TranslatedText></span>
                     </button>
                 ))}</div> : <LocalizedElement><EmptyAgenda title="No hay notas que coincidan" /></LocalizedElement>
@@ -301,7 +306,7 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
                 filteredReminders.length ? <div className="agenda2-admin-list">{filteredReminders.map((reminder) => (
                     <article key={reminder.id} className="agenda2-admin-reminder">
                         <span className="agenda2-date-tile"><BellRing size={18} /></span>
-                        <span className="min-w-0 flex-1"><strong>{reminder.titulo || reminder.visita_titulo || reminder.nota_titulo || 'Recordatorio'}</strong><small>{reminder.cliente_nombre || 'Sin cliente'} · {formatDateTime(reminder.fecha_efectiva || reminder.fecha_recordatorio)}</small><small><TranslatedText>Responsable:</TranslatedText> {reminder.recordatorio_usuario || reminder.usuario_id}</small></span>
+                        <span className="min-w-0 flex-1"><strong>{reminder.titulo || reminder.visita_titulo || reminder.nota_titulo || ptLabel("Recordatorio")}</strong><small>{reminder.cliente_nombre || ptLabel("Sin cliente")} · {formatDateTime(reminder.fecha_efectiva || reminder.fecha_recordatorio)}</small><small><TranslatedText>Responsable:</TranslatedText> {reminder.recordatorio_usuario || reminder.usuario_id}</small></span>
                         <LocalizedElement><button type="button" className="agenda2-danger-icon" onClick={() => setDeleteReminderId(reminder.id)} aria-label="Eliminar recordatorio"><Trash2 size={17} /></button></LocalizedElement>
                     </article>
                 ))}</div> : <LocalizedElement><EmptyAgenda icon={BellRing} title="No hay recordatorios activos" /></LocalizedElement>
@@ -311,12 +316,12 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
                 <LocalizedElement><div className="agenda2-admin-confirm" role="alertdialog" aria-modal="true" aria-label="Confirmar mantenimiento">
                     <div>
                         <span><Wrench size={22} /></span>
-                        <h3>{pendingRepair.title}</h3>
-                        <p>{pendingRepair.description}</p>
+                        <h3>{uiPt(pendingRepair.title)}</h3>
+                        <p>{uiPt(pendingRepair.description)}</p>
                         <p className="mt-2 text-sm cjm-muted"><TranslatedText>La operación quedará registrada en el historial administrativo.</TranslatedText></p>
                         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                             <button type="button" className="cjm-icon-button min-h-11 rounded-xl px-4" onClick={() => setPendingRepair(null)} disabled={working}><TranslatedText>Cancelar</TranslatedText></button>
-                            <button type="button" className="cjm-primary-button min-h-11 rounded-xl px-5 font-semibold" onClick={runRepair} disabled={working}>{working ? 'Corrigiendo…' : 'Aplicar corrección'}</button>
+                            <button type="button" className="cjm-primary-button min-h-11 rounded-xl px-5 font-semibold" onClick={runRepair} disabled={working}>{working ? ptLabel("Corrigiendo…") : ptLabel("Aplicar corrección")}</button>
                         </div>
                     </div>
                 </div></LocalizedElement>
@@ -330,7 +335,7 @@ export default function AgendaAdminPanel({ token, refreshKey, onVisit, onNote, o
                         <p><TranslatedText>Se eliminará únicamente este aviso. La visita o nota relacionada se conservará.</TranslatedText></p>
                         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                             <button type="button" className="cjm-icon-button min-h-11 rounded-xl px-4" onClick={() => setDeleteReminderId(null)} disabled={working}><TranslatedText>Cancelar</TranslatedText></button>
-                            <button type="button" className="agenda2-danger-button min-h-11 rounded-xl px-5 font-semibold" onClick={removeReminder} disabled={working}>{working ? 'Eliminando…' : 'Eliminar aviso'}</button>
+                            <button type="button" className="agenda2-danger-button min-h-11 rounded-xl px-5 font-semibold" onClick={removeReminder} disabled={working}>{working ? ptLabel("Eliminando…") : 'Eliminar aviso'}</button>
                         </div>
                     </div>
                 </div></LocalizedElement>

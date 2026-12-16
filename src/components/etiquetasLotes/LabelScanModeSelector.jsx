@@ -1,8 +1,10 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React from 'react';
 import { LOT_LABEL_SCAN_MODE_OPTIONS } from './productLotLabelConstants';
 
 export default function LabelScanModeSelector({ value, onChange }) {
+    const uiPt = useUiPortuguese();
     return (
         <div className="space-y-2">
             <label className="block text-sm font-semibold text-slate-700">
@@ -16,13 +18,13 @@ export default function LabelScanModeSelector({ value, onChange }) {
             >
                 {LOT_LABEL_SCAN_MODE_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
-                        {option.label}
+                        {uiPt(option.label)}
                     </option>
                 ))}
             </select>
 
             <p className="text-xs text-slate-500">
-                {LOT_LABEL_SCAN_MODE_OPTIONS.find((option) => option.value === value)?.description}
+                {uiPt(LOT_LABEL_SCAN_MODE_OPTIONS.find((option) => option.value === value)?.description)}
             </p>
         </div>
     );

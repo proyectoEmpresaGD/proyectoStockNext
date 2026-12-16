@@ -1,0 +1,1437 @@
+[
+  {
+    "v": "3.8.7.1",
+    "d": "2026-12-15",
+    "text": "Los informes de la cartera que incluye Aragón ya muestran todo el año. La comparación con el año anterior utiliza las mismas zonas."
+  },
+  {
+    "v": "3.8.7",
+    "d": "2026-12-15",
+    "text": "Nuevo planificador de vacaciones con calendario laboral de Montilla para 2027, semanas de feria y solicitudes de cambio"
+  },
+  {
+    "v": "3.8.6.12",
+    "d": "2026-12-15",
+    "text": "Los informes nacionales aplican los permisos y las zonas de cada comercial al consultar clientes y ventas"
+  },
+  {
+    "v": "3.8.6.11",
+    "d": "2026-12-15",
+    "text": "Búsqueda de clientes por nombre comercial y ajustes en los informes"
+  },
+  {
+    "v": "3.8.6.10",
+    "d": "2026-12-14",
+    "text": "Filtros de informes de productos, búsqueda de stock y lectura de tarjetas en ferias"
+  },
+  {
+    "v": "3.8.6.9",
+    "d": "2026-12-11",
+    "text": "Lectura de tarjetas y registro de contactos desde el móvil en ferias"
+  },
+  {
+    "v": "3.8.6.8",
+    "d": "2026-12-11",
+    "text": "Traducción de documentos de análisis y actualización de códigos de Intrastat"
+  },
+  {
+    "v": "3.8.6.7",
+    "d": "2026-12-11",
+    "text": "Selección de idioma en informes comerciales y ajustes de duración de sesión"
+  },
+  {
+    "v": "3.8.6.6",
+    "d": "2026-12-11",
+    "text": "Informes comerciales por territorio, gestión de ferias e importación de datos de Intrastat"
+  },
+  {
+    "v": "3.8.6.5",
+    "d": "2026-11-20",
+    "text": "Descripción de la forma de pago en la ficha del cliente"
+  },
+  {
+    "v": "3.8.6.4",
+    "d": "2026-11-20",
+    "text": "Alertas de stock y datos de la ficha de cliente"
+  },
+  {
+    "v": "3.8.6.3",
+    "d": "2026-11-12",
+    "text": "Aplicación de los permisos de facturación a los importes de pedidos"
+  },
+  {
+    "v": "3.8.6.2",
+    "d": "2026-11-12",
+    "text": "Control de acceso a las series de facturación en las compras de clientes"
+  },
+  {
+    "v": "3.8.6.1",
+    "d": "2026-11-11",
+    "text": "Se recupera el cálculo anterior de compras en Intrastat"
+  },
+  {
+    "v": "3.8.6",
+    "d": "2026-11-11",
+    "text": "Informes de ferias y procesamiento de Intrastat"
+  },
+  {
+    "v": "3.8.5",
+    "d": "2026-11-11",
+    "text": "Registro de contactos y pedidos en ferias"
+  },
+  {
+    "v": "3.8.4",
+    "d": "2026-11-10",
+    "text": "Preparación de pedidos de almacén con CDI en pruebas"
+  },
+  {
+    "v": "3.8.3.4",
+    "d": "2026-11-03",
+    "text": "Acceso a catálogos desde la tabla de productos"
+  },
+  {
+    "v": "3.8.3.3",
+    "d": "2026-10-30",
+    "text": "Consulta de catálogos y existencias"
+  },
+  {
+    "v": "3.8.3.2",
+    "d": "2026-10-30",
+    "text": "Gestión de catálogos"
+  },
+  {
+    "v": "3.8.3.1",
+    "d": "2026-10-30",
+    "text": "Etiquetas de libro de 35"
+  },
+  {
+    "v": "3.8.3",
+    "d": "2026-10-30",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "3.8.2",
+    "d": "2026-10-29",
+    "text": "Acceso al perfil y permisos de navegación"
+  },
+  {
+    "v": "3.8.1",
+    "d": "2026-10-29",
+    "text": "Aviso cuando hay una versión nueva de la aplicación"
+  },
+  {
+    "v": "3.8",
+    "d": "2026-10-29",
+    "text": "Sesión de usuario, portes y avisos de actividad"
+  },
+  {
+    "v": "3.7.11",
+    "d": "2026-10-28",
+    "text": "Análisis de facturación y comprobación de la asignación de clientes"
+  },
+  {
+    "v": "3.7.10",
+    "d": "2026-10-28",
+    "text": "Intrastat y etiquetas de percha"
+  },
+  {
+    "v": "3.7.9.9",
+    "d": "2026-10-27",
+    "text": "Pruebas de registro de gastos y propuesta de impuestos"
+  },
+  {
+    "v": "3.7.9.8",
+    "d": "2026-10-23",
+    "text": "Notificaciones del navegador para las entradas"
+  },
+  {
+    "v": "3.7.9.7",
+    "d": "2026-10-22",
+    "text": "Presentación de la tabla de control de stock"
+  },
+  {
+    "v": "3.7.9.6",
+    "d": "2026-10-22",
+    "text": "Consulta de existencias"
+  },
+  {
+    "v": "3.7.9.5",
+    "d": "2026-10-22",
+    "text": "Filtros de control de stock"
+  },
+  {
+    "v": "3.7.9.4",
+    "d": "2026-10-22",
+    "text": "Recuperación tras fallos al cargar el stock"
+  },
+  {
+    "v": "3.7.9.3",
+    "d": "2026-10-22",
+    "text": "Control de stock y alertas"
+  },
+  {
+    "v": "3.7.9.2",
+    "d": "2026-10-22",
+    "text": "Consulta de lotes en las recepciones de compra"
+  },
+  {
+    "v": "3.7.9.1",
+    "d": "2026-10-21",
+    "text": "Búsqueda de productos y detalle de lotes"
+  },
+  {
+    "v": "3.7.8.6",
+    "d": "2026-10-21",
+    "text": "Traducciones, pantallas de almacén y facturación"
+  },
+  {
+    "v": "3.7.9",
+    "d": "2026-10-21",
+    "text": "Entradas de mercancía y avisos de actividad"
+  },
+  {
+    "v": "3.7.8.5",
+    "d": "2026-10-19",
+    "text": "Preparación de pedidos y recepción de compras en almacén"
+  },
+  {
+    "v": "3.7.8.4",
+    "d": "2026-10-16",
+    "text": "Pedidos pendientes y gestión de almacén"
+  },
+  {
+    "v": "3.7.8.3",
+    "d": "2026-10-16",
+    "text": "Pedidos pendientes por cliente"
+  },
+  {
+    "v": "3.7.8.2",
+    "d": "2026-10-15",
+    "text": "Compras y catálogo en la ficha del cliente"
+  },
+  {
+    "v": "3.7.8.1",
+    "d": "2026-10-15",
+    "text": "Plan de compras en el control de stock"
+  },
+  {
+    "v": "3.7.8",
+    "d": "2026-10-15",
+    "text": "Gestión y asignación de jornadas"
+  },
+  {
+    "v": "3.7.13",
+    "d": "2026-10-14",
+    "text": "Mapas de facturación y clientes"
+  },
+  {
+    "v": "3.7.12",
+    "d": "2026-10-14",
+    "text": "Análisis de facturación"
+  },
+  {
+    "v": "3.7.10b",
+    "d": "2026-10-06",
+    "text": "Procesamiento de Intrastat"
+  },
+  {
+    "v": "3.7.10a",
+    "d": "2026-10-06",
+    "text": "Procesamiento de Intrastat"
+  },
+  {
+    "v": "3.7.7",
+    "d": "2026-09-14",
+    "text": "Avisos de vacaciones"
+  },
+  {
+    "v": "3.7.6",
+    "d": "2026-09-04",
+    "text": "Calendario de vacaciones"
+  },
+  {
+    "v": "3.7.5",
+    "d": "2026-09-03",
+    "text": "Consulta de pedidos de venta por cliente"
+  },
+  {
+    "v": "3.7.4",
+    "d": "2026-09-02",
+    "text": "Iconos de uso y mantenimiento en etiquetas Contractalia"
+  },
+  {
+    "v": "3.7.3",
+    "d": "2026-08-17",
+    "text": "Configuración general"
+  },
+  {
+    "v": "3.7.2",
+    "d": "2026-08-14",
+    "text": "Generador de etiquetas de producto y permisos"
+  },
+  {
+    "v": "3.7.1",
+    "d": "2026-08-14",
+    "text": "Procesamiento de Intrastat"
+  },
+  {
+    "v": "3.7",
+    "d": "2026-08-06",
+    "text": "Análisis de facturación"
+  },
+  {
+    "v": "3.6.9",
+    "d": "2026-08-06",
+    "text": "Tabla y filtros de control de stock"
+  },
+  {
+    "v": "3.6.8",
+    "d": "2026-08-05",
+    "text": "Pantalla de Intrastat"
+  },
+  {
+    "v": "3.6.7",
+    "d": "2026-08-05",
+    "text": "Agenda y notas"
+  },
+  {
+    "v": "3.6.6",
+    "d": "2026-07-31",
+    "text": "Gestión de usuarios y equivalencias"
+  },
+  {
+    "v": "3.6.5",
+    "d": "2026-07-30",
+    "text": "Mapas de facturación y permisos de usuario"
+  },
+  {
+    "v": "3.6.4",
+    "d": "2026-07-28",
+    "text": "Mapa de clientes y etiquetas de libro"
+  },
+  {
+    "v": "3.6.3",
+    "d": "2026-07-22",
+    "text": "Autocompletado en el generador de etiquetas de lote"
+  },
+  {
+    "v": "3.6.2e",
+    "d": "2026-07-21",
+    "text": "Navegación general"
+  },
+  {
+    "v": "3.6.2d",
+    "d": "2026-07-21",
+    "text": "Conexión de Intrastat y verificación"
+  },
+  {
+    "v": "3.6.2c",
+    "d": "2026-07-21",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "3.6.2",
+    "d": "2026-07-21",
+    "text": "Acceso al mapa de España"
+  },
+  {
+    "v": "3.6.1",
+    "d": "2026-07-21",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "3.6",
+    "d": "2026-07-21",
+    "text": "Análisis de facturación y mapa de clientes"
+  },
+  {
+    "v": "3.5.11e",
+    "d": "2026-07-15",
+    "text": "Etiquetas de lote desde la consulta de stock"
+  },
+  {
+    "v": "3.5.11d",
+    "d": "2026-07-15",
+    "text": "Pantalla de stock"
+  },
+  {
+    "v": "3.5.11c",
+    "d": "2026-07-15",
+    "text": "Pantalla de stock"
+  },
+  {
+    "v": "3.5.11b",
+    "d": "2026-07-15",
+    "text": "Opciones del generador de etiquetas de lote"
+  },
+  {
+    "v": "3.5.11",
+    "d": "2026-07-15",
+    "text": "Existencias por lote en las etiquetas"
+  },
+  {
+    "v": "3.5.10c",
+    "d": "2026-07-03",
+    "text": "Perfil de usuario"
+  },
+  {
+    "v": "3.5.10b",
+    "d": "2026-07-03",
+    "text": "Perfil de usuario"
+  },
+  {
+    "v": "3.5.10",
+    "d": "2026-07-02",
+    "text": "Generador de etiquetas de lote"
+  },
+  {
+    "v": "3.5.9",
+    "d": "2026-07-02",
+    "text": "Formato y vista previa de etiquetas de lote"
+  },
+  {
+    "v": "3.5.8",
+    "d": "2026-06-18",
+    "text": "Etiquetas de perchas estampadas y lotes"
+  },
+  {
+    "v": "3.5.7f",
+    "d": "2026-06-17",
+    "text": "Ajuste de tamaño y posición de las etiquetas de lote al imprimir"
+  },
+  {
+    "v": "3.5.7e",
+    "d": "2026-06-17",
+    "text": "Orientación de las etiquetas de lote al imprimir"
+  },
+  {
+    "v": "3.5.7d",
+    "d": "2026-06-17",
+    "text": "Impresión de etiquetas de lote en formato de 10 × 15 cm"
+  },
+  {
+    "v": "3.5.7c",
+    "d": "2026-06-17",
+    "text": "Márgenes de impresión de etiquetas de lote"
+  },
+  {
+    "v": "3.5.7b",
+    "d": "2026-06-17",
+    "text": "Saltos de página al imprimir etiquetas de lote"
+  },
+  {
+    "v": "3.5.7",
+    "d": "2026-06-17",
+    "text": "Generador y vista previa de etiquetas de lote"
+  },
+  {
+    "v": "3.5.6",
+    "d": "2026-06-17",
+    "text": "Gestión de usuarios, clientes e Intrastat"
+  },
+  {
+    "v": "3.5.5b",
+    "d": "2026-06-12",
+    "text": "Consulta de stock"
+  },
+  {
+    "v": "3.5.5",
+    "d": "2026-05-26",
+    "text": "Stock, compras y catálogo del cliente"
+  },
+  {
+    "v": "3.5.4",
+    "d": "2026-05-22",
+    "text": "Familias de productos en las alertas de stock"
+  },
+  {
+    "v": "3.5.3",
+    "d": "2026-05-22",
+    "text": "Pantalla de Intrastat y reservas"
+  },
+  {
+    "v": "3.5.2d",
+    "d": "2026-05-15",
+    "text": "Reservas e Intrastat"
+  },
+  {
+    "v": "3.4.2c",
+    "d": "2026-05-13",
+    "text": "Procesamiento de Intrastat"
+  },
+  {
+    "v": "3.4.2b",
+    "d": "2026-05-12",
+    "text": "Procesamiento de Intrastat"
+  },
+  {
+    "v": "3.4.2",
+    "d": "2026-05-12",
+    "text": "Reservas e Intrastat"
+  },
+  {
+    "v": "3.4.1c",
+    "d": "2026-05-11",
+    "text": "Gestión de reservas"
+  },
+  {
+    "v": "3.4.1b",
+    "d": "2026-05-11",
+    "text": "Visibilidad del menú según el perfil"
+  },
+  {
+    "v": "3.4.1",
+    "d": "2026-05-11",
+    "text": "Intrastat y navegación"
+  },
+  {
+    "v": "3.4",
+    "d": "2026-05-08",
+    "text": "Reservas en la consulta de stock"
+  },
+  {
+    "v": "3.3.10",
+    "d": "2026-05-06",
+    "text": "Procesamiento de Intrastat"
+  },
+  {
+    "v": "3.3.9",
+    "d": "2026-04-28",
+    "text": "Generación de etiquetas"
+  },
+  {
+    "v": "3.3.8",
+    "d": "2026-04-24",
+    "text": "Intrastat y acceso a fichas técnicas"
+  },
+  {
+    "v": "3.3.7d",
+    "d": "2026-04-23",
+    "text": "Consulta de Intrastat"
+  },
+  {
+    "v": "3.3.7c",
+    "d": "2026-04-23",
+    "text": "Opciones del menú según el perfil"
+  },
+  {
+    "v": "3.3.7b",
+    "d": "2026-04-23",
+    "text": "Permisos de acceso a pantallas"
+  },
+  {
+    "v": "3.3.7a",
+    "d": "2026-04-23",
+    "text": "Tratamiento de datos de Intrastat"
+  },
+  {
+    "v": "3.3.7",
+    "d": "2026-04-23",
+    "text": "Intrastat, fichas PDF y etiquetas de libro"
+  },
+  {
+    "v": "3.3.6",
+    "d": "2026-02-27",
+    "text": "Vacaciones y gestión de usuarios"
+  },
+  {
+    "v": "3.3.5",
+    "d": "2026-02-24",
+    "text": "Acceso a pantallas según los permisos"
+  },
+  {
+    "v": "3.3.4",
+    "d": "2026-02-24",
+    "text": "Gestión de usuarios y permisos por perfil"
+  },
+  {
+    "v": "3.3.3",
+    "d": "2026-02-24",
+    "text": "Análisis de facturación desde el inicio"
+  },
+  {
+    "v": "3.3.2",
+    "d": "2026-02-19",
+    "text": "Gestión de vacaciones en Recursos Humanos"
+  },
+  {
+    "v": "3.3.1",
+    "d": "2026-02-17",
+    "text": "Cabecera y navegación"
+  },
+  {
+    "v": "3.3",
+    "d": "2026-02-17",
+    "text": "Inicio, equivalencias y alertas de stock"
+  },
+  {
+    "v": "3.2.14",
+    "d": "2026-02-17",
+    "text": "Ajuste visual en la tabla de productos"
+  },
+  {
+    "v": "3.2.13",
+    "d": "2026-02-16",
+    "text": "El papel de pared se muestra en rollos y lotes. Los tejidos se muestran en metros y piezas"
+  },
+  {
+    "v": "3.2.12",
+    "d": "2026-02-13",
+    "text": "Búsqueda en la tabla de stock"
+  },
+  {
+    "v": "3.2.11",
+    "d": "2026-02-13",
+    "text": "La tabla de stock muestra el plazo y la fecha prevista de entrega"
+  },
+  {
+    "v": "3.2.10",
+    "d": "2026-02-13",
+    "text": "Tabla de productos"
+  },
+  {
+    "v": "3.2.9",
+    "d": "2026-02-12",
+    "text": "Detalle de lotes"
+  },
+  {
+    "v": "3.2.8",
+    "d": "2026-02-12",
+    "text": "Vista de existencias"
+  },
+  {
+    "v": "3.2.7",
+    "d": "2026-02-11",
+    "text": "Conexión de la consulta de stock"
+  },
+  {
+    "v": "3.2.6",
+    "d": "2026-02-11",
+    "text": "Consulta de stock por lotes"
+  },
+  {
+    "v": "3.2.5",
+    "d": "2026-02-11",
+    "text": "Listado de productos y existencias"
+  },
+  {
+    "v": "3.2.4",
+    "d": "2026-02-09",
+    "text": "Inicio de sesión y cabecera"
+  },
+  {
+    "v": "3.2.3",
+    "d": "2026-01-26",
+    "text": "Navegación entre módulos"
+  },
+  {
+    "v": "3.2.2",
+    "d": "2026-01-26",
+    "text": "Etiquetas de libro y acceso de usuarios"
+  },
+  {
+    "v": "3.2.1",
+    "d": "2026-01-19",
+    "text": "Menú de navegación"
+  },
+  {
+    "v": "3.2",
+    "d": "2026-01-19",
+    "text": "Etiquetas de libro de 35 y de 45 con imagen"
+  },
+  {
+    "v": "3.1.11",
+    "d": "2025-12-15",
+    "text": "Conexión con los datos"
+  },
+  {
+    "v": "3.1.10",
+    "d": "2025-12-15",
+    "text": "Conexión con el servidor"
+  },
+  {
+    "v": "3.1.9",
+    "d": "2025-12-15",
+    "text": "Conexión con el servidor"
+  },
+  {
+    "v": "3.1.8",
+    "d": "2025-12-15",
+    "text": "Notas y calendario"
+  },
+  {
+    "v": "3.1.7",
+    "d": "2025-12-15",
+    "text": "Conexión con el servidor"
+  },
+  {
+    "v": "3.1.6",
+    "d": "2025-12-15",
+    "text": "Conexión con el servidor"
+  },
+  {
+    "v": "3.1.5",
+    "d": "2025-12-12",
+    "text": "Conexión con el servidor"
+  },
+  {
+    "v": "3.1.4",
+    "d": "2025-12-12",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "3.1.3",
+    "d": "2025-12-12",
+    "text": "Conexión con el servidor"
+  },
+  {
+    "v": "3.1.2",
+    "d": "2025-12-12",
+    "text": "Recordatorios, notas y compras de clientes"
+  },
+  {
+    "v": "3.1.1",
+    "d": "2025-12-04",
+    "text": "Etiquetas de libro en varios formatos"
+  },
+  {
+    "v": "3",
+    "d": "2025-11-07",
+    "text": "Pantalla de stock"
+  },
+  {
+    "v": "2.4d",
+    "d": "2025-10-17",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "2.4c",
+    "d": "2025-10-17",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "2.4b",
+    "d": "2025-10-17",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "2.4",
+    "d": "2025-10-17",
+    "text": "Verificación por lotes"
+  },
+  {
+    "v": "2.3",
+    "d": "2025-10-15",
+    "text": "Creación de visitas en la agenda"
+  },
+  {
+    "v": "2.2",
+    "d": "2025-10-15",
+    "text": "Agenda y detalle de visitas"
+  },
+  {
+    "v": "2.1",
+    "d": "2025-10-09",
+    "text": "Personalización de etiquetas"
+  },
+  {
+    "v": "2",
+    "d": "2025-10-01",
+    "text": "Corrección de registros erróneos en el stock por lotes"
+  },
+  {
+    "v": "1.3.2",
+    "d": "2025-09-25",
+    "text": "Notas y búsqueda"
+  },
+  {
+    "v": "1.3.1b",
+    "d": "2025-09-18",
+    "text": "Menú de navegación"
+  },
+  {
+    "v": "1.3.1",
+    "d": "2025-09-18",
+    "text": "Conexión y etiquetas de libro de 35"
+  },
+  {
+    "v": "1.3",
+    "d": "2025-09-16",
+    "text": "Pantalla principal y consulta de stock"
+  },
+  {
+    "v": "1.2.9",
+    "d": "2025-09-04",
+    "text": "Etiquetas de perchas para estampados"
+  },
+  {
+    "v": "1.2.8",
+    "d": "2025-08-25",
+    "text": "Compras y ubicación de clientes en el mapa"
+  },
+  {
+    "v": "1.2.7",
+    "d": "2025-08-22",
+    "text": "Acceso a los avisos de stock y a clientes"
+  },
+  {
+    "v": "1.2.6",
+    "d": "2025-08-18",
+    "text": "Indicadores y tablas de productos y clientes"
+  },
+  {
+    "v": "1.2.5",
+    "d": "2025-07-30",
+    "text": "Etiquetas Cameo y de libro"
+  },
+  {
+    "v": "1.2.4.5",
+    "d": "2025-07-29",
+    "text": "Pantalla de clientes"
+  },
+  {
+    "v": "1.2.4.4",
+    "d": "2025-07-29",
+    "text": "Historial de compras"
+  },
+  {
+    "v": "1.2.4.3",
+    "d": "2025-07-29",
+    "text": "Listado de clientes y detalle de visitas"
+  },
+  {
+    "v": "1.2.4.2",
+    "d": "2025-07-29",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.2.4",
+    "d": "2025-07-29",
+    "text": "Consulta de compras desde la ficha de cliente"
+  },
+  {
+    "v": "1.23",
+    "d": "2025-07-23",
+    "text": "Etiquetas de libros y perchas"
+  },
+  {
+    "v": "1.22",
+    "d": "2025-07-11",
+    "text": "Avisos de stock bajo"
+  },
+  {
+    "v": "1.21c",
+    "d": "2025-07-02",
+    "text": "Ficha de cliente"
+  },
+  {
+    "v": "1.21b",
+    "d": "2025-07-02",
+    "text": "Consulta de visitas y eventos del día"
+  },
+  {
+    "v": "1.21",
+    "d": "2025-07-01",
+    "text": "Eventos y barra de herramientas de la agenda"
+  },
+  {
+    "v": "1.20l",
+    "d": "2025-06-27",
+    "text": "Vista de agenda"
+  },
+  {
+    "v": "1.20k",
+    "d": "2025-06-27",
+    "text": "Vista de agenda"
+  },
+  {
+    "v": "1.20j",
+    "d": "2025-06-27",
+    "text": "Notas en la agenda"
+  },
+  {
+    "v": "1.20i",
+    "d": "2025-06-27",
+    "text": "Creación de visitas y consulta de sus detalles"
+  },
+  {
+    "v": "1.20h",
+    "d": "2025-06-27",
+    "text": "Notas de agenda"
+  },
+  {
+    "v": "1.20g",
+    "d": "2025-06-27",
+    "text": "Navegación entre secciones"
+  },
+  {
+    "v": "1.20f",
+    "d": "2025-06-27",
+    "text": "Acceso al catálogo desde el menú"
+  },
+  {
+    "v": "1.20e",
+    "d": "2025-06-27",
+    "text": "Formato del catálogo en PDF"
+  },
+  {
+    "v": "1.20d",
+    "d": "2025-06-26",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.20c",
+    "d": "2025-06-26",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.20b",
+    "d": "2025-06-26",
+    "text": "Actualización de componentes internos"
+  },
+  {
+    "v": "1.20",
+    "d": "2025-06-26",
+    "text": "Visitas y notas de agenda"
+  },
+  {
+    "v": "1.19d",
+    "d": "2025-06-19",
+    "text": "Catálogo en PDF"
+  },
+  {
+    "v": "1.19c",
+    "d": "2025-06-19",
+    "text": "Generación de catálogos"
+  },
+  {
+    "v": "1.19b",
+    "d": "2025-06-19",
+    "text": "Generación de catálogos"
+  },
+  {
+    "v": "1.19",
+    "d": "2025-06-18",
+    "text": "Primera versión del catálogo y etiquetas sin QR"
+  },
+  {
+    "v": "1.18",
+    "d": "2025-06-12",
+    "text": "Agenda, notas y fichajes"
+  },
+  {
+    "v": "1.17d",
+    "d": "2025-06-06",
+    "text": "Gestión de usuarios"
+  },
+  {
+    "v": "1.17c",
+    "d": "2025-06-06",
+    "text": "Gestión de usuarios"
+  },
+  {
+    "v": "1.17b",
+    "d": "2025-06-06",
+    "text": "Acceso a la agenda y gestión de usuarios"
+  },
+  {
+    "v": "1.17",
+    "d": "2025-06-06",
+    "text": "Agenda y gestión de notas"
+  },
+  {
+    "v": "1.16d",
+    "d": "2025-06-02",
+    "text": "Notas de agenda y usuarios"
+  },
+  {
+    "v": "1.16c",
+    "d": "2025-05-30",
+    "text": "Preparación de la aplicación"
+  },
+  {
+    "v": "1.16",
+    "d": "2025-05-30",
+    "text": "Agenda, notas y gestión de usuarios"
+  },
+  {
+    "v": "1.15",
+    "d": "2025-05-29",
+    "text": "Perfil de usuario, mapa de España e imágenes"
+  },
+  {
+    "v": "1.14",
+    "d": "2025-05-27",
+    "text": "Descarga de imágenes de productos"
+  },
+  {
+    "v": "1.13b",
+    "d": "2025-05-27",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.13",
+    "d": "2025-05-27",
+    "text": "Mapa de clientes y etiquetas para Reino Unido"
+  },
+  {
+    "v": "1.12n",
+    "d": "2025-05-27",
+    "text": "Descarga de imágenes de producto"
+  },
+  {
+    "v": "1.12m",
+    "d": "2025-05-26",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.12l",
+    "d": "2025-05-26",
+    "text": "Pantalla de descargas"
+  },
+  {
+    "v": "1.12k",
+    "d": "2025-05-26",
+    "text": "Carga de imágenes"
+  },
+  {
+    "v": "1.12j",
+    "d": "2025-05-26",
+    "text": "Consulta de productos y usuarios"
+  },
+  {
+    "v": "1.12i",
+    "d": "2025-05-26",
+    "text": "Datos de productos, imágenes y usuarios"
+  },
+  {
+    "v": "1.12h",
+    "d": "2025-05-23",
+    "text": "Gestión de imágenes"
+  },
+  {
+    "v": "1.12g",
+    "d": "2025-05-23",
+    "text": "Herramientas de imagen"
+  },
+  {
+    "v": "1.12f",
+    "d": "2025-05-23",
+    "text": "Acceso a la aplicación"
+  },
+  {
+    "v": "1.12e",
+    "d": "2025-05-23",
+    "text": "Imágenes de producto"
+  },
+  {
+    "v": "1.12d",
+    "d": "2025-05-23",
+    "text": "Acceso y comunicación con el servidor"
+  },
+  {
+    "v": "1.12c",
+    "d": "2025-05-23",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.12b",
+    "d": "2025-05-23",
+    "text": "Inicio de sesión y conexión"
+  },
+  {
+    "v": "1.12a",
+    "d": "2025-05-23",
+    "text": "Validación del acceso"
+  },
+  {
+    "v": "1.12",
+    "d": "2025-05-23",
+    "text": "Etiquetas para Reino Unido y descargas"
+  },
+  {
+    "v": "1.11.22",
+    "d": "2025-05-22",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.11.21",
+    "d": "2025-05-19",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.11.20",
+    "d": "2025-05-07",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.11.19",
+    "d": "2025-05-06",
+    "text": "Avisos de stock bajo"
+  },
+  {
+    "v": "1.11.18",
+    "d": "2025-05-06",
+    "text": "Menú y conexión con los servicios"
+  },
+  {
+    "v": "1.11.17",
+    "d": "2025-04-25",
+    "text": "Búsqueda de clientes y consulta de su ficha"
+  },
+  {
+    "v": "1.11.16",
+    "d": "2025-04-25",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.11.15",
+    "d": "2025-04-23",
+    "text": "Datos de la ficha de cliente"
+  },
+  {
+    "v": "1.11.14",
+    "d": "2025-04-22",
+    "text": "Avisos de stock bajo"
+  },
+  {
+    "v": "1.11.13",
+    "d": "2025-03-28",
+    "text": "Vista de existencias"
+  },
+  {
+    "v": "1.11.12",
+    "d": "2025-03-28",
+    "text": "Tabla de productos en stock"
+  },
+  {
+    "v": "1.11.11",
+    "d": "2025-03-21",
+    "text": "Consulta de entradas de producto"
+  },
+  {
+    "v": "1.11.10",
+    "d": "2025-03-05",
+    "text": "Etiquetas personalizables"
+  },
+  {
+    "v": "6.9.4.12",
+    "d": "2025-01-22",
+    "text": "Mantenimiento interno"
+  },
+  {
+    "v": "1.11.9.1",
+    "d": "2025-01-20",
+    "text": "Etiquetas de percha y fichajes"
+  },
+  {
+    "v": "1.11.9",
+    "d": "2025-01-20",
+    "text": "Etiquetas de percha"
+  },
+  {
+    "v": "1.11.8",
+    "d": "2025-01-20",
+    "text": "Etiquetas de percha y libro"
+  },
+  {
+    "v": "1.11.7",
+    "d": "2025-01-09",
+    "text": "Dos formatos de etiqueta de libro de 35"
+  },
+  {
+    "v": "1.11.6",
+    "d": "2025-01-03",
+    "text": "Etiquetas de perchas para estampados"
+  },
+  {
+    "v": "1.11.5",
+    "d": "2025-01-03",
+    "text": "Etiquetas de libros y perchas"
+  },
+  {
+    "v": "1.11.4",
+    "d": "2024-12-02",
+    "text": "Impresión de etiquetas"
+  },
+  {
+    "v": "1.11.3",
+    "d": "2024-11-29",
+    "text": "Consulta de clientes y etiquetas"
+  },
+  {
+    "v": "1.11.2",
+    "d": "2024-11-27",
+    "text": "Listados de clientes, stock y equivalencias"
+  },
+  {
+    "v": "1.11.1",
+    "d": "2024-11-22",
+    "text": "Inicio y pedidos de venta por cliente"
+  },
+  {
+    "v": "1.11",
+    "d": "2024-11-19",
+    "text": "Etiquetas de libro y búsqueda de clientes"
+  },
+  {
+    "v": "1.10.8",
+    "d": "2024-11-13",
+    "text": "Generación de etiquetas"
+  },
+  {
+    "v": "1.10.7",
+    "d": "2024-11-13",
+    "text": "Conexión del módulo de etiquetas"
+  },
+  {
+    "v": "1.10.6",
+    "d": "2024-11-08",
+    "text": "Registro de visitas y etiquetas"
+  },
+  {
+    "v": "1.10.5",
+    "d": "2024-11-07",
+    "text": "Formato de etiquetas"
+  },
+  {
+    "v": "1.10.4",
+    "d": "2024-11-06",
+    "text": "Visitas y generación de etiquetas"
+  },
+  {
+    "v": "1.10.3",
+    "d": "2024-10-25",
+    "text": "Buscador de equivalencias"
+  },
+  {
+    "v": "1.10.2",
+    "d": "2024-10-24",
+    "text": "Clientes y equivalencias"
+  },
+  {
+    "v": "1.10.1",
+    "d": "2024-10-24",
+    "text": "Navegación general"
+  },
+  {
+    "v": "1.10",
+    "d": "2024-10-24",
+    "text": "Equivalencias y consulta de stock"
+  },
+  {
+    "v": "1.9.4.3",
+    "d": "2024-09-20",
+    "text": "Fichas de producto y cliente"
+  },
+  {
+    "v": "1.9.4.2",
+    "d": "2024-08-23",
+    "text": "Detalle de clientes desde el listado"
+  },
+  {
+    "v": "1.9.4.1",
+    "d": "2024-08-21",
+    "text": "Pantalla de clientes"
+  },
+  {
+    "v": "1.9.4",
+    "d": "2024-08-21",
+    "text": "Acceso a la lista de clientes"
+  },
+  {
+    "v": "1.9.3.6",
+    "d": "2024-07-31",
+    "text": "Gestión de la sesión al ocultar o cerrar la página"
+  },
+  {
+    "v": "1.9.3.5",
+    "d": "2024-07-31",
+    "text": "Confirmación de salida al navegar hacia atrás"
+  },
+  {
+    "v": "1.9.3.4",
+    "d": "2024-07-31",
+    "text": "Salida de la aplicación con el botón Atrás"
+  },
+  {
+    "v": "1.9.3.3",
+    "d": "2024-07-31",
+    "text": "Recuperación de la sesión al volver a abrir la aplicación"
+  },
+  {
+    "v": "1.9.3.2",
+    "d": "2024-07-31",
+    "text": "Gestión de la sesión al cambiar de pestaña"
+  },
+  {
+    "v": "1.9.3.1",
+    "d": "2024-07-31",
+    "text": "Validación de la sesión de usuario"
+  },
+  {
+    "v": "1.9.3",
+    "d": "2024-07-30",
+    "text": "Gestión de usuarios e inicio de sesión"
+  },
+  {
+    "v": "1.9.2",
+    "d": "2024-07-29",
+    "text": "Consulta de productos"
+  },
+  {
+    "v": "1.9.1",
+    "d": "2024-07-26",
+    "text": "Equivalencias de productos y acceso a la aplicación"
+  },
+  {
+    "v": "1.9",
+    "d": "2024-07-25",
+    "text": "Ficha de cliente y consulta de libros"
+  },
+  {
+    "v": "1.8.9",
+    "d": "2024-07-25",
+    "text": "Búsqueda de equivalencias de proveedor"
+  },
+  {
+    "v": "1.8.8",
+    "d": "2024-07-25",
+    "text": "Fichajes y consulta de equivalencias"
+  },
+  {
+    "v": "1.8.5",
+    "d": "2024-07-24",
+    "text": "Tabla de equivalencias y ficha de cliente"
+  },
+  {
+    "v": "1.8.4",
+    "d": "2024-07-23",
+    "text": "Firma al fichar"
+  },
+  {
+    "v": "1.8.3",
+    "d": "2024-07-23",
+    "text": "Acceso al fichaje desde el menú"
+  },
+  {
+    "v": "1.8.2",
+    "d": "2024-07-22",
+    "text": "Registro de fichajes"
+  },
+  {
+    "v": "1.8.1",
+    "d": "2024-07-22",
+    "text": "Cabecera y menú de navegación"
+  },
+  {
+    "v": "1.8",
+    "d": "2024-07-22",
+    "text": "Consulta de datos de clientes"
+  },
+  {
+    "v": "1.7.9",
+    "d": "2024-07-19",
+    "text": "Listado y detalle de clientes"
+  },
+  {
+    "v": "1.7.8",
+    "d": "2024-07-19",
+    "text": "Búsqueda de clientes y productos"
+  },
+  {
+    "v": "1.7.7",
+    "d": "2024-07-17",
+    "text": "Desglose de stock por lote"
+  },
+  {
+    "v": "1.7.6",
+    "d": "2024-07-17",
+    "text": "Consulta de pedidos y tabla de productos"
+  },
+  {
+    "v": "1.7.5",
+    "d": "2024-07-16",
+    "text": "Registro de visitas desde el listado de clientes"
+  },
+  {
+    "v": "1.7.4",
+    "d": "2024-07-09",
+    "text": "Detalle de clientes y productos"
+  },
+  {
+    "v": "1.7.3",
+    "d": "2024-07-09",
+    "text": "Consulta de clientes y pedidos de venta"
+  },
+  {
+    "v": "2.7.4",
+    "d": "2024-07-09",
+    "text": "Pedidos de venta en la ficha de cliente"
+  },
+  {
+    "v": "1.7.2",
+    "d": "2024-07-05",
+    "text": "Ficha de cliente"
+  },
+  {
+    "v": "1.7.1",
+    "d": "2024-07-02",
+    "text": "Navegación entre pantallas"
+  },
+  {
+    "v": "1.7",
+    "d": "2024-07-02",
+    "text": "Carga inicial de la aplicación"
+  },
+  {
+    "v": "1.6.1",
+    "d": "2024-07-02",
+    "text": "Consulta de clientes y existencias"
+  },
+  {
+    "v": "1.6",
+    "d": "2024-06-28",
+    "text": "Inicio de sesión y pantalla de stock"
+  },
+  {
+    "v": "1.5",
+    "d": "2024-06-24",
+    "text": "Detalle de lotes en la pantalla principal"
+  },
+  {
+    "v": "1.4",
+    "d": "2024-06-24",
+    "text": "Consulta de existencias por lote"
+  },
+  {
+    "v": "1.3.5",
+    "d": "2024-06-19",
+    "text": "Consulta de datos de producto"
+  },
+  {
+    "v": "1.3.4",
+    "d": "2024-06-19",
+    "text": "Visualización de productos en la portada"
+  },
+  {
+    "v": "1.3.3",
+    "d": "2024-06-19",
+    "text": "Conexión de la portada con el servidor"
+  },
+  {
+    "v": "1.2",
+    "d": "2024-06-19",
+    "text": "Consulta de existencias desde la portada"
+  },
+  {
+    "v": "1.1",
+    "d": "2024-06-18",
+    "text": "Pantalla principal y acceso a la aplicación"
+  },
+  {
+    "v": "Inicio",
+    "d": "2024-06-17",
+    "text": "Consulta inicial de productos e imágenes"
+  }
+]

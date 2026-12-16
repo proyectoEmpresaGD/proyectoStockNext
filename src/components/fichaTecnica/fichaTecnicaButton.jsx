@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { useRef, useState, useEffect } from "react";
 import ProductPdfSheet from "./productPdfSheet";
 import { useProductAssets } from "./useProductAssets.js";
@@ -9,6 +10,7 @@ import {
 } from "../../Constants/constants";
 
 const FichaTecnicaButton = ({ producto }) => {
+    const ptLabel = usePortugueseLabel();
     const etiquetaRef = useRef();
     const [imageTimeout, setImageTimeout] = useState(false);
     const {
@@ -54,16 +56,16 @@ const FichaTecnicaButton = ({ producto }) => {
                     }`}
             >
                 {!pdfProductImage && !imageTimeout
-                    ? "Cargando imagen..."
+                    ? ptLabel("Cargando imagen...")
                     : pdfProductImage
-                        ? "Descargar ficha técnica"
-                        : "Descargar ficha (sin imagen)"
+                        ? ptLabel("Descargar ficha técnica")
+                        : ptLabel("Descargar ficha (sin imagen)")
                 }
             </button>
 
             <ProductPdfSheet
                 etiquetaRef={etiquetaRef}
-                t={(k) => k}
+                t={ptLabel}
                 selectedProduct={producto}
                 getNombreMarca={(c) => c}
                 pdfLogo={pdfLogo}

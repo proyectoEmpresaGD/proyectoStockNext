@@ -239,7 +239,7 @@ function CommercialReportsWorkspace({ embedded, access, token }) {
   };
   const hasTeam = role === 'comercial' && teamCodes.length > 1;
   const canSelectRepresentative = role === 'admin' || hasTeam;
-  const representativeOptions = role === 'admin' ? representantes : representantes.filter(r => teamCodes.includes(String(r.codigo).trim()));
+  const representativeOptions = role === 'admin' ? representantes : representantes.filter(r => teamCodes.includes(String(r.codigo).trim()) || (own === '012' && r.codigo === 'VIRTUAL_GREEN_APPLE'));
   const selectedType = types.find((t) => t.id === type);
   const territorial = geoTypes.has(type);
   const hasCountryFilter = territorial || type === 'analisis_clientes';

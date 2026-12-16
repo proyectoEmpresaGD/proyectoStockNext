@@ -1,3 +1,6 @@
+import { translatePortugueseCurrent as ptNotify } from "../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
@@ -24,6 +27,8 @@ function ProfileField({ icon: Icon, label, value }) {
 }
 
 export default function PerfilUsuario() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token, logout } = useAuthContext();
     const { language, setLanguage, t } = useLanguage();
     const { theme, setTheme } = useThemePreference();
@@ -92,7 +97,7 @@ export default function PerfilUsuario() {
             toast.success(t('Perfil actualizado correctamente.'));
         } catch (requestError) {
             console.error('Error al actualizar perfil:', requestError);
-            toast.error(requestError?.response?.data?.error || t('No se pudo actualizar el perfil.'));
+            toast.error(ptNotify(requestError?.response?.data?.error || t('No se pudo actualizar el perfil.')));
         } finally {
             profileLock.current = false;
             setSaving(false);
@@ -110,7 +115,7 @@ export default function PerfilUsuario() {
             });
             setProfile((current) => ({ ...current, idioma: next }));
             setLanguage(next);
-            toast.success(next === 'en' ? 'Language saved successfully.' : 'Idioma guardado correctamente.');
+            toast.success(ptNotify(next === 'en' ? 'Language saved successfully.' : 'Idioma guardado correctamente.'));
         } catch (requestError) {
             console.error('No se pudo guardar el idioma:', requestError);
             toast.error(t('No se pudo guardar el idioma. Inténtalo de nuevo.'));
@@ -164,7 +169,7 @@ export default function PerfilUsuario() {
                 ) : null}
             />
 
-            {error && <div className="cjm-alert cjm-alert-error mt-6" role="alert">{error}</div>}
+            {error && <div className="cjm-alert cjm-alert-error mt-6" role="alert">{uiPt(error)}</div>}
 
             {profile && (
                 <div className="mt-6 grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -180,7 +185,7 @@ export default function PerfilUsuario() {
                         </div>
                         <h2 className="mt-4 text-xl font-semibold app-text">{profile.nombre || profile.username}</h2>
                         <p className="cjm-muted mt-1 text-sm">@{profile.username}</p>
-                        <span className="cjm-badge mt-4 capitalize"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />{profile.role || 'usuario'}</span>
+                        <span className="cjm-badge mt-4 capitalize"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />{profile.role || ptLabel("usuario")}</span>
                         <button type="button" onClick={logout} className="cjm-danger-button mt-6 w-full">
                             <LogOut className="h-4 w-4" aria-hidden="true" />{t('Cerrar sesión')}
                         </button>
@@ -206,6 +211,7 @@ export default function PerfilUsuario() {
                                 value={language} disabled={savingLanguage} onChange={saveLanguage} aria-busy={savingLanguage}>
                                 <option value="es"><TranslatedText>Español</TranslatedText></option>
                                 <option value="en">English</option>
+                                <option value="pt">Português</option>
                             </select>
                             {savingLanguage && <p className="cjm-muted mt-2 text-sm" role="status">{t('Guardando idioma…')}</p>}
                         </div>

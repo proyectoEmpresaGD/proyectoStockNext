@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { getActiveLocale } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -159,6 +161,7 @@ const MetricButton = ({ option, active, onClick }) => (
 );
 
 const MapLegend = ({ metric }) => {
+    const uiPt = useUiPortuguese();
   const items =
     metric === "variacion_pct"
       ? [
@@ -186,7 +189,7 @@ const MapLegend = ({ metric }) => {
               className="h-3 w-3 rounded-full border border-white shadow-sm"
               style={{ backgroundColor: item.color }}
             />
-            <span>{item.label}</span>
+            <span>{uiPt(item.label)}</span>
           </div>
         ))}
       </div>
@@ -195,6 +198,8 @@ const MapLegend = ({ metric }) => {
 };
 
 export default function MapaEspaña() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
   const { token } = useAuthContext();
   const navigate = useNavigate();
   const [anio, setAnio] = useState(DEFAULT_YEAR);
@@ -392,7 +397,7 @@ export default function MapaEspaña() {
 
       {error && (
         <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
+          {uiPt(error)}
         </div>
       )}
 
@@ -476,7 +481,7 @@ export default function MapaEspaña() {
                           geography={geo}
                           role="button"
                           tabIndex={0}
-                          aria-label={`Provincia ${provinceName}`}
+                          aria-label={ptLabel("Provincia {p0}", {p0: (provinceName)})}
                           onClick={() => selectProvince(provinceName)}
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
@@ -574,7 +579,7 @@ export default function MapaEspaña() {
                   <LocalizedElement><StatCard label="Facturación" value={formatCurrency(selectedRow.facturacion_total)} /></LocalizedElement>
                   <LocalizedElement><StatCard label="Clientes" value={formatNumber(selectedRow.clientes)} /></LocalizedElement>
                   <LocalizedElement translationKeys={{ label: "ticket_medio_por_cliente" }}><StatCard label="Ticket medio" value={formatCurrency(selectedRow.ticket_medio)} /></LocalizedElement>
-                  <StatCard label={`Vs ${previousYear}`} value={formatPercent(selectedRow.variacion_pct)} helper={`Diferencia: ${formatCurrency(selectedRow.delta)}`} />
+                  <StatCard label={ptLabel("Vs {p0}", {p0: (previousYear)})} value={formatPercent(selectedRow.variacion_pct)} helper={ptLabel("Diferencia: {p0}", {p0: (formatCurrency(selectedRow.delta))})} />
                 </div>
                 <button
                   type="button"

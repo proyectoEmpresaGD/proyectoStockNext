@@ -1,3 +1,6 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -36,6 +39,8 @@ const normalizePlan = (plan) => {
 const personLabel = (person) => [person.nombre, person.apellido1, person.apellido2].filter(Boolean).join(' ') || person.username;
 
 export default function JornadaConfiguracionPanel({ token, onChanged }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [people, setPeople] = useState([]);
     const [selectedId, setSelectedId] = useState('');
     const [loading, setLoading] = useState(false);
@@ -59,7 +64,7 @@ export default function JornadaConfiguracionPanel({ token, onChanged }) {
             setPeople(list);
             if (!selectedId && list[0]?.id) setSelectedId(String(list[0].id));
         } catch (error) {
-            toast.error(error.message || 'No se pudieron cargar los horarios.');
+            toast.error(ptNotify(error.message || 'No se pudieron cargar los horarios.'));
         } finally {
             setLoading(false);
         }
@@ -100,7 +105,7 @@ export default function JornadaConfiguracionPanel({ token, onChanged }) {
             await load();
             await onChanged?.();
         } catch (error) {
-            toast.error(error.message || 'No se pudo guardar el horario.');
+            toast.error(ptNotify(error.message || 'No se pudo guardar el horario.'));
         } finally {
             setSaving(false);
         }
@@ -159,7 +164,7 @@ export default function JornadaConfiguracionPanel({ token, onChanged }) {
                                 const label = WEEKDAYS.find(([value]) => value === day.weekday)?.[1];
                                 return (
                                     <tr key={day.weekday} className="border-t border-slate-100">
-                                        <td className="p-3 font-medium text-slate-800">{label}</td>
+                                        <td className="p-3 font-medium text-slate-800">{uiPt(label)}</td>
                                         <td className="p-3"><input type="checkbox" checked={day.working} onChange={(e) => updateDay(day.weekday, { working: e.target.checked })} /></td>
                                         <td className="p-3"><input type="number" min="0" max="1440" className="cjm-input w-28" disabled={!day.working} value={day.targetMinutes} onChange={(e) => updateDay(day.weekday, { targetMinutes: e.target.value })} /></td>
                                         <td className="p-3"><input type="time" className="cjm-input" disabled={!day.working} value={day.startTime || ''} onChange={(e) => updateDay(day.weekday, { startTime: e.target.value })} /></td>
@@ -177,7 +182,7 @@ export default function JornadaConfiguracionPanel({ token, onChanged }) {
                 </label>
 
                 <div className="flex justify-end">
-                    <button type="submit" disabled={saving || !selectedId} className="cjm-primary-button"><Save size={16} /> {saving ? 'Guardando…' : 'Guardar nueva versión'}</button>
+                    <button type="submit" disabled={saving || !selectedId} className="cjm-primary-button"><Save size={16} /> {saving ? ptLabel("Guardando…") : ptLabel("Guardar nueva versión")}</button>
                 </div>
             </form>
         </section>

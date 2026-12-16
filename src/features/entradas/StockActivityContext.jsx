@@ -1,3 +1,5 @@
+import { translatePortugueseCurrent as ptNotify } from '../../i18n/translations.js';
+import { getActiveLocale } from '../../i18n/locale.js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useAuthContext } from '../../Auth/AuthContext.jsx';
 import { userCanAccessRoute } from '../../utils/roleAccessConfig.js';
@@ -91,10 +93,10 @@ export function StockActivityProvider({ children }) {
         if (!items.length) return;
         const one = items[0];
         const message = items.length === 1
-            ? `Nueva entrada: ${one.codprodu} · +${Number(one.change || 0).toLocaleString('es-ES', { maximumFractionDigits: 2 })}`
-            : `${items.length} nuevas líneas de compra detectadas. Consulta Entradas.`;
+            ? ptNotify('Nueva entrada: {code} · +{quantity}', {code: one.codprodu, quantity: Number(one.change || 0).toLocaleString(getActiveLocale(), { maximumFractionDigits: 2 })})
+            : ptNotify('{count} nuevas líneas de compra detectadas. Consulta Entradas.', {count: items.length});
         if (document.visibilityState === 'visible') {
-            toast.info(message, {
+            toast.info(ptNotify(message), {
                 toastId: `cjm-entradas:${one.id}`,
                 autoClose: 9000,
                 onClick: () => { window.location.hash = `#/entradas?fecha=${encodeURIComponent(one.date)}&buscar=${encodeURIComponent(one.codprodu)}`; },

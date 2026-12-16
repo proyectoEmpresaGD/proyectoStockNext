@@ -1,3 +1,5 @@
+import { getActiveLocale } from '../../i18n/locale.js';
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bell, CheckCheck, ArrowUpRight, PackageSearch, Volume2, VolumeX, MonitorSmartphone, RefreshCw, AlertCircle } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -6,10 +8,11 @@ import { useEntryT } from './entryCopy.js';
 import { playActivitySound } from './notificationSound.js';
 
 export default function StockActivityBell() {
+    const ptLabel = usePortugueseLabel();
     const { canView, notifications, unreadCount, markAllRead, markRead, soundEnabled, changeSoundEnabled, desktopEnabled, changeDesktopEnabled, receiptMode, error, refresh, lastUpdated } = useStockActivity();
     const t = useEntryT();
     const detectionTime = (value) => value && Number.isFinite(Date.parse(value))
-        ? new Date(value).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : null;
+        ? new Date(value).toLocaleTimeString(getActiveLocale(), { hour: '2-digit', minute: '2-digit' }) : null;
     const [open, setOpen] = useState(false);
     const [filter, setFilter] = useState('all');
     const [visibleCount, setVisibleCount] = useState(20);
@@ -117,7 +120,7 @@ export default function StockActivityBell() {
                         {desktopWarning && <p className="px-2 pt-1 text-xs text-amber-700" role="status">{t('El navegador no ha autorizado las notificaciones. Revisa los permisos del sitio.')}</p>}
                     </div>
                     {error && <div className="flex items-center justify-between gap-2 border-b border-[var(--cjm-border)] px-4 py-2 text-xs text-amber-700" role="status"><span className="flex items-center gap-1"><AlertCircle size={14} /> {t('No se pudo actualizar Entradas; se conserva la última consulta correcta.')}</span><button type="button" onClick={() => refresh()} className="inline-flex items-center gap-1 font-semibold underline"><RefreshCw size={12} /> {t('Reintentar')}</button></div>}
-                    {!error && lastUpdated && <p className="cjm-muted px-4 py-2 text-[11px]">{t('Última consulta')}: {lastUpdated.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</p>}
+                    {!error && lastUpdated && <p className="cjm-muted px-4 py-2 text-[11px]">{t('Última consulta')}: {lastUpdated.toLocaleTimeString(getActiveLocale(), { hour: '2-digit', minute: '2-digit' })}</p>}
                     <div className="flex items-center justify-between gap-2 border-b border-[var(--cjm-border)] px-4 py-2">
                         <div className="flex gap-1" role="group" aria-label={t('Filtrar avisos de entradas')}>
                             <button type="button" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setVisibleCount(20); }} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${filter === 'all' ? 'bg-[var(--cjm-primary-soft)] text-[var(--cjm-primary-deep)]' : 'cjm-muted'}`}>{t('Todos')} ({notifications.length})</button>
@@ -144,8 +147,8 @@ export default function StockActivityBell() {
                                     {!item.read && <span className="h-2 w-2 rounded-full bg-[var(--cjm-primary)]" aria-label={t('No leído')} />}
                                 </div>
                                 <p className="cjm-muted mt-0.5 truncate text-xs">{item.desprodu}</p>
-                                <p className="mt-1 text-xs text-[var(--cjm-primary-deep)]">{t(item.kind === 'receipt' ? 'Albarán de compra detectado' : item.kind === 'new-reference' ? 'Referencia detectada' : 'Cantidad registrada aumentada')} · +{item.change.toLocaleString('es-ES', { maximumFractionDigits: 2 })}</p>
-                                <p className="cjm-muted mt-1 text-[11px]">{item.date?.split('-').reverse().join('/')} {detectionTime(item.detectedAt) ? `· Detectado a las ${detectionTime(item.detectedAt)}` : ''}</p>
+                                <p className="mt-1 text-xs text-[var(--cjm-primary-deep)]">{t(item.kind === 'receipt' ? 'Albarán de compra detectado' : item.kind === 'new-reference' ? 'Referencia detectada' : 'Cantidad registrada aumentada')} · +{item.change.toLocaleString(getActiveLocale(), { maximumFractionDigits: 2 })}</p>
+                                <p className="cjm-muted mt-1 text-[11px]">{item.date?.split('-').reverse().join('/')} {detectionTime(item.detectedAt) ? ptLabel("· Detectado a las {p0}", {p0: (detectionTime(item.detectedAt))}) : ''}</p>
                             </Link>
                         ))}
                     </div>

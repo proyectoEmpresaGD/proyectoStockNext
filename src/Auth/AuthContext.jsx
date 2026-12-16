@@ -1,3 +1,4 @@
+import { translatePortugueseCurrent as uiPt } from "../i18n/translations.js";
 import { translateCurrent } from '../i18n/translations.js';
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { decodeJwtPayload } from '../utils/jwt';
@@ -156,21 +157,16 @@ export const AuthProvider = ({ children }) => {
     return (
         <AuthContext.Provider value={{ token, user, roleCatalogLoading, sessionLoading, sessionStatus, login, logout, refreshAuthToken }}>
             {sessionStatus === 'temporary-error' && token && (
-                <div role="status" className="pointer-events-none fixed left-0 right-0 top-20 z-[70] border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
-                    No se ha podido renovar la conexión. Seguiremos intentándolo sin cerrar tu sesión. Guarda los cambios pendientes si el problema continúa.
-                </div>
+                <div role="status" className="pointer-events-none fixed left-0 right-0 top-20 z-[70] border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">{uiPt("No se ha podido renovar la conexión. Seguiremos intentándolo sin cerrar tu sesión. Guarda los cambios pendientes si el problema continúa.")}</div>
             )}
             {sessionStatus === 'reauth-required' && token && (
                 <div role="alert" className="fixed inset-x-0 top-20 z-[80] border-b border-orange-400 bg-orange-50 px-4 py-3 text-center text-sm text-orange-950 shadow-md">
-                    <strong>Tu sesión necesita renovarse.</strong> Guarda lo que estés haciendo y vuelve a iniciar sesión.
-                    {minutesRemaining > 0 && ` Quedan aproximadamente ${minutesRemaining} minuto${minutesRemaining === 1 ? '' : 's'} de acceso.`}
-                    <button type="button" onClick={() => sessionManager.clearSession('reauth')} className="ml-3 rounded bg-orange-900 px-3 py-1 font-semibold text-white hover:bg-orange-800">Volver a iniciar sesión</button>
+                    <strong>{uiPt("Tu sesión necesita renovarse.")}</strong>{uiPt(" Guarda lo que estés haciendo y vuelve a iniciar sesión.")}{minutesRemaining > 0 && uiPt(" Quedan aproximadamente {p0} minuto{p1} de acceso.", {p0: (minutesRemaining), p1: (minutesRemaining === 1 ? '' : 's')})}
+                    <button type="button" onClick={() => sessionManager.clearSession('reauth')} className="ml-3 rounded bg-orange-900 px-3 py-1 font-semibold text-white hover:bg-orange-800">{uiPt("Volver a iniciar sesión")}</button>
                 </div>
             )}
             {!token && ['expired', 'external', 'reauth'].includes(sessionEndReason) && !sessionLoading && (
-                <div role="alert" className="fixed inset-x-0 top-0 z-[80] bg-amber-50 px-4 py-3 text-center text-sm text-amber-950 shadow-md">
-                    Tu sesión ha caducado o se ha cerrado desde otro dispositivo. Inicia sesión de nuevo para continuar.
-                    <button type="button" onClick={() => setSessionEndReason(null)} className="ml-3 underline">Entendido</button>
+                <div role="alert" className="fixed inset-x-0 top-0 z-[80] bg-amber-50 px-4 py-3 text-center text-sm text-amber-950 shadow-md">{uiPt("Tu sesión ha caducado o se ha cerrado desde otro dispositivo. Inicia sesión de nuevo para continuar.")}<button type="button" onClick={() => setSessionEndReason(null)} className="ml-3 underline">{uiPt("Entendido")}</button>
                 </div>
             )}
             {children}

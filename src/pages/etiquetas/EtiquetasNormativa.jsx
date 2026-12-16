@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useState, useRef, useEffect } from 'react';
@@ -11,6 +12,7 @@ import piexif from 'piexifjs';
 import html2canvas from 'html2canvas';
 
 function EtiquetaNormativa() {
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [suggestions, setSuggestions] = useState([]);
@@ -210,7 +212,7 @@ function EtiquetaNormativa() {
                         marginRight: "4px", // Espacio entre cada logo
                         marginTop: "1px"
                     }}
-                    title={`Click para ver el significado de ${uso}`}
+                    title={ptLabel("Click para ver el significado de {p0}", {p0: (uso)})}
                     onClick={() => setShowIconMeaning(uso)}
                 />
             ));
@@ -238,7 +240,7 @@ function EtiquetaNormativa() {
                     src={loadBrandLogosMantenimiento[mantenimiento]}
                     alt={mantenimiento}
                     className="w-9 h-4 mx-0 md:mx-1 cursor-pointer"
-                    title={`Click para ver el significado de ${mantenimiento}`}
+                    title={ptLabel("Click para ver el significado de {p0}", {p0: (mantenimiento)})}
                     onClick={() => setShowIconMeaning(mantenimiento)}
                 />
             ));
@@ -272,7 +274,7 @@ function EtiquetaNormativa() {
                             objectFit: "contain",
                             marginRight: "2px" // Espacio entre el logo y el nombre
                         }}
-                        title={`Click para ver el significado de ${uso}`}
+                        title={ptLabel("Click para ver el significado de {p0}", {p0: (uso)})}
                         onClick={() => setShowIconMeaning(uso)}
                     />
                     <span style={{ fontSize: "10px", marginBottom: " 12px", marginTop: "6px" }}>{uso}</span>
@@ -367,15 +369,11 @@ function EtiquetaNormativa() {
             <button
                 onClick={handlePrint}
                 className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700 transition duration-200"
-            >
-                Descargar Etiqueta de Libro
-            </button>
+            >{"" + ptLabel("Descargar Etiqueta de Libro") + " "}</button>
             <button
                 onClick={handleExportAsJPGDirect}
                 className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700 transition duration-200"
-            >
-                Descargar como JPG
-            </button>
+            >{"" + ptLabel("Descargar como JPG") + " "}</button>
         </div>
     );
 }

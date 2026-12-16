@@ -105,3 +105,14 @@ test('validación real: nuevos sin representante son bloqueados y clientes exist
     getFairRepresentative({username:'registrador'}, {representativeCode:'011'}, 'EXISTENTE')));
   assert.doesNotThrow(()=>requireFairNewClientRepresentative('EXISTENTE', {code:null}));
 });
+
+ test('Português: exportação de feiras preserva códigos e quantidades',()=>{
+ const sheets=[];
+ const fake={utils:{book_new:()=>({}),aoa_to_sheet:rows=>({rows}),encode_cell:({r,c})=>`${String.fromCharCode(65+c)}${r+1}`,book_append_sheet:(_wb,ws,name)=>sheets.push({name,ws})},write:()=>Buffer.from('xlsx-test')};
+ createFairRepresentativeWorkbook(buildFairRepresentativeReport(args),fake,'pt');
+ assert.deepEqual(sheets.map(s=>s.name),['Resumo','Carteira','Novos contactos','Pedidos de encomenda']);
+ assert.equal(sheets[1].ws.rows[4][0],'00012');
+ assert.equal(sheets[1].ws.rows[4][1],'ALFA');
+ assert.equal(sheets[1].ws.rows[4][5],'Sim');
+ assert.equal(sheets[1].ws.rows[4][7],1);
+ });

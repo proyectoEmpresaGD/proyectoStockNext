@@ -1,13 +1,17 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import React from 'react';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { previewDays } from '../../utils/vacationPlanner.js';
 import './VacationPlanner.css';
 
 export function VacationPlanner({balance:b, form, setForm, onSubmit, busy, onCalendar, english=false, error, referenceDay}) {
-    const t=(es,en)=>english?en:es;
+    const uiPt = useUiPortuguese();
+    const { language, t: translateLabel } = useLanguage();
+    const t=(es,en)=>language==='pt'?translateLabel(es):english?en:es;
     const cfg=b.configuracion;
     const result=previewDays(form,b,referenceDay);
     const open=cfg.permitir_solicitudes && b.year>=2027;
-    const format=day=>new Date(day+'T12:00:00Z').toLocaleDateString(english?'en-GB':'es-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+    const format=day=>new Date(day+'T12:00:00Z').toLocaleDateString(language==='pt'?'pt-PT':english?'en-GB':'es-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     const reasons={
         blocked:t('No puedes solicitar este periodo. Hay un bloqueo por ','You cannot request this period. Blocked for ')+(result.blocks||[]).map(r=>r.motivo||t('organización interna','company scheduling')).join(' · '),
         dates:t('Comprueba el orden de las fechas y el año.','Check the date order and year.'),
@@ -53,21 +57,22 @@ export function VacationPlanner({balance:b, form, setForm, onSubmit, busy, onCal
                 <p>{t('Al enviar se comprobarán los cupos y los bloqueos del equipo.','Team availability will be checked when submitting.')}</p>
                 <button disabled={busy || !result.valid}>{busy?t('Enviando…','Sending…'):t('Enviar solicitud','Submit request')}</button>
             </>:<p>{t('Puedes hacer cálculos. No se admiten solicitudes para este año.','You can plan ahead. Requests are not open for this year.')}</p>}
-            {error && <b role="alert">{error}</b>}
+            {error && <b role="alert">{uiPt(error)}</b>}
         </form>
     </div>;
 }
 
 export function HolidayList({balance:b,english=false}) {
-    const t=(es,en)=>english?en:es;
+    const { language, t: translateLabel } = useLanguage();
+    const t=(es,en)=>language==='pt'?translateLabel(es):english?en:es;
     const rows=[...b.festivos.map(r=>({...r,holiday:true})),...(b.configuracion.fechas_obligatorias||[]).map(d=>({fecha:b.year+'-'+d,descripcion:t('Día de empresa','Company day')}))].sort((a,c)=>a.fecha.localeCompare(c.fecha));
     return <section className="vp-holidays">
         <small>MONTILLA · {b.year}</small>
         <h2>{b.festivos.length} {t('festivos activos','active holidays')}</h2>
         <p>{t('Los festivos no gastan saldo. La empresa ya reserva los días obligatorios que caen en laborable.','Holidays are free. Mandatory workdays are already reserved in your balance.')}</p>
         <ul>{rows.map(r=><li key={r.fecha+!!r.holiday} className={r.holiday?'':'vp-fixed'}>
-            <time dateTime={r.fecha}>{new Date(r.fecha+'T12:00Z').toLocaleDateString(english?'en-GB':'es-ES',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}</time>
-            <strong>{r.descripcion||t('Festivo','Holiday')}</strong>
+            <time dateTime={r.fecha}>{new Date(r.fecha+'T12:00Z').toLocaleDateString(language==='pt'?'pt-PT':english?'en-GB':'es-ES',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}</time>
+            <strong>{language === 'pt' ? translateLabel(r.descripcion || 'Festivo') : r.descripcion || t('Festivo','Holiday')}</strong>
         </li>)}</ul>
     </section>;
 }

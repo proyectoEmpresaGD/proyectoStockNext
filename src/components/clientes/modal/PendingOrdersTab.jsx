@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../../i18n/LanguageContext.jsx';
 import { getActiveLocale, localeNumberFormatter } from '../../../i18n/locale.js';
 import LocalizedElement from '../../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../../i18n/TranslatedText.jsx';
@@ -20,6 +22,8 @@ const normalize = (text) => String(text || '').normalize('NFD')
 const orderNumber = (order) => [order.serie, order.numero].filter(Boolean).join(' · ') || 'Sin número';
 
 export default function PendingOrdersTab({ client }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const clientCode = client?.codclien;
     const [orders, setOrders] = useState([]);
@@ -130,7 +134,7 @@ export default function PendingOrdersTab({ client }) {
 
             {error && (
                 <div className="cjm-alert cjm-alert-error" role="alert">
-                    <p>{error}</p>
+                    <p>{uiPt(error)}</p>
                     <button type="button" onClick={refresh} className="mt-2 min-h-11 font-bold underline"><TranslatedText>Reintentar consulta</TranslatedText></button>
                 </div>
             )}
@@ -161,7 +165,7 @@ export default function PendingOrdersTab({ client }) {
                                 <span className="flex shrink-0 flex-col items-end gap-2">
                                     <span className="text-right">
                                         <span className="cjm-muted block text-xs"><TranslatedText>Importe de productos mostrados</TranslatedText></span>
-                                        <span className="block text-sm font-semibold tabular-nums text-[var(--cjm-primary-deep)] sm:text-base">{order.importePedido === null || order.importePedido === undefined ? 'Sin importe registrado' : money(order.importePedido)}{order.importePedido !== null && order.importePedido !== undefined && order.importeCalculado ? ' *' : ''}</span>
+                                        <span className="block text-sm font-semibold tabular-nums text-[var(--cjm-primary-deep)] sm:text-base">{order.importePedido === null || order.importePedido === undefined ? ptLabel("Sin importe registrado") : money(order.importePedido)}{order.importePedido !== null && order.importePedido !== undefined && order.importeCalculado ? ' *' : ''}</span>
                                     </span>
                                     {expanded ? <FiChevronUp aria-hidden="true" /> : <FiChevronDown aria-hidden="true" />}
                                 </span>
@@ -172,8 +176,8 @@ export default function PendingOrdersTab({ client }) {
                                         <div key={`${line.linea}-${index}`} className="rounded-xl border border-[var(--cjm-border)] bg-[var(--cjm-surface)] p-3">
                                             <div className="flex flex-wrap items-start justify-between gap-2">
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="break-words text-sm font-semibold app-text">{line.desprodu || line.codprodu || 'Producto sin descripción'}</p>
-                                                    <p className="cjm-muted mt-1 text-xs">{line.codprodu || 'Sin código'} <TranslatedText>· Línea</TranslatedText> {line.linea || '—'}</p>
+                                                    <p className="break-words text-sm font-semibold app-text">{line.desprodu || line.codprodu || ptLabel("Producto sin descripción")}</p>
+                                                    <p className="cjm-muted mt-1 text-xs">{line.codprodu || ptLabel("Sin código")} <TranslatedText>· Línea</TranslatedText> {line.linea || '—'}</p>
                                                 </div>
                                                 <span className="rounded-lg border border-[var(--cjm-primary-border)] bg-[var(--cjm-primary-soft)] px-2.5 py-1.5 text-sm font-bold tabular-nums text-[var(--cjm-primary-deep)]">
                                                     <TranslatedText>Pendiente</TranslatedText>
@@ -181,7 +185,7 @@ export default function PendingOrdersTab({ client }) {
                                             </div>
                                             <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[var(--cjm-border)] pt-3 text-sm sm:grid-cols-2">
                                                 <span><span className="cjm-muted block text-xs"><TranslatedText>Cantidad pedida</TranslatedText></span><strong className="app-text text-base tabular-nums">{quantity(line.cantidad)}</strong></span>
-                                                <span><span className="cjm-muted block text-xs"><TranslatedText>Importe del artículo</TranslatedText></span><strong className="app-text text-base tabular-nums">{line.importePedido === null || line.importePedido === undefined ? 'Sin importe registrado' : money(line.importePedido)}{line.importePedido !== null && line.importePedido !== undefined && line.importeCalculado ? ' *' : ''}</strong></span>
+                                                <span><span className="cjm-muted block text-xs"><TranslatedText>Importe del artículo</TranslatedText></span><strong className="app-text text-base tabular-nums">{line.importePedido === null || line.importePedido === undefined ? ptLabel("Sin importe registrado") : money(line.importePedido)}{line.importePedido !== null && line.importePedido !== undefined && line.importeCalculado ? ' *' : ''}</strong></span>
                                             </div>
                                         </div>
                                     ))}

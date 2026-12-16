@@ -64,8 +64,8 @@ test('receipt and warehouse metric use correct contextual translations', () => {
     assert.match(page, /translationKey=\{option\.key === "ticket_medio" \? "ticket_medio_por_cliente"/);
     assert.match(page, /translationKeys=\{\{ label: "ticket_medio_por_cliente" \}\}/);
   }
-  assert.match(text, /language === 'en' && translationKey/);
-  assert.match(attrs, /language === 'en' && translationKeys\?\.\[key\]/);
+  assert.match(text, /language !== 'es' && translationKey/);
+  assert.match(attrs, /language !== 'es' && translationKeys\?\.\[key\]/);
 });
 
 test('UK spelling and official business wording are consistent', () => {

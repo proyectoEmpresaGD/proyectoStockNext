@@ -30,7 +30,7 @@ export const createCatalogosRouter = ({ pool }) => {
       if (!productos.length) {
         return res.status(404).json({ message: 'No hay artículos que coincidan con los filtros seleccionados.' });
       }
-      const archivo = await crearLibroCatalogos(productos, filtros, incluirObsoletos);
+      const archivo = await crearLibroCatalogos(productos, filtros, incluirObsoletos, { language: req.query.language === 'pt' ? 'pt' : 'es' });
       const fecha = new Date().toISOString().slice(0, 10);
       const etiqueta = filtros.tipo === 'todos' ? 'completo' : filtros.tipo;
       res.set({

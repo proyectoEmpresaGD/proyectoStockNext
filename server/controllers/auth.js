@@ -685,7 +685,7 @@ export class AuthController {
         if (codrepres !== undefined) dataToUpdate.codrepres = normalizeCodrepres(codrepres);
         if (route_access !== undefined && isAdmin) dataToUpdate.route_access = route_access;
         if (idioma !== undefined) {
-            if (!['es', 'en'].includes(idioma)) {
+            if (!['es', 'en', 'pt'].includes(idioma)) {
                 return res.status(400).json({ message: 'Idioma no válido' });
             }
             dataToUpdate.idioma = idioma;

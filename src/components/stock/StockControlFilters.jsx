@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useMemo, useRef, useState, useEffect } from 'react';
@@ -24,6 +26,8 @@ const normalizeOption = (option) => ({
 });
 
 function SearchableSelect({ label, value, options, placeholder, emptyLabel, loading, onChange }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const wrapperRef = useRef(null);
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -60,7 +64,7 @@ function SearchableSelect({ label, value, options, placeholder, emptyLabel, load
 
     return (
         <label ref={wrapperRef} className="relative flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
-            {label}
+            {uiPt(label)}
             <div className="relative">
                 <input
                     type="search"
@@ -73,7 +77,7 @@ function SearchableSelect({ label, value, options, placeholder, emptyLabel, load
                         setQuery(event.target.value);
                         setOpen(true);
                     }}
-                    placeholder={loading ? 'Cargando...' : placeholder}
+                    placeholder={loading ? ptLabel("Cargando...") : uiPt(placeholder)}
                     className="cjm-input min-h-11 w-full rounded-xl px-3 py-2.5 pr-9"
                     aria-expanded={open}
                 />
@@ -83,7 +87,7 @@ function SearchableSelect({ label, value, options, placeholder, emptyLabel, load
                         className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         onPointerDown={(event) => event.preventDefault()}
                         onClick={clear}
-                        aria-label={`Limpiar ${label}`}
+                        aria-label={ptLabel("Limpiar {p0}", {p0: (label)})}
                     >
                         ×
                     </button>
@@ -99,7 +103,7 @@ function SearchableSelect({ label, value, options, placeholder, emptyLabel, load
                             onPointerDown={(event) => event.preventDefault()}
                             onClick={clear}
                         >
-                            {emptyLabel}
+                            {uiPt(emptyLabel)}
                         </button>
                         {visible.length === 0 && (
                             <p className="px-3 py-3 text-sm text-slate-400"><TranslatedText>No hay coincidencias.</TranslatedText></p>
@@ -128,9 +132,10 @@ function SearchableSelect({ label, value, options, placeholder, emptyLabel, load
 }
 
 function SelectField({ id, label, value, options, onChange }) {
+    const uiPt = useUiPortuguese();
     return (
         <label htmlFor={id} className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
-            {label}
+            {uiPt(label)}
             <select
                 id={id}
                 value={value}
@@ -138,7 +143,7 @@ function SelectField({ id, label, value, options, onChange }) {
                 className="cjm-input min-h-11 w-full rounded-xl px-3 py-2.5"
             >
                 {options.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
+                    <option key={option.value} value={option.value}>{uiPt(option.label)}</option>
                 ))}
             </select>
         </label>
@@ -157,6 +162,7 @@ function StockControlFilters({
     token,
     rows,
 }) {
+    const ptLabel = usePortugueseLabel();
     return (
         <section className="cjm-toolbar stock-control-filters">
             <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -174,9 +180,7 @@ function StockControlFilters({
 
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                     <button type="button" onClick={onReset} className="cjm-ghost-button min-h-11">
-                        <RotateCcw size={17} aria-hidden="true" />
-                        Limpiar
-                    </button>
+                        <RotateCcw size={17} aria-hidden="true" />{"" + ptLabel("Limpiar") + " "}</button>
                     <button type="button" onClick={onApply} className="cjm-primary-button min-h-11">
                         {loading ? <RefreshCw size={17} className="animate-spin" aria-hidden="true" /> : <Search size={17} aria-hidden="true" />}
                         <TranslatedText>Ver resultados</TranslatedText>

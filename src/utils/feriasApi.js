@@ -35,8 +35,9 @@ export async function requestFerias({path,token,options={},apiBase='',fetchImpl=
 }
 
 /** Descarga autorizada: la API comprueba en el servidor la cartera del representante. */
-export async function downloadFeriasReport({fair,representative,token,apiBase='',fetchImpl=fetch}) {
+export async function downloadFeriasReport({fair,representative,token,language='es',apiBase='',fetchImpl=fetch}) {
   const query=new URLSearchParams({feria:fair,representante:representative});
+  if(language==='pt') query.set('language','pt');
   let response;
   try {
     response=await fetchImpl(feriasUrl(`/informes/excel?${query}`,apiBase),{

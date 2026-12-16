@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
@@ -10,6 +11,7 @@ export default function SgaSuggestInput({
     value, onChange, options = [], getKey, getLabel, getDetail, onSelect,
     placeholder = 'Buscar…', label = 'Buscar', showSuggestions = true,
 }) {
+    const uiPt = useUiPortuguese();
     const id = useId();
     const ref = useRef(null);
     const [open, setOpen] = useState(false);
@@ -33,7 +35,7 @@ export default function SgaSuggestInput({
     };
 
     return <div ref={ref} className="sga-suggest sga-search-autocomplete">
-        <label htmlFor={`${id}-input`}>{label}</label>
+        <label htmlFor={`${id}-input`}>{uiPt(label)}</label>
         <div className="sga-suggest-input sga-suggest-input--plain">
             <Search size={22} aria-hidden="true"/>
             <input id={`${id}-input`} type="search" autoComplete="off" enterKeyHint="search"

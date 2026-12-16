@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import { useEffect, useMemo, useState } from 'react';
@@ -19,6 +20,7 @@ const buildYearOptions = () => {
 const normalizeView = (value) => (value === 'global' ? 'global' : DEFAULT_VIEW);
 
 export default function MapasFacturacionPage() {
+    const ptLabel = usePortugueseLabel();
   const [searchParams, setSearchParams] = useSearchParams();
   const [anio, setAnio] = useState(DEFAULT_YEAR);
   const [metric, setMetric] = useState('facturacion_total');
@@ -64,9 +66,7 @@ export default function MapasFacturacionPage() {
         <section className="mb-5 overflow-hidden rounded-3xl border border-slate-800 bg-slate-950 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 p-6 text-white shadow-xl">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] text-blue-200">
-                Analítica geográfica
-              </p>
+              <p className="text-sm font-semibold uppercase tracking-[0.25em] text-blue-200">{"" + ptLabel("Analítica geográfica") + " "}</p>
               <h1 className="mt-2 text-3xl font-bold text-white"><TranslatedText>Mapas de facturación</TranslatedText></h1>
               <p className="mt-2 max-w-3xl text-sm text-slate-200">
                 <TranslatedText>Consulta la misma facturación por provincias de España o por países. El año,
@@ -75,9 +75,7 @@ export default function MapasFacturacionPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <label className="text-sm font-medium text-slate-200" htmlFor="anio-mapas-facturacion">
-                Año
-              </label>
+              <label className="text-sm font-medium text-slate-200" htmlFor="anio-mapas-facturacion">{"" + ptLabel("Año") + " "}</label>
               <select
                 id="anio-mapas-facturacion"
                 value={anio}
@@ -128,8 +126,8 @@ export default function MapasFacturacionPage() {
               onClick={() => setAmountMode((mode) => (mode === 'total' ? 'bruto' : 'total'))}
               aria-pressed={amountMode === 'total'}
               title={amountMode === 'total'
-                ? 'Volver al importe original sin IVA ni portes (impbruto)'
-                : 'Mostrar el total final con impuestos y portes (imptotal)'}
+                ? ptLabel("Volver al importe original sin IVA ni portes (impbruto)")
+                : ptLabel("Mostrar el total final con impuestos y portes (imptotal)")}
               className={`w-full rounded-2xl border px-4 py-3 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:w-auto sm:min-w-[270px] ${
                 amountMode === 'total'
                   ? 'border-blue-300 bg-blue-700 text-white hover:bg-blue-600'
@@ -137,7 +135,7 @@ export default function MapasFacturacionPage() {
               }`}
             >
               <span className="flex items-center justify-between gap-3">
-                <span>{amountMode === 'total' ? 'Total con IVA y portes' : 'Mostrar total con IVA y portes'}</span>
+                <span>{amountMode === 'total' ? ptLabel("Total con IVA y portes") : ptLabel("Mostrar total con IVA y portes")}</span>
                 <span aria-hidden="true" className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full ${amountMode === 'total' ? 'bg-blue-300' : 'bg-slate-300'}`}>
                   <span
                     className={`absolute h-[18px] w-[18px] rounded-full bg-white shadow-sm transition-transform ${amountMode === 'total' ? 'translate-x-6' : 'translate-x-1'}`}
@@ -145,20 +143,20 @@ export default function MapasFacturacionPage() {
                 </span>
               </span>
               <span className={`mt-1 block text-xs font-normal ${amountMode === 'total' ? 'text-blue-100' : 'text-slate-500'}`}>
-                {amountMode === 'total' ? 'Activado · imptotal' : 'Desactivado · impbruto'}
+                {amountMode === 'total' ? ptLabel("Activado · imptotal") : ptLabel("Desactivado · impbruto")}
               </span>
             </button>
           </div>
           <p className="mt-3 text-xs text-blue-100" role="status">
             {amountMode === 'total'
-              ? 'Los mapas muestran importes finales con IVA y portes, según imptotal del ERP.'
-              : 'Los mapas muestran los importes originales sin IVA ni portes, según impbruto del ERP.'}
+              ? ptLabel("Los mapas muestran importes finales con IVA y portes, según imptotal del ERP.")
+              : ptLabel("Los mapas muestran los importes originales sin IVA ni portes, según impbruto del ERP.")}
           </p>
         </section>
 
         {filtersError && (
           <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            {filtersError}<TranslatedText>. El mapa continuará mostrando todas las series.</TranslatedText>
+            {ptLabel(filtersError)}<TranslatedText>. El mapa continuará mostrando todas las series.</TranslatedText>
           </div>
         )}
 
@@ -168,7 +166,7 @@ export default function MapasFacturacionPage() {
           onChange={setSelectedSeries}
         />
 
-        <div role="tabpanel" aria-label={activeView === 'spain' ? 'Mapa de España' : 'Mapa global'}>
+        <div role="tabpanel" aria-label={activeView === 'spain' ? ptLabel("Mapa de España") : 'Mapa global'}>
           {activeView === 'spain' ? (
             <MapaEspaña
               key={`spain-${anio}-${amountMode}-${selectedSeries.join(',')}`}

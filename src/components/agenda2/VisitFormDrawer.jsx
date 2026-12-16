@@ -1,3 +1,6 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { getActiveLocale } from '../../i18n/locale.js';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
@@ -73,6 +76,8 @@ const objectiveSuggestions = [
 ];
 
 export default function VisitFormDrawer({ open, token, users, currentUser, visit, initialDate, initialClient, onClose, onSaved }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const editing = Boolean(visit?.id);
     const [client, setClient] = useState(null);
     const [form, setForm] = useState({});
@@ -199,7 +204,7 @@ export default function VisitFormDrawer({ open, token, users, currentUser, visit
             } else {
                 saved = await agendaClient.createVisit(token, visitPayload);
             }
-            toast.success(editing ? 'Visita actualizada' : recordCompleted ? 'Visita realizada registrada en el historial' : 'Visita creada correctamente');
+            toast.success(ptNotify(editing ? 'Visita actualizada' : recordCompleted ? 'Visita realizada registrada en el historial' : 'Visita creada correctamente'));
             onSaved?.(saved);
             onClose?.();
         } catch (requestError) {
@@ -214,13 +219,13 @@ export default function VisitFormDrawer({ open, token, users, currentUser, visit
             <button type="button" onClick={onClose} className="cjm-icon-button min-h-11 rounded-xl px-5 font-medium" disabled={saving}><TranslatedText>Cancelar</TranslatedText></button>
             <button type="button" onClick={handleSubmit} className="cjm-primary-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 font-semibold" disabled={saving}>
                 {recordCompleted && !editing ? <CheckCircle2 size={17} /> : <Save size={17} />}
-                {saving ? 'Guardando…' : editing ? 'Guardar cambios' : recordCompleted ? 'Registrar visita realizada' : 'Crear visita'}
+                {saving ? ptLabel("Guardando…") : editing ? ptLabel("Guardar cambios") : recordCompleted ? ptLabel("Registrar visita realizada") : ptLabel("Crear visita")}
             </button>
         </div>
     );
 
     return (
-        <LocalizedElement><AgendaDrawer open={open} onClose={onClose} title={editing ? 'Editar visita' : 'Nueva visita'} eyebrow="Agenda comercial" footer={footer} size="xl">
+        <LocalizedElement><AgendaDrawer open={open} onClose={onClose} title={ptLabel(editing ? 'Editar visita' : 'Nueva visita')} eyebrow="Agenda comercial" footer={footer} size="xl">
             <div className="agenda2-form-grid">
                 {!editing && (
                     <section className="agenda2-form-section sm:col-span-2 agenda2-completed-toggle-section">
@@ -251,7 +256,7 @@ export default function VisitFormDrawer({ open, token, users, currentUser, visit
                         </label>
                         <div className="agenda2-objective-suggestions sm:col-span-2">
                             <span><Sparkles size={14} /> <TranslatedText>Objetivos frecuentes</TranslatedText></span>
-                            <div>{objectiveSuggestions.map((label) => <button type="button" key={label} onClick={() => setField('titulo', label)} disabled={saving}>{label}</button>)}</div>
+                            <div>{objectiveSuggestions.map((label) => <button type="button" key={label} onClick={() => setField('titulo', label)} disabled={saving}>{uiPt(label)}</button>)}</div>
                         </div>
                         <label className="agenda2-field sm:col-span-2">
                             <span><TranslatedText>Descripción y preparación</TranslatedText></span>
@@ -282,22 +287,22 @@ export default function VisitFormDrawer({ open, token, users, currentUser, visit
                             {form.fecha && <small className="cjm-muted"><TranslatedText>Final previsto:</TranslatedText> {endLabel}</small>}
                         </label>
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <label className="agenda2-field"><span><TranslatedText>Tipo</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.tipo || 'visita'} onChange={(event) => setField('tipo', event.target.value)} disabled={saving}>{VISIT_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-                            <label className="agenda2-field"><span><TranslatedText>Prioridad</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.prioridad || 'media'} onChange={(event) => setField('prioridad', event.target.value)} disabled={saving}>{PRIORITIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+                            <label className="agenda2-field"><span><TranslatedText>Tipo</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.tipo || 'visita'} onChange={(event) => setField('tipo', event.target.value)} disabled={saving}>{VISIT_TYPES.map((item) => <option key={item.value} value={item.value}>{uiPt(item.label)}</option>)}</select></label>
+                            <label className="agenda2-field"><span><TranslatedText>Prioridad</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.prioridad || 'media'} onChange={(event) => setField('prioridad', event.target.value)} disabled={saving}>{PRIORITIES.map((item) => <option key={item.value} value={item.value}>{uiPt(item.label)}</option>)}</select></label>
                         </div>
                         <TeamSelect users={users} value={form.assigned_to} onChange={(value) => setField('assigned_to', value)} disabled={saving} allowEmpty={false} />
                     </div>
                 </section>
 
                 <section className="agenda2-form-section">
-                    <div className="agenda2-section-heading"><span>{recordCompleted ? <CheckCircle2 size={19} /> : <BellRing size={19} />}</span><div><h3>{recordCompleted ? 'Resultado y seguimiento' : 'Aviso y seguimiento'}</h3><p><TranslatedText>{recordCompleted ? 'Deja registrado qué ocurrió y cuál es el siguiente paso.' : 'Configura un aviso y añade una próxima acción solo cuando sea necesaria.'}</TranslatedText></p></div></div>
+                    <div className="agenda2-section-heading"><span>{recordCompleted ? <CheckCircle2 size={19} /> : <BellRing size={19} />}</span><div><h3>{recordCompleted ? ptLabel("Resultado y seguimiento") : ptLabel("Aviso y seguimiento")}</h3><p><TranslatedText>{recordCompleted ? 'Deja registrado qué ocurrió y cuál es el siguiente paso.' : 'Configura un aviso y añade una próxima acción solo cuando sea necesaria.'}</TranslatedText></p></div></div>
                     <div className="mt-5 grid gap-4">
                         {recordCompleted && !editing && (
                             <label className="agenda2-field"><span><TranslatedText>Resultado de la visita</TranslatedText></span><LocalizedElement><textarea className="cjm-input min-h-28 rounded-xl px-3 py-3 text-base" value={completedResult} onChange={(event) => setCompletedResult(event.target.value)} placeholder="Qué se habló, qué necesita el cliente y qué se acordó" disabled={saving} /></LocalizedElement></label>
                         )}
                         {!editing && !recordCompleted && (
                             <>
-                                <label className="agenda2-field"><span><TranslatedText>Recordatorio</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={reminderMode} onChange={(event) => { setReminderMode(event.target.value); setReminderTouched(true); }} disabled={saving}>{reminderOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+                                <label className="agenda2-field"><span><TranslatedText>Recordatorio</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={reminderMode} onChange={(event) => { setReminderMode(event.target.value); setReminderTouched(true); }} disabled={saving}>{reminderOptions.map((item) => <option key={item.value} value={item.value}>{uiPt(item.label)}</option>)}</select></label>
                                 {reminderMode === 'custom' && <label className="agenda2-field"><span><TranslatedText>Fecha del aviso</TranslatedText></span><div className="agenda2-native-date"><input type="datetime-local" value={customReminder} onChange={(event) => setCustomReminder(event.target.value)} disabled={saving} /></div></label>}
                             </>
                         )}
@@ -313,7 +318,7 @@ export default function VisitFormDrawer({ open, token, users, currentUser, visit
                     </div>
                 </section>
             </div>
-            {error && <div className="agenda2-error mt-5" role="alert">{error}</div>}
+            {error && <div className="agenda2-error mt-5" role="alert">{uiPt(error)}</div>}
         </AgendaDrawer></LocalizedElement>
     );
 }

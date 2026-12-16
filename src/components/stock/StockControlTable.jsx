@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import { getActiveLocale } from '../../i18n/locale.js';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -14,15 +16,17 @@ import {
 } from './stockControlUtils';
 
 function StatusBadge({ product }) {
+    const uiPt = useUiPortuguese();
     const meta = getStatusMeta(getStockStatus(product));
     return (
         <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${meta.badgeClass}`}>
-            {meta.label}
+            {uiPt(meta.label)}
         </span>
     );
 }
 
 function PlanControl({ product, horizon, planItem, onTogglePlan, onQuantityChange, compact = false }) {
+    const ptLabel = usePortugueseLabel();
     const suggested = getSuggestedOrder(product, horizon);
     const selected = Boolean(planItem);
 
@@ -51,7 +55,7 @@ function PlanControl({ product, horizon, planItem, onTogglePlan, onQuantityChang
                         value={planItem.quantity}
                         onChange={(event) => onQuantityChange(product.codprodu, event.target.value)}
                         className="cjm-input h-10 w-24 rounded-xl px-2 text-right tabular-nums"
-                        aria-label={`Cantidad planificada para ${product.desprodu || product.codprodu}`}
+                        aria-label={ptLabel("Cantidad planificada para {p0}", {p0: (product.desprodu || product.codprodu)})}
                     />
                 </label>
             )}
@@ -64,6 +68,8 @@ function PlanControl({ product, horizon, planItem, onTogglePlan, onQuantityChang
 }
 
 function ProductMobileCard({ product, horizon, planItem, onTogglePlan, onQuantityChange, onOpenDetails }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const statusMeta = getStatusMeta(getStockStatus(product));
     const risk = getRiskByLeadTime(product);
     const suggested = getSuggestedOrder(product, horizon);
@@ -76,9 +82,9 @@ function ProductMobileCard({ product, horizon, planItem, onTogglePlan, onQuantit
                         <StatusBadge product={product} />
                         <span className="text-xs font-semibold text-slate-500">{product.codprodu}</span>
                     </div>
-                    <h3 className="mt-2 text-base font-semibold text-slate-900">{product.desprodu || 'Sin descripción'}</h3>
+                    <h3 className="mt-2 text-base font-semibold text-slate-900">{product.desprodu || ptLabel("Sin descripción")}</h3>
                     <p className="mt-1 text-sm text-slate-500">
-                        {product.nombre_proveedor || product.codprove || 'Proveedor sin asignar'}
+                        {product.nombre_proveedor || product.codprove || ptLabel("Proveedor sin asignar")}
                         {product.nombre_familia ? ` · ${product.nombre_familia}` : ''}
                     </p>
                 </div>
@@ -86,7 +92,7 @@ function ProductMobileCard({ product, horizon, planItem, onTogglePlan, onQuantit
                     type="button"
                     onClick={() => onOpenDetails(product)}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50"
-                    aria-label={`Ver detalle de ${product.desprodu || product.codprodu}`}
+                    aria-label={ptLabel("Ver detalle de {p0}", {p0: (product.desprodu || product.codprodu)})}
                 >
                     <BarChart3 size={19} aria-hidden="true" />
                 </button>
@@ -94,7 +100,7 @@ function ProductMobileCard({ product, horizon, planItem, onTogglePlan, onQuantit
 
             {risk && (
                 <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                    <strong>{risk.label}:</strong> {risk.description}
+                    <strong>{uiPt(risk.label)}:</strong> {uiPt(risk.description)}
                 </div>
             )}
 
@@ -165,6 +171,8 @@ function StockControlTable({
     onQuantityChange,
     onOpenDetails,
 }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     if (!rows.length) {
         return (
             <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
@@ -208,9 +216,9 @@ function StockControlTable({
                                         onClick={onTogglePendingServeSort}
                                         className={`inline-flex min-h-10 w-full items-center justify-end gap-1.5 rounded-md px-1 font-semibold transition hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${sortBy?.startsWith('pendingServe') ? 'text-blue-700' : 'text-slate-700'}`}
                                         aria-label={sortBy === 'pendingServeDesc'
-                                            ? 'Pendiente de servir: ordenar de menor a mayor'
-                                            : 'Pendiente de servir: ordenar de mayor a menor'}
-                                        title={sortBy === 'pendingServeDesc' ? 'Ordenar de menor a mayor' : 'Ordenar de mayor a menor'}
+                                            ? uiPt('Pendiente de servir: ordenar de menor a mayor')
+                                            : uiPt('Pendiente de servir: ordenar de mayor a menor')}
+                                        title={sortBy === 'pendingServeDesc' ? uiPt('Ordenar de menor a mayor') : uiPt('Ordenar de mayor a menor')}
                                     >
                                         <TranslatedText>Pendiente de servir</TranslatedText>
                                         {sortBy === 'pendingServeDesc'
@@ -242,7 +250,7 @@ function StockControlTable({
                                                 <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${getStockStatus(product) === 'immediate' ? 'bg-rose-500' : getStockStatus(product) === 'upcoming' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                                                 <div className="min-w-0">
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <strong className="text-slate-900">{product.desprodu || 'Sin descripción'}</strong>
+                                                        <strong className="text-slate-900">{product.desprodu || ptLabel("Sin descripción")}</strong>
                                                         <StatusBadge product={product} />
                                                     </div>
                                                     <p className="mt-1 text-xs text-slate-500">
@@ -251,8 +259,8 @@ function StockControlTable({
                                                         {product.codmarca ? ` · ${product.codmarca}` : ''}
                                                     </p>
                                                     {risk && (
-                                                        <p className="mt-2 max-w-[280px] text-xs font-medium text-rose-700" title={risk.description}>
-                                                            {risk.label}<TranslatedText>: cobertura menor al plazo de entrega</TranslatedText>
+                                                        <p className="mt-2 max-w-[280px] text-xs font-medium text-rose-700" title={uiPt(risk.description)}>
+                                                            {uiPt(risk.label)}<TranslatedText>: cobertura menor al plazo de entrega</TranslatedText>
                                                         </p>
                                                     )}
                                                 </div>
@@ -260,7 +268,7 @@ function StockControlTable({
                                         </td>
                                         <td>
                                             <p className="max-w-[190px] truncate font-medium text-slate-700" title={product.nombre_proveedor || product.codprove || ''}>
-                                                {product.nombre_proveedor || product.codprove || 'Sin proveedor'}
+                                                {product.nombre_proveedor || product.codprove || ptLabel("Sin proveedor")}
                                             </p>
                                             {toNumber(product.lead_time_days) > 0 && (
                                                 <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">

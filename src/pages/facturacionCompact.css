@@ -1,0 +1,31 @@
+.facturacion-compact .billing-nav,.facturacion-compact .billing-subnav{display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:1px solid #94a3b844;padding:.15rem 0}
+.facturacion-compact .billing-nav button,.facturacion-compact .billing-subnav button{padding:.65rem .9rem;font-size:.875rem;font-weight:600;border:0;border-bottom:2px solid transparent;background:transparent;color:inherit;cursor:pointer}
+.facturacion-compact .billing-nav button[aria-pressed=true],.facturacion-compact .billing-subnav button[aria-pressed=true]{border-bottom-color:#0d9488;color:inherit;background:#0d948814}
+.facturacion-compact .billing-disclosure{border:1px solid #94a3b844;border-radius:12px;padding:.65rem .85rem;margin:.5rem 0}
+.facturacion-compact .billing-disclosure summary{cursor:pointer;font-size:.85rem;font-weight:600;padding:.25rem 0}
+.facturacion-compact .billing-disclosure[open]>summary{margin-bottom:.75rem}
+.facturacion-compact .billing-disclosure>div+div{margin-top:.75rem}
+.facturacion-compact .facturacion-kpi{padding: .85rem 1rem;border-radius:12px;box-shadow:none}
+.facturacion-compact .facturacion-card{border-radius:12px;box-shadow:none}
+.facturacion-compact .facturacion-data-table th,.facturacion-compact .facturacion-data-table td{padding-top:.6rem;padding-bottom:.6rem}
+.facturacion-compact button:focus-visible,.facturacion-compact summary:focus-visible{outline:2px solid #0d9488;outline-offset:3px}
+.facturacion-compact .facturacion-kpi .tabular-nums{overflow-wrap:anywhere}
+
+/* Compact financial workspace, scoped to this module only. */
+.facturacion-compact .billing-primary-filters{display:grid;grid-template-columns:minmax(110px,.65fr) minmax(240px,1.4fr) minmax(260px,1.6fr);gap:16px;align-items:end}
+.facturacion-compact .billing-field-label{display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:inherit;opacity:.75}
+.facturacion-compact .billing-primary-filters select{border:1px solid #94a3b855;border-radius:9px;padding:9px 12px;background:transparent;color:inherit;max-width:100%;font-size:13px}
+.facturacion-compact .billing-compare-controls{display:flex;flex-wrap:wrap;gap:6px}
+.facturacion-compact .billing-period{font-size:12px;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+.facturacion-compact .billing-header-tools{align-self:flex-start;max-width:360px;min-width:190px;margin:0}
+.facturacion-compact .billing-summary-chart{display:block;min-width:0}
+.facturacion-compact .billing-summary-breakdown{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.facturacion-compact .billing-nav{gap:4px;padding:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+.facturacion-compact .billing-nav button{white-space:nowrap;padding:12px 16px;font-weight:500}
+.facturacion-compact .billing-nav button[aria-pressed=true]{background:transparent;color:#0d9488;font-weight:700}
+.facturacion-compact .facturacion-kpi{min-height:98px;border:1px solid #94a3b833}
+.facturacion-compact .facturacion-filter-panel{padding:14px 18px;border-radius:14px;box-shadow:none}
+.facturacion-compact .billing-disclosure{border-color:#94a3b833;background:transparent}
+.facturacion-compact .cjm-module-hero{border-radius:14px;box-shadow:none}
+@media(max-width:1050px){.facturacion-compact .billing-primary-filters{grid-template-columns:1fr 1fr}.facturacion-compact .billing-primary-filters>div:last-child{grid-column:1/-1}}
+@media(max-width:650px){.facturacion-compact .billing-primary-filters,.facturacion-compact .billing-summary-breakdown{grid-template-columns:1fr}.facturacion-compact .billing-header-tools{max-width:100%;width:100%}.facturacion-compact .billing-nav button{padding:10px 12px}}

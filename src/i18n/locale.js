@@ -1,6 +1,9 @@
 /** UI presentation locale only. Never change stored dates, quantities or ERP identifiers. */
 export function getActiveLocale() {
-  return typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'es-ES';
+  return localeForLanguage(typeof document !== 'undefined' ? document.documentElement.lang : 'es');
+}
+export function localeForLanguage(language) {
+  return language === 'pt' ? 'pt-PT' : language === 'en' ? 'en-GB' : 'es-ES';
 }
 // Reuse expensive Intl formatters on large stock and analytics tables.
 const formatters = new Map();

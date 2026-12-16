@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import React, { useEffect, useId, useRef } from 'react';
 import { keepFocusInside } from '../../utils/keyboardFocus.js';
 import { FiAlertTriangle } from 'react-icons/fi';
@@ -15,6 +16,7 @@ export default function ConfirmDialog({
     destructive = false,
     error = null,
 }) {
+    const uiPt = useUiPortuguese();
     const { t } = useLanguage();
     const titleId = useId();
     const messageId = useId();
@@ -81,9 +83,9 @@ export default function ConfirmDialog({
                         {t(title)}
                     </h2>
                     <p id={messageId} className="cjm-muted cjm-confirm-message mt-2 text-sm leading-6">
-                        {typeof message === 'string' ? t(message) : message}
+                        {typeof message === 'string' ? t(message) : uiPt(message)}
                     </p>
-                    {error && <p role="alert" className="cjm-confirm-error mt-4 rounded-xl px-3 py-2 text-sm leading-6">{typeof error === 'string' ? t(error) : error}</p>}
+                    {error && <p role="alert" className="cjm-confirm-error mt-4 rounded-xl px-3 py-2 text-sm leading-6">{typeof error === 'string' ? t(error) : uiPt(error)}</p>}
                     <div className="sr-only" role="status" aria-live="polite">{loading ? t('Procesando…') : ''}</div>
                 </div>
 

@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -23,9 +25,10 @@ function visitTypeLabel(type) {
 }
 
 function SummaryItem({ label, value, detail, tone = '' }) {
+    const uiPt = useUiPortuguese();
     return (
         <div className={`agenda2-client-summary-item ${tone ? `agenda2-client-summary-${tone}` : ''}`}>
-            <span>{label}</span>
+            <span>{uiPt(label)}</span>
             <strong>{value}</strong>
             {detail && <small>{detail}</small>}
         </div>
@@ -43,6 +46,8 @@ export default function ClientVisitHistory({
     onLoaded,
     compact = false,
 }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [visits, setVisits] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -115,13 +120,12 @@ export default function ClientVisitHistory({
                     </div>
                     {onNewVisit && (
                         <button type="button" className="cjm-primary-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={onNewVisit}>
-                            <Plus size={17} /> Nueva visita
-                        </button>
+                            <Plus size={17} />{" " + ptLabel("Nueva visita") + " "}</button>
                     )}
                 </div>
                 <div className="agenda2-client-summary-grid">
-                    <SummaryItem label="Total" value={visits.length} detail="registros" />
-                    <SummaryItem label="Pendientes" value={summary.active.length} detail={summary.overdue.length ? `${summary.overdue.length} atrasadas` : 'al día'} tone={summary.overdue.length ? 'danger' : 'brand'} />
+                    <SummaryItem label="Total" value={visits.length} detail={ptLabel("registros")} />
+                    <SummaryItem label={ptLabel("Pendientes")} value={summary.active.length} detail={summary.overdue.length ? ptLabel("{p0} atrasadas", {p0: (summary.overdue.length)}) : ptLabel("al día")} tone={summary.overdue.length ? 'danger' : 'brand'} />
                     <LocalizedElement><SummaryItem label="Completadas" value={summary.completed.length} detail={summary.lastCompleted ? `Última: ${formatDateTime(summary.lastCompleted.fecha)}` : 'sin visitas realizadas'} tone="success" /></LocalizedElement>
                     <LocalizedElement><SummaryItem label="Próxima" value={summary.next ? formatDateTime(summary.next.fecha) : '—'} detail={summary.next?.titulo || 'sin visita planificada'} /></LocalizedElement>
                 </div>
@@ -142,8 +146,7 @@ export default function ClientVisitHistory({
                             <LocalizedElement><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar en el historial" /></LocalizedElement>
                         </label>
                         <LocalizedElement><button type="button" className="cjm-icon-button inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm" onClick={() => { setQuery(''); setFilter('all'); setShowAll(false); }} aria-label="Restablecer filtros">
-                            <RotateCcw size={15} /> Limpiar
-                        </button></LocalizedElement>
+                            <RotateCcw size={15} />{" " + ptLabel("Limpiar") + " "}</button></LocalizedElement>
                     </div>
                 </div>
                 <div className="agenda2-card-content">
@@ -154,11 +157,11 @@ export default function ClientVisitHistory({
                             ['completed', `Completadas (${summary.completed.length})`],
                             ['cancelled', `Canceladas (${summary.cancelled.length})`],
                         ].map(([value, label]) => (
-                            <button type="button" key={value} className={filter === value ? 'active' : ''} onClick={() => { setFilter(value); setShowAll(false); }}>{label}</button>
+                            <button type="button" key={value} className={filter === value ? 'active' : ''} onClick={() => { setFilter(value); setShowAll(false); }}>{uiPt(label)}</button>
                         ))}
                     </div></LocalizedElement>
 
-                    {error && <div className="agenda2-error mt-4" role="alert">{error}</div>}
+                    {error && <div className="agenda2-error mt-4" role="alert">{uiPt(error)}</div>}
 
                     {visible.length ? (
                         <div className="agenda2-client-timeline mt-4">

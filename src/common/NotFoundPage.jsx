@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import React from 'react';
 import { ArrowLeft, Home, MapPinned } from 'lucide-react';
@@ -5,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import PageShell from './PageShell.jsx';
 
 export default function NotFoundPage() {
+    const ptLabel = usePortugueseLabel();
     const navigate = useNavigate();
 
     return (
@@ -20,13 +22,9 @@ export default function NotFoundPage() {
                 </p>
                 <div className="mx-auto mt-7 grid max-w-md gap-2 sm:grid-cols-2">
                     <button type="button" onClick={() => navigate(-1)} className="cjm-ghost-button">
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                        Volver
-                    </button>
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />{"" + ptLabel("Volver") + " "}</button>
                     <Link to="/" className="cjm-primary-button">
-                        <Home className="h-4 w-4" aria-hidden="true" />
-                        Ir al inicio
-                    </Link>
+                        <Home className="h-4 w-4" aria-hidden="true" />{"" + ptLabel("Ir al inicio") + " "}</Link>
                 </div>
             </div>
         </PageShell>

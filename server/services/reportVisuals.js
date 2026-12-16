@@ -212,7 +212,7 @@ export async function buildReportPdf({
   const doc = new Constructor({unit:'mm',format:'a4',compress:true});
   const en = documentLanguage === 'en';
   const l = translateLabel;
-  const formatNumber = (value, decimals=2) => en ? new Intl.NumberFormat('en-GB',{maximumFractionDigits:decimals,useGrouping:true}).format(value) : spanish(value,decimals);
+  const formatNumber = (value, decimals=2) => (documentLanguage === 'pt' ? new Intl.NumberFormat('pt-PT',{maximumFractionDigits:decimals,useGrouping:true}).format(value) : en ? new Intl.NumberFormat('en-GB',{maximumFractionDigits:decimals,useGrouping:true}).format(value) : spanish(value,decimals));
   const W=210, H=297, L=17, R=17; let y=0, page=0;
   const colors={navy:[23,56,77],teal:[20,125,130],blue:[104,134,159],red:[187,90,82],muted:[90,110,126],light:[239,245,247]};
   const text=(v)=>String(v ?? '').replace(/[\u2013\u2014]/g,'-').replace(/[\u201c\u201d]/g,'"').replace(/\u2022/g,'-').replace(/€/g,'EUR').replace(/[^\x20-\xff]/g,'?');
@@ -302,13 +302,13 @@ export async function buildReportPdf({
     const colWidth=usable/columns.length;doc.setFontSize(7.4);doc.setFont('helvetica','bold');rgb(colors.navy);
     ensure(9);columns.forEach((col,i)=>doc.text(text(limitLabel(col.label,Math.max(10,Math.floor(colWidth/2.15)))),L+i*colWidth,y));y+=6;
     for(const row of visible){ensure(7);doc.setFont('helvetica','normal');doc.setFontSize(7.4);rgb(colors.text||colors.navy);
-      columns.forEach((col,i)=>{const value=row[col.key];const formatted=typeof value==='number'?formatNumber(value, /cantidad|unidades|quantity|qty/i.test(col.label || '') ? 3 : /facturas|clientes|número|incidencias|invoices|customers|number|issues/i.test(col.label || '') ? 0 : 2) + (/\(%\)/.test(col.label || '') ? ' %' : '') : value == null && /\(%\)/.test(col.label || '') ? '—' : text(value);
+      columns.forEach((col,i)=>{const value=row[col.key];const formatted=typeof value==='number'?formatNumber(value, /cantidad|quantidade|unidades|quantity|qty|qtd/i.test(col.label || '') ? 3 : /facturas|faturas|clientes|número|incidencias|ocorrências|invoices|customers|number|issues/i.test(col.label || '') ? 0 : 2) + (/\(%\)/.test(col.label || '') ? ' %' : '') : value == null && /\(%\)/.test(col.label || '') ? '—' : text(value);
         doc.text(text(limitLabel(formatted,Math.max(10,Math.floor(colWidth/2.15)))),L+i*colWidth,y);});y+=6.5;
     }
-    if(rows.length>visible.length)paragraph(en?`The PDF shows ${visible.length} of ${rows.length} rows. Excel contains the full authorized detail.`:`El PDF presenta ${visible.length} de ${rows.length} filas. El Excel incluye el detalle completo autorizado.`);
+    if(rows.length>visible.length)paragraph((documentLanguage === 'pt' ? `O PDF apresenta ${visible.length} de ${rows.length} linhas. O Excel inclui todo o detalhe autorizado.` : en?`The PDF shows ${visible.length} of ${rows.length} rows. Excel contains the full authorized detail.`:`El PDF presenta ${visible.length} de ${rows.length} filas. El Excel incluye el detalle completo autorizado.`));
   }
   if(auditTotal > 0) {
-    heading(en?`REVIEW REQUIRED · ${auditTotal} invoices without amounts`:`REVISIÓN OBLIGATORIA · ${auditTotal} facturas sin importe`);
+    heading((documentLanguage === 'pt' ? `VERIFICAÇÃO OBRIGATÓRIA · ${auditTotal} faturas sem valor` : en?`REVIEW REQUIRED · ${auditTotal} invoices without amounts`:`REVISIÓN OBLIGATORIA · ${auditTotal} facturas sin importe`));
     paragraph(l('Los importes mostrados anteriormente son PARCIALES: se han sumado las facturas con importe válido y se han dejado pendientes de revisión los documentos siguientes. No se ha convertido un importe nulo en cero.'));
     if(auditRows.length) {
       const visible = auditRows.slice(0,40);
@@ -326,7 +326,7 @@ export async function buildReportPdf({
         }
         y+=3;
       }
-      if(auditRows.length>visible.length)paragraph(en?`The PDF shows ${visible.length} of ${auditRows.length} retrieved invoices; Excel retains all diagnosed invoices.`:`El PDF presenta ${visible.length} de ${auditRows.length} facturas recuperadas; el Excel conserva todas las del diagnóstico.`);
+      if(auditRows.length>visible.length)paragraph((documentLanguage === 'pt' ? `O PDF apresenta ${visible.length} de ${auditRows.length} faturas obtidas; o Excel inclui todas as do diagnóstico.` : en?`The PDF shows ${visible.length} of ${auditRows.length} retrieved invoices; Excel retains all diagnosed invoices.`:`El PDF presenta ${visible.length} de ${auditRows.length} facturas recuperadas; el Excel conserva todas las del diagnóstico.`));
     } else paragraph(l('No se pudo recuperar el detalle de las facturas afectadas. El número de incidencias procede del resumen agregado de CDI.'));
     if(auditIncomplete)paragraph(l('ADVERTENCIA: el listado de facturas recuperadas es incompleto; revisar también en CDI.'));
   }
@@ -343,6 +343,6 @@ export async function buildReportPdf({
   }
   if(interpretation){heading(l('Qué conviene mirar primero'));paragraph(interpretation);}
   if(limitations){heading(l('Criterios y limitaciones'));paragraph(limitations);}
-  const total=doc.getNumberOfPages();for(let p=1;p<=total;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);rgb(colors.muted);doc.text(en?`Page ${p} of ${total}`:`Página ${p} de ${total}`,W-R,H-12,{align:'right'});}
+  const total=doc.getNumberOfPages();for(let p=1;p<=total;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);rgb(colors.muted);doc.text((documentLanguage === 'pt' ? `Página ${p} de ${total}` : en?`Page ${p} of ${total}`:`Página ${p} de ${total}`),W-R,H-12,{align:'right'});}
   return Buffer.from(doc.output('arraybuffer'));
 }

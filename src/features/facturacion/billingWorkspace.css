@@ -1,0 +1,99 @@
+/* Phase 3: isolated billing workspace. Uses the existing StockPlus theme tokens. */
+.billing-workspace { min-width: 0; }
+.billing-workspace .billing-workspace-hero { background: var(--cjm-surface); }
+.billing-workspace .billing-eyebrow { color: var(--cjm-muted); font-size: .68rem; font-weight: 750; letter-spacing: .12em; }
+.billing-workspace .billing-navigation { border: 1px solid var(--cjm-border); background: var(--cjm-surface); padding: .6rem; border-radius: 16px; min-width: 0; }
+.billing-workspace .billing-navigation-main { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; }
+.billing-workspace .billing-section-button { display: flex; align-items: flex-start; gap: .65rem; min-width: 0; min-height: 65px; padding: .75rem; border: 1px solid transparent; border-radius: 11px; background: var(--cjm-surface-muted); color: var(--cjm-text); text-align: left; transition: background-color .15s, border-color .15s; }
+.billing-workspace .billing-section-button svg { flex: 0 0 20px; margin-top: .13rem; }
+.billing-workspace .billing-section-copy { display: flex; flex-direction: column; min-width: 0; gap: .18rem; font-size: .84rem; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.billing-workspace .billing-section-copy small { color: var(--cjm-muted); font-size: .72rem; font-weight: 400; }
+.billing-workspace .billing-section-button:hover { border-color: var(--cjm-primary-border); }
+.billing-workspace .billing-section-button[aria-pressed='true'] { background: var(--cjm-action); color: var(--cjm-on-action); border-color: var(--cjm-action); }
+.billing-workspace .billing-section-button[aria-pressed='true'] small { color: inherit; }
+.billing-workspace .billing-navigation-sub { display: flex; flex-wrap: wrap; gap: .4rem; border-top: 1px solid var(--cjm-border); padding-top: .6rem; margin-top: .6rem; }
+.billing-workspace .billing-navigation-sub button { color: var(--cjm-text); border: 1px solid var(--cjm-border); border-radius: 9px; padding: .45rem .8rem; font-size: .82rem; min-height: 44px; font-weight: 600; }
+.billing-workspace .billing-navigation-sub button[aria-pressed='true'] { color: var(--cjm-text); background: var(--cjm-primary-soft); border-color: var(--cjm-action); box-shadow: inset 0 -2px 0 var(--cjm-action); }
+.billing-workspace .billing-navigation button:focus-visible, .billing-workspace summary:focus-visible, .billing-workspace .billing-workspace-filters :is(button,input,select):focus-visible { outline: 2px solid var(--cjm-focus); outline-offset: 3px; }
+.billing-workspace .billing-filter-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; justify-content: space-between; margin-bottom: .8rem; }
+.billing-workspace .billing-filter-heading h2 { font-size: .94rem; font-weight: 700; color: var(--cjm-text); }
+.billing-workspace .billing-filter-primary { display: grid; grid-template-columns: minmax(130px,1fr) minmax(130px,1fr) minmax(260px,1.8fr) minmax(180px,1.2fr); align-items: end; gap: .7rem; }
+.billing-workspace .billing-filter-primary > * { min-width: 0; }
+.billing-workspace .billing-filter-tools { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .55rem; margin-top: .8rem; }
+.billing-workspace .billing-filter-tools > div { align-items: center; min-width: 0; }
+.billing-workspace .billing-filter-tools button, .billing-workspace .billing-filter-advanced button { min-height: 44px; }
+.billing-workspace .billing-filter-tools button[aria-pressed='true'] { background: var(--cjm-action); border-color: var(--cjm-action); color: var(--cjm-on-action); }
+.billing-workspace .billing-filter-disclosure, .billing-workspace .billing-filter-advanced { margin-top: .65rem; border-top: 1px solid var(--cjm-border); padding-top: .5rem; }
+.billing-workspace .billing-filter-disclosure > summary, .billing-workspace .billing-metrics-disclosure > summary { cursor: pointer; color: var(--cjm-text); font-size: .9rem; font-weight: 650; padding: .65rem .15rem; min-height: 44px; }
+.billing-workspace .billing-filter-disclosure[open] > summary { margin-bottom: .5rem; }
+.billing-workspace .billing-primary-kpis, .billing-workspace .billing-secondary-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .75rem; }
+.billing-workspace .billing-primary-kpis .facturacion-kpi { border-radius: 13px; border-top: 2px solid var(--cjm-primary-border); min-width: 0; height: 100%; }
+.billing-workspace .billing-primary-kpis .facturacion-kpi::after, .billing-workspace .billing-secondary-kpis .facturacion-kpi::after { display: none; }
+.billing-workspace .billing-primary-kpis > :first-child { background: var(--cjm-primary-soft); border-top-color: var(--cjm-action); }
+.billing-workspace .billing-primary-kpis .facturacion-kpi .tabular-nums, .billing-workspace .billing-secondary-kpis .facturacion-kpi .tabular-nums { overflow-wrap: anywhere; min-width: 0; }
+.billing-workspace .billing-primary-kpis .facturacion-kpi .text-2xl { font-size: clamp(1.15rem, 2vw, 1.65rem); line-height: 1.25; }
+.billing-workspace .billing-primary-kpis .facturacion-kpi > div:nth-child(2) { flex-wrap: wrap; }
+.billing-workspace .billing-metrics-disclosure { border-radius: 14px; padding: .25rem .9rem; }
+.billing-workspace .billing-secondary-kpis { padding: .25rem 0 .85rem; }
+.billing-workspace .billing-secondary-kpis .facturacion-kpi { box-shadow: none; background: var(--cjm-surface-muted); }
+.billing-workspace .billing-trends-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+.billing-workspace .billing-trends-grid > * { min-width: 0; }
+.billing-workspace .billing-trends-grid > :first-child { grid-column: 1 / -1; }
+.billing-workspace .billing-trend-aggregation { min-width: 110px; max-width: 180px; }
+@media (max-width: 1150px) {
+  .billing-workspace .billing-navigation-main { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .billing-workspace .billing-filter-primary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .billing-workspace .billing-primary-kpis, .billing-workspace .billing-secondary-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 640px) {
+  .billing-workspace .billing-navigation-main { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .billing-workspace .billing-section-button { min-height: 52px; padding: .55rem; gap: .45rem; align-items: center; }
+  .billing-workspace .billing-section-copy small { display: none; }
+  .billing-workspace .billing-section-copy { font-size: .8rem; }
+  .billing-workspace .billing-filter-primary > :nth-child(n+3) { grid-column: 1 / -1; }
+  .billing-workspace .billing-filter-tools { align-items: stretch; }
+  .billing-workspace .billing-filter-tools > div { width: 100%; }
+  .billing-workspace .billing-trends-grid { grid-template-columns: minmax(0,1fr); }
+  .billing-workspace .billing-primary-kpis .facturacion-kpi, .billing-workspace .billing-secondary-kpis .facturacion-kpi { padding: .75rem; }
+}
+@media (max-width: 380px) { .billing-workspace .billing-primary-kpis, .billing-workspace .billing-secondary-kpis { grid-template-columns: minmax(0,1fr); } }
+@media (prefers-reduced-motion: reduce) { .billing-workspace .billing-section-button { transition: none; } }
+/* Adapt to actual content width (the application may have a wide sidebar). */
+.billing-workspace > .cjm-panel { container-type: inline-size; }
+@container (max-width: 1030px) {
+  .billing-workspace .billing-navigation-main { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .billing-workspace .billing-filter-primary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .billing-workspace .billing-primary-kpis, .billing-workspace .billing-secondary-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (max-width: 600px) {
+  .billing-workspace .billing-navigation-main { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .billing-workspace .billing-section-button { min-height: 52px; padding: .55rem; gap: .45rem; align-items: center; }
+  .billing-workspace .billing-section-copy small { display: none; }
+  .billing-workspace .billing-filter-primary > :nth-child(n+3) { grid-column: 1 / -1; }
+  .billing-workspace .billing-trends-grid { grid-template-columns: minmax(0,1fr); }
+}
+@container (max-width: 340px) {
+  .billing-workspace .billing-primary-kpis, .billing-workspace .billing-secondary-kpis { grid-template-columns: minmax(0,1fr); }
+  .billing-workspace .billing-filter-primary { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Fase 4: controles adicionales, conservando el sistema visual existente. */
+.billing-operations-disclosure { border:1px solid var(--cjm-border, #94a3b855); border-radius: 14px; padding: 12px; }
+.billing-operations-disclosure summary { cursor:pointer; font-weight:600; padding:4px 0; }
+.billing-operations-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; }
+.billing-operations-controls label { display:grid; gap:4px; font-size:.8rem; }
+.billing-operations-controls input,.billing-operations-controls select,.billing-operations-controls button,.billing-operation-button { border:1px solid var(--cjm-border,#94a3b877); border-radius:9px; padding:8px 12px; background:transparent; color:inherit; font-size:.85rem; }
+.billing-operations-controls button:disabled,.billing-operation-button:disabled { opacity:.5; cursor:not-allowed; }
+.billing-column-options { display:flex; flex-wrap:wrap; gap:8px 16px; }
+.billing-column-options label { display:flex; gap:6px; align-items:center; font-size:.85rem; }
+.billing-operations-disclosure :focus-visible,.billing-operation-button:focus-visible { outline:2px solid #6d8db3; outline-offset:3px; }
+.billing-invoice-drawer { position:fixed; inset:0 0 0 auto; margin:0; width:min(820px,100%); max-width:100%; height:100dvh; max-height:100dvh; padding:0; border:0; background:var(--cjm-surface, Canvas); color:var(--cjm-text, CanvasText); box-shadow:-12px 0 50px #0003; overflow:auto; }
+.billing-invoice-drawer::backdrop { background:#0f172a88; }
+.billing-invoice-drawer-inner { padding:clamp(12px,3vw,26px); }
+.billing-drawer-close { display:block; margin:0 0 12px auto; }
+.billing-related-table th,.billing-related-table td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--cjm-border,#94a3b855); white-space:nowrap; }
+.billing-related-table th { font-size:.75rem; font-weight:600; }
+
+.billing-workspace .facturacion-data-table :is(th,td)[hidden] { display:none !important; }
+.billing-operations-controls :is(button,input,select),.billing-operation-button { min-height:44px; }
+.billing-invoice-drawer[open] { display:block; }

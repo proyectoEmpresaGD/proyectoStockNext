@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import React from 'react';
@@ -16,6 +17,7 @@ export default function ProductLotLabel({
     labelHeightCm,
     onRemove,
 }) {
+    const ptLabel = usePortugueseLabel();
     const finalProduct = product || lot.product || {};
     const productCode = finalProduct.codprodu || lot.codprodu || '';
     const productName = finalProduct.desprodu || '';
@@ -37,9 +39,7 @@ export default function ProductLotLabel({
                     onClick={() => onRemove(lot.labelKey)}
                     className="remove-label-button no-print absolute right-1 top-1 rounded bg-red-600 px-2 py-1 text-[9px] font-bold text-white hover:bg-red-700"
                     title="Quitar esta etiqueta"
-                >
-                    Quitar
-                </button></LocalizedElement>
+                >{"" + ptLabel("Quitar") + " "}</button></LocalizedElement>
             )}
 
             <header className="label-header shrink-0 pb-2 pr-14">

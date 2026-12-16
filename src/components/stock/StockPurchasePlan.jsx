@@ -1,3 +1,5 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useMemo, useState } from 'react';
@@ -13,7 +15,7 @@ const escapeCsv = (value) => {
     return `"${text.replace(/"/g, '""')}"`;
 };
 
-function downloadPlanCsv(items) {
+function downloadPlanCsv(items, t = (text) => text) {
     const headers = [
         'Proveedor',
         'Código proveedor',
@@ -45,7 +47,7 @@ function downloadPlanCsv(items) {
         item.canpenrecib,
         item.stock_projected,
         item.avg_monthly_consumption,
-        item.horizon === 'quarter' ? '3 meses' : '1 mes',
+        t(item.horizon === 'quarter' ? '3 meses' : '1 mes'),
         item.recommended,
         item.minimum_order_quantity,
         item.quantity,
@@ -54,7 +56,7 @@ function downloadPlanCsv(items) {
         item.notes || '',
     ]);
 
-    const csv = [headers, ...rows]
+    const csv = [headers.map(t), ...rows]
         .map((row) => row.map(escapeCsv).join(';'))
         .join('\r\n');
 
@@ -71,6 +73,7 @@ function downloadPlanCsv(items) {
 }
 
 function StockPurchasePlan({ open, plan, onClose, onChangeQuantity, onChangeNotes, onRemove, onClear, onPrepareDownload }) {
+    const ptLabel = usePortugueseLabel();
     const [confirmClear, setConfirmClear] = useState(false);
     const [downloading, setDownloading] = useState(false);
 
@@ -80,9 +83,9 @@ function StockPurchasePlan({ open, plan, onClose, onChangeQuantity, onChangeNote
         try {
             // Comprobación actualizada contra PostgreSQL justo antes de generar el CSV.
             const validItems = await onPrepareDownload();
-            if (validItems.length) downloadPlanCsv(validItems);
+            if (validItems.length) downloadPlanCsv(validItems, ptLabel);
         } catch (error) {
-            toast.error(error?.message || 'No se ha podido validar la propuesta para exportarla.');
+            toast.error(ptNotify(error?.message || 'No se ha podido validar la propuesta para exportarla.'));
         } finally {
             setDownloading(false);
         }
@@ -135,7 +138,7 @@ function StockPurchasePlan({ open, plan, onClose, onChangeQuantity, onChangeNote
                                                 <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{item.codprodu}</span>
                                             </div>
                                             <p className="mt-1 text-sm text-slate-500">
-                                                {item.nombre_proveedor || item.codprove || 'Sin proveedor'}
+                                                {item.nombre_proveedor || item.codprove || ptLabel("Sin proveedor")}
                                                 {item.nombre_familia ? ` · ${item.nombre_familia}` : ''}
                                             </p>
 
@@ -173,7 +176,7 @@ function StockPurchasePlan({ open, plan, onClose, onChangeQuantity, onChangeNote
                                                 type="button"
                                                 onClick={() => onRemove(item.codprodu)}
                                                 className="flex h-11 w-11 self-end items-center justify-center rounded-xl border border-rose-200 text-rose-700 transition hover:bg-rose-50"
-                                                aria-label={`Quitar ${item.desprodu || item.codprodu}`}
+                                                aria-label={ptLabel("Quitar {p0}", {p0: (item.desprodu || item.codprodu)})}
                                             >
                                                 <Trash2 size={18} aria-hidden="true" />
                                             </button>

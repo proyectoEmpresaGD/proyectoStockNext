@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import { QueryError } from '../../common/QueryState.jsx';
@@ -8,6 +9,7 @@ import { EmptyAgenda, FollowUpCard, LoadingPanel, MetricCard } from './AgendaUI'
 import { isOverdue, toDate } from './agendaUtils';
 
 export default function AgendaFollowUps({ token, onVisit, onNote, initialPeriod = 'all' }) {
+    const uiPt = useUiPortuguese();
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -71,7 +73,7 @@ export default function AgendaFollowUps({ token, onVisit, onNote, initialPeriod 
             <section className="agenda2-section-card">
                 <div className="agenda2-card-header"><div><p className="cjm-kicker"><TranslatedText>Trabajo pendiente</TranslatedText></p><h2><TranslatedText>Seguimientos</TranslatedText></h2></div><span className="agenda2-count">{loading || error ? "—" : filtered.length}</span></div>
                 <div className="agenda2-card-content">
-                    {error ? <QueryError message="No se pudieron cargar los seguimientos." onRetry={() => setRetry(v => v + 1)} /> : loading ? <LoadingPanel /> : filtered.length ? <div className="grid gap-3 lg:grid-cols-2">{filtered.map((item) => <FollowUpCard key={`${item.origen}-${item.origen_id}`} item={item} onClick={() => item.origen === 'visita' ? onVisit?.({ id: item.origen_id }) : onNote?.({ id: item.origen_id })} />)}</div> : <LocalizedElement><EmptyAgenda icon={ListTodo} title="No hay seguimientos con estos filtros" description="Aquí aparecerán las visitas vencidas y las próximas acciones de visitas o notas." /></LocalizedElement>}
+                    {error ? <QueryError message={uiPt("No se pudieron cargar los seguimientos.")} onRetry={() => setRetry(v => v + 1)} /> : loading ? <LoadingPanel /> : filtered.length ? <div className="grid gap-3 lg:grid-cols-2">{filtered.map((item) => <FollowUpCard key={`${item.origen}-${item.origen_id}`} item={item} onClick={() => item.origen === 'visita' ? onVisit?.({ id: item.origen_id }) : onNote?.({ id: item.origen_id })} />)}</div> : <LocalizedElement><EmptyAgenda icon={ListTodo} title="No hay seguimientos con estos filtros" description="Aquí aparecerán las visitas vencidas y las próximas acciones de visitas o notas." /></LocalizedElement>}
                 </div>
             </section>
         </div>

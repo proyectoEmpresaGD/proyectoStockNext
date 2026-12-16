@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import { getActiveLocale } from '../i18n/locale.js';
 import { translateCurrent } from '../i18n/translations.js';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
@@ -62,6 +64,8 @@ const getPlanStorageKey = (user) => {
 };
 
 function LowStockAlertsPage() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token, user } = useAuthContext();
     const [status, setStatus] = useState(STOCK_STATUS.all);
     const {
@@ -322,17 +326,13 @@ function LowStockAlertsPage() {
                     onApply={applySearchFilters}
                 />
 
-                <p className="text-xs text-slate-500" role="note">
-                    La planificación muestra como máximo {appliedFilters.limit} productos por consulta.
-                    El buscador de referencias consulta el catálogo completo, aunque una referencia no esté entre los resultados iniciales.
-                </p>
+                <p className="text-xs text-slate-500" role="note">{"" + ptLabel("La planificación muestra como máximo") + " "}{appliedFilters.limit}{" " + ptLabel("productos por consulta. El buscador de referencias consulta el catálogo completo, aunque una referencia no esté entre los resultados iniciales.") + " "}</p>
 
                 {filtersError && (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
-                        <span>{filtersError} Puedes seguir buscando por referencia mientras se recuperan.</span>
+                        <span>{ptLabel(filtersError)}{" " + ptLabel("Puedes seguir buscando por referencia mientras se recuperan.") + ""}</span>
                         <button type="button" className="ml-3 inline-flex items-center gap-1 font-semibold underline" onClick={reloadFilters}>
-                            <RefreshCw size={14} aria-hidden="true" /> Volver a cargar filtros
-                        </button>
+                            <RefreshCw size={14} aria-hidden="true" />{" " + ptLabel("Volver a cargar filtros") + " "}</button>
                     </div>
                 )}
 
@@ -355,14 +355,14 @@ function LowStockAlertsPage() {
                 {loading && retryMessage && (
                     <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800" role="status" aria-live="polite">
                         <RefreshCw size={16} className="mr-2 inline animate-spin" aria-hidden="true" />
-                        {retryMessage}
+                        {ptLabel(retryMessage)}
                     </div>
                 )}
 
                 {error && (
                     <div className="cjm-alert-error" role="alert">
                         <strong><TranslatedText>No se ha podido cargar el control de stock.</TranslatedText></strong>
-                        <span>{error}</span>
+                        <span>{uiPt(error)}</span>
                         <button type="button" onClick={() => reload()} className="cjm-ghost-button min-h-10">
                             <RefreshCw size={16} aria-hidden="true" /> <TranslatedText>Reintentar</TranslatedText>
                         </button>
@@ -413,7 +413,7 @@ function LowStockAlertsPage() {
                             <label className="flex min-w-[220px] flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 <span className="flex items-center gap-1.5"><ArrowDownUp size={14} aria-hidden="true" /> <TranslatedText>Ordenar por</TranslatedText></span>
                                 <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="cjm-input min-h-11 rounded-xl px-3 text-sm font-medium normal-case tracking-normal text-slate-700">
-                                    {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                                    {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{uiPt(option.label)}</option>)}
                                 </select>
                             </label>
                         </div>
@@ -458,12 +458,12 @@ function LowStockAlertsPage() {
                     />
                 )}
                 {!loading && !error && pagesCount > 1 && (
-                    <nav aria-label="Páginas de necesidades de compra" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
-                        <span className="text-slate-600">Mostrando {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleRows.length)} de {visibleRows.length} productos</span>
+                    <nav aria-label={ptLabel("Páginas de necesidades de compra")} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+                        <span className="text-slate-600">{"" + ptLabel("Mostrando") + " "}{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleRows.length)} de {visibleRows.length}{" " + ptLabel("productos") + ""}</span>
                         <div className="flex items-center gap-3">
                             <button type="button" onClick={() => setPage((n) => Math.max(1, n - 1))} disabled={currentPage === 1} className="cjm-ghost-button min-h-10 disabled:opacity-40">Anterior</button>
                             <span aria-live="polite">{currentPage} / {pagesCount}</span>
-                            <button type="button" onClick={() => setPage((n) => Math.min(pagesCount, n + 1))} disabled={currentPage === pagesCount} className="cjm-ghost-button min-h-10 disabled:opacity-40">Siguiente</button>
+                            <button type="button" onClick={() => setPage((n) => Math.min(pagesCount, n + 1))} disabled={currentPage === pagesCount} className="cjm-ghost-button min-h-10 disabled:opacity-40">{"" + ptLabel("Siguiente") + ""}</button>
                         </div>
                     </nav>
                 )}

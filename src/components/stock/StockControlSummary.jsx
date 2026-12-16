@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import React from 'react';
@@ -32,6 +33,7 @@ const CARD_CONFIG = [
 ];
 
 function StockControlSummary({ summary, activeStatus, onStatusChange, horizonLabel }) {
+    const uiPt = useUiPortuguese();
     return (
         <LocalizedElement><section aria-label="Resumen de necesidades de compra" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
             {CARD_CONFIG.map(({ key, label, helper, icon: Icon, valueClass, cardClass }) => {
@@ -46,7 +48,7 @@ function StockControlSummary({ summary, activeStatus, onStatusChange, horizonLab
                     >
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <p className="text-sm font-medium text-slate-600">{label}</p>
+                                <p className="text-sm font-medium text-slate-600">{uiPt(label)}</p>
                                 <p className={`mt-2 text-3xl font-semibold tabular-nums ${valueClass}`}>
                                     {summary[key] || 0}
                                 </p>

@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import React, { useState, useRef, useEffect } from 'react';
@@ -22,6 +23,7 @@ const cmToPixels = (centimeters) =>
     );
 
 function Etiquetas() {
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
 
     const [searchTerm, setSearchTerm] = useState('');
@@ -700,7 +702,7 @@ function Etiquetas() {
                             mantenimientoValue
                         }
                         className="w-14 h-6 mx-0 md:mx-1 cursor-pointer"
-                        title={`Click para ver el significado de ${mantenimientoValue}`}
+                        title={ptLabel("Click para ver el significado de {p0}", {p0: (mantenimientoValue)})}
                         onClick={() =>
                             setShowIconMeaning(
                                 mantenimientoValue
@@ -776,7 +778,7 @@ function Etiquetas() {
                                 marginRight:
                                     '4px'
                             }}
-                            title={`Click para ver el significado de ${uso}`}
+                            title={ptLabel("Click para ver el significado de {p0}", {p0: (uso)})}
                             onClick={() =>
                                 setShowIconMeaning(
                                     uso
@@ -802,9 +804,7 @@ function Etiquetas() {
 
     return (
         <div className="container mx-auto p-4 max-w-3xl">
-            <h1 className="text-3xl font-extrabold mb-8 text-center text-gray-800">
-                Generador de Etiquetas de Productos
-            </h1>
+            <h1 className="text-3xl font-extrabold mb-8 text-center text-gray-800">{"" + ptLabel("Generador de Etiquetas de Productos") + " "}</h1>
 
             <div className="flex justify-center mb-8">
                 <SearchBar
@@ -994,27 +994,21 @@ function Etiquetas() {
                                 }}
                             >
                                 <p>
-                                    <strong>
-                                        Pattern:
-                                    </strong>{' '}
+                                    <strong>{"" + ptLabel("Pattern:") + " "}</strong>{' '}
                                     {
                                         selectedProduct.nombre
                                     }
                                 </p>
 
                                 <p>
-                                    <strong>
-                                        Shade:
-                                    </strong>{' '}
+                                    <strong>{"" + ptLabel("Shade:") + " "}</strong>{' '}
                                     {
                                         selectedProduct.tonalidad
                                     }
                                 </p>
 
                                 <p>
-                                    <strong>
-                                        Width:
-                                    </strong>{' '}
+                                    <strong>{"" + ptLabel("Width:") + " "}</strong>{' '}
                                     {
                                         selectedProduct.ancho
                                     }
@@ -1081,22 +1075,18 @@ function Etiquetas() {
                                         '7px'
                                 }}
                             >
-                                <p className="font-bold">
-                                    Pattern:{' '}
+                                <p className="font-bold">{"" + ptLabel("Pattern:") + ""}{' '}
                                     {
                                         selectedProduct.nombre
                                     }
                                 </p>
 
-                                <p className="font-bold">
-                                    Shade:
-                                    {
+                                <p className="font-bold">{"" + ptLabel("Shade:") + " "}{
                                         selectedProduct.tonalidad
                                     }
                                 </p>
 
-                                <p className="font-bold">
-                                    Width:{' '}
+                                <p className="font-bold">{"" + ptLabel("Width:") + ""}{' '}
                                     {
                                         selectedProduct.ancho
                                     }
@@ -1152,9 +1142,7 @@ function Etiquetas() {
                         handlePrint
                     }
                     className="bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition duration-200"
-                >
-                    Descargar PDF
-                </button>
+                >{"" + ptLabel("Descargar PDF") + " "}</button>
 
                 <button
                     type="button"

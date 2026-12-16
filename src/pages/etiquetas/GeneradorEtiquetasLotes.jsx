@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useRef, useState } from 'react';
@@ -24,6 +26,8 @@ const sanitizeFileName = (value) =>
     String(value || 'etiquetas-lotes').replace(/[^a-zA-Z0-9-_]/g, '_');
 
 export default function GeneradorEtiquetasLotes() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const printRef = useRef(null);
     const progressTimerRef = useRef(null);
@@ -576,9 +580,7 @@ export default function GeneradorEtiquetasLotes() {
                                     <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-100">
                                         <TranslatedText>Generador de etiquetas</TranslatedText>
                                     </p>
-                                    <h2 className="mt-1 text-2xl font-bold">
-                                        Preparando impresión
-                                    </h2>
+                                    <h2 className="mt-1 text-2xl font-bold">{"" + ptLabel("Preparando impresión") + " "}</h2>
                                 </div>
                             </div>
                         </div>
@@ -1144,7 +1146,7 @@ export default function GeneradorEtiquetasLotes() {
 
                         {error && (
                             <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                                {error}
+                                {uiPt(error)}
                             </div>
                         )}
 
@@ -1201,7 +1203,7 @@ export default function GeneradorEtiquetasLotes() {
                                             }
                                         >
                                             {
-                                                option.label
+                                                uiPt(option.label)
                                             }
                                         </option>
                                     )
@@ -1372,9 +1374,7 @@ export default function GeneradorEtiquetasLotes() {
                                     className={
                                         buttonClassName
                                     }
-                                >
-                                    Descargar PDF
-                                </button>
+                                >{"" + ptLabel("Descargar PDF") + " "}</button>
                             )}
 
                             <button

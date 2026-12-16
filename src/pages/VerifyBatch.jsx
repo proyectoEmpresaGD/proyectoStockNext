@@ -1,3 +1,5 @@
+import { translatePortugueseCurrent as ptNotify } from "../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
 import { verifyUploadSelectionError, VERIFY_LIMIT_MESSAGE } from '../../shared/verifyUploadLimits.js';
 import { translateCurrent } from '../i18n/translations.js';
 import TranslatedText from '../i18n/TranslatedText.jsx';
@@ -21,6 +23,7 @@ const StatCard = ({ label, value, tone = 'brand' }) => (
 );
 
 export default function VerifyBatch() {
+    const uiPt = useUiPortuguese();
     const [files, setFiles] = React.useState([]);
     const [loading, setLoading] = React.useState(false);
     const [rows, setRows] = React.useState([]);
@@ -43,7 +46,7 @@ export default function VerifyBatch() {
             console.error(requestError);
             const message = requestError?.message || 'Error verificando los PDFs.';
             setError(message);
-            toast.error(message);
+            toast.error(ptNotify(message));
         } finally {
             setLoading(false);
         }
@@ -91,7 +94,7 @@ export default function VerifyBatch() {
                     <p className="cjm-muted mt-3 text-xs" aria-live="polite">
                         <TranslatedText>{files.length ? `${files.length} archivo${files.length === 1 ? '' : 's'} preparado${files.length === 1 ? '' : 's'} para verificar.` : 'Todavía no se han seleccionado archivos.'}</TranslatedText>
                     </p>
-                    {error && <div className="cjm-alert cjm-alert-error mt-4" role="alert">{error}</div>}
+                    {error && <div className="cjm-alert cjm-alert-error mt-4" role="alert">{uiPt(error)}</div>}
                 </section>
 
                 <aside className="grid grid-cols-2 gap-3 lg:grid-cols-2">

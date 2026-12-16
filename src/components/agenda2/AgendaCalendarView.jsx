@@ -1,9 +1,10 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Calendar, dateFnsLocalizer, Views } from 'react-big-calendar';
 import { addMonths, addWeeks, endOfMonth, endOfWeek, format, getDay, parse, startOfMonth, startOfWeek, subMonths, subWeeks } from 'date-fns';
-import { es, enGB } from 'date-fns/locale';
+import { es, enGB, pt } from 'date-fns/locale';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { CalendarDays, ChevronLeft, ChevronRight, Filter, Plus, Search } from 'lucide-react';
 import { agendaClient } from '../../services/agendaClient';
@@ -12,17 +13,23 @@ import { getUserLabel, visitToCalendarEvent } from './agendaUtils';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 
 const localizer = dateFnsLocalizer({
-    format: (date, pattern, culture) => format(date, pattern, { locale: culture === 'en' ? enGB : es }),
-    parse: (value, pattern, culture) => parse(value, pattern, new Date(), { locale: culture === 'en' ? enGB : es }),
+    format: (date, pattern, culture) => format(date, pattern, { locale: culture === 'pt' ? pt : culture === 'en' ? enGB : es }),
+    parse: (value, pattern, culture) => parse(value, pattern, new Date(), { locale: culture === 'pt' ? pt : culture === 'en' ? enGB : es }),
     startOfWeek: (date) => startOfWeek(date, { weekStartsOn: 1 }),
     getDay,
-    locales: { es, en: enGB },
+    locales: { es, en: enGB, pt },
 });
 
 const spanishMessages = {
     today: 'Hoy', previous: 'Anterior', next: 'Siguiente', month: 'Mes', week: 'Semana', day: 'Día', agenda: 'Agenda',
     date: 'Fecha', time: 'Hora', event: 'Actividad', allDay: 'Todo el día', noEventsInRange: 'No hay actividad en este periodo',
     showMore: (total) => `+${total} más`,
+};
+
+const portugueseMessages = {
+  today: 'Hoje', previous: 'Anterior', next: 'Seguinte', month: 'Mês', week: 'Semana', day: 'Dia', agenda: 'Agenda',
+  date: 'Data', time: 'Hora', event: 'Atividade', allDay: 'Todo o dia', noEventsInRange: 'Não existem atividades neste período.',
+  showMore: (total) => `+${total} mais`,
 };
 
 const englishMessages = {
@@ -40,6 +47,7 @@ function getWindow(date, view) {
 }
 
 export default function AgendaCalendarView({ token, users, onVisit, onNewVisit, onLoaded }) {
+    const uiPt = useUiPortuguese();
     const { language } = useLanguage();
     const [mobile, setMobile] = useState(() => window.innerWidth < 768);
     const [view, setView] = useState(() => window.innerWidth < 768 ? Views.DAY : Views.MONTH);
@@ -126,7 +134,7 @@ export default function AgendaCalendarView({ token, users, onVisit, onNewVisit, 
                             /></LocalizedElement>
                         </label></LocalizedElement>
                     </div>
-                    <h2 className="agenda2-calendar-period-title text-lg font-semibold capitalize app-text sm:text-xl">{format(date, language === 'en' ? (view === Views.DAY ? 'EEEE d MMMM yyyy' : view === Views.WEEK ? "'Week of' d MMMM yyyy" : 'MMMM yyyy') : (view === Views.DAY ? "EEEE d 'de' MMMM 'de' yyyy" : view === Views.WEEK ? "'Semana del' d 'de' MMMM 'de' yyyy" : 'MMMM yyyy'), { locale: language === 'en' ? enGB : es })}</h2>
+                    <h2 className="agenda2-calendar-period-title text-lg font-semibold capitalize app-text sm:text-xl">{format(date, language === 'pt' ? (view === Views.DAY ? "EEEE d 'de' MMMM 'de' yyyy" : view === Views.WEEK ? "'Semana de' d 'de' MMMM 'de' yyyy" : 'MMMM yyyy') : language === 'en' ? (view === Views.DAY ? 'EEEE d MMMM yyyy' : view === Views.WEEK ? "'Week of' d MMMM yyyy" : 'MMMM yyyy') : (view === Views.DAY ? "EEEE d 'de' MMMM 'de' yyyy" : view === Views.WEEK ? "'Semana del' d 'de' MMMM 'de' yyyy" : 'MMMM yyyy'), { locale: language === 'pt' ? pt : language === 'en' ? enGB : es })}</h2>
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
                     <div className="agenda2-view-switch">{[Views.MONTH, Views.WEEK, Views.DAY].filter((item) => !(mobile && item === Views.MONTH)).map((item) => <button key={item} type="button" className={view === item ? 'active' : ''} onClick={() => setView(item)}><TranslatedText>{item === Views.MONTH ? 'Mes' : item === Views.WEEK ? 'Semana' : 'Día'}</TranslatedText></button>)}</div>
@@ -140,7 +148,7 @@ export default function AgendaCalendarView({ token, users, onVisit, onNewVisit, 
                 <label><select value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)}><option value=""><TranslatedText>Todo el equipo</TranslatedText></option>{users.map((user) => <option key={user.id} value={user.id}>{getUserLabel(user)}</option>)}</select></label>
             </section>
 
-            {error && <div className="agenda2-error">{error}</div>}
+            {error && <div className="agenda2-error">{uiPt(error)}</div>}
             <section className="agenda2-calendar-shell">
                 {loading && !events.length ? <LocalizedElement><LoadingPanel label="Cargando calendario…" /></LocalizedElement> : events.length || !query ? (
                     <Calendar
@@ -156,7 +164,7 @@ export default function AgendaCalendarView({ token, users, onVisit, onNewVisit, 
                         selectable
                         startAccessor="start"
                         endAccessor="end"
-                        messages={language === 'en' ? englishMessages : spanishMessages}
+                        messages={language === 'pt' ? portugueseMessages : language === 'en' ? englishMessages : spanishMessages}
                         culture={language}
                         toolbar={false}
                         eventPropGetter={eventPropGetter}

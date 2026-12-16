@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useState, useRef, useEffect } from 'react';
@@ -9,6 +10,7 @@ import { v4 as uuidv4 } from 'uuid';
 import html2pdf from 'html2pdf.js';
 
 function EtiquetasMarke() {
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [suggestions, setSuggestions] = useState([]);
@@ -155,7 +157,7 @@ function EtiquetasMarke() {
                     src={loadBrandLogosMantenimiento[mantenimiento]}
                     alt={mantenimiento}
                     className="w-14 h-6 mx-0 md:mx-1 cursor-pointer"
-                    title={`Click para ver el significado de ${mantenimiento}`}
+                    title={ptLabel("Click para ver el significado de {p0}", {p0: (mantenimiento)})}
                     onClick={() => setShowIconMeaning(mantenimiento)}
                 />
             ));
@@ -189,7 +191,7 @@ function EtiquetasMarke() {
                             objectFit: "contain",
                             marginRight: "4px" // Espacio entre el logo y el nombre
                         }}
-                        title={`Click para ver el significado de ${uso}`}
+                        title={ptLabel("Click para ver el significado de {p0}", {p0: (uso)})}
                         onClick={() => setShowIconMeaning(uso)}
                     />
                     <span style={{ fontSize: "12px", marginBottom: " 15px" }}>{uso}</span>
@@ -254,8 +256,8 @@ function EtiquetasMarke() {
 
                         <div className="text-content text-xs " style={{ textAlign: 'start', width: '65%', marginBottom: '7px' }}>
                             <p className="font-bold"><TranslatedText>Codigo:</TranslatedText> {selectedProduct.codprodu}</p>
-                            <p className="font-bold" >Pattern: {selectedProduct.nombre}</p>
-                            <p className="font-bold">Shade:{selectedProduct.tonalidad}</p>
+                            <p className="font-bold" >{"" + ptLabel("Pattern:") + " "}{selectedProduct.nombre}</p>
+                            <p className="font-bold">{"" + ptLabel("Shade:") + ""}{selectedProduct.tonalidad}</p>
 
                         </div>
                     </div>
@@ -269,9 +271,7 @@ function EtiquetasMarke() {
             <button
                 onClick={handlePrint}
                 className="mt-4 bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition duration-200"
-            >
-                Descargar Etiqueta
-            </button>
+            >{"" + ptLabel("Descargar Etiqueta") + " "}</button>
         </div>
     );
 }

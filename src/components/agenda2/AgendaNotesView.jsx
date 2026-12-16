@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import { QueryError } from '../../common/QueryState.jsx';
@@ -10,6 +12,8 @@ import { formatDateTime, NOTE_TYPES } from './agendaUtils';
 const PAGE_SIZE = 24;
 
 export default function AgendaNotesView({ token, refreshKey, onNote, onNewNote }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
     const [page, setPage] = useState(1);
@@ -57,7 +61,7 @@ export default function AgendaNotesView({ token, refreshKey, onNote, onNewNote }
         <div className="grid gap-5">
             <section className="agenda2-filter-bar agenda2-notes-filter">
                 <label className="agenda2-search-field"><Search size={17} /><LocalizedElement><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar en títulos, contenido o clientes" /></LocalizedElement></label>
-                <label><Filter size={16} /><select value={type} onChange={(event) => setType(event.target.value)}><option value=""><TranslatedText>Todos los tipos</TranslatedText></option>{NOTE_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+                <label><Filter size={16} /><select value={type} onChange={(event) => setType(event.target.value)}><option value=""><TranslatedText>Todos los tipos</TranslatedText></option>{NOTE_TYPES.map((item) => <option key={item.value} value={item.value}>{uiPt(item.label)}</option>)}</select></label>
                 <label><select value={priority} onChange={(event) => setPriority(event.target.value)}><option value=""><TranslatedText>Cualquier prioridad</TranslatedText></option><option value="baja"><TranslatedText>Baja</TranslatedText></option><option value="media"><TranslatedText>Media</TranslatedText></option><option value="alta"><TranslatedText>Alta</TranslatedText></option><option value="urgente"><TranslatedText>Urgente</TranslatedText></option></select></label>
                 <label><select value={state} onChange={(event) => setState(event.target.value)}><option value=""><TranslatedText>Todos los estados</TranslatedText></option><option value="activa"><TranslatedText>Activa</TranslatedText></option><option value="pendiente"><TranslatedText>Pendiente</TranslatedText></option><option value="completada"><TranslatedText>Completada</TranslatedText></option><option value="archivada"><TranslatedText>Archivada</TranslatedText></option></select></label>
                 <label className="agenda2-filter-check"><input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} /><Star size={15} /> <TranslatedText>Destacadas</TranslatedText></label>
@@ -65,7 +69,7 @@ export default function AgendaNotesView({ token, refreshKey, onNote, onNewNote }
                 <button type="button" onClick={onNewNote} className="cjm-primary-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold"><Plus size={18} /> <TranslatedText>Nueva nota</TranslatedText></button>
             </section>
 
-            {error ? <QueryError message="No se pudieron cargar las notas." onRetry={() => setRetry(v => v + 1)} /> : loading ? <LocalizedElement><LoadingPanel label="Cargando notas…" /></LocalizedElement> : items.length ? (
+            {error ? <QueryError message={uiPt("No se pudieron cargar las notas.")} onRetry={() => setRetry(v => v + 1)} /> : loading ? <LocalizedElement><LoadingPanel label="Cargando notas…" /></LocalizedElement> : items.length ? (
                 <>
                     <section className="agenda2-notes-grid">
                         {items.map((note) => (
@@ -74,14 +78,14 @@ export default function AgendaNotesView({ token, refreshKey, onNote, onNewNote }
                                     <span className="agenda2-note-icon"><FileText size={19} /></span>
                                     {note.destacada && <Star size={17} fill="currentColor" className="agenda2-star" />}
                                 </div>
-                                <div className="mt-4 flex flex-wrap gap-2"><StatusBadge status={note.estado} kind="note" /><PriorityBadge priority={note.prioridad} /><span className="agenda2-badge">{typeMap[note.tipo] || note.tipo}</span></div>
+                                <div className="mt-4 flex flex-wrap gap-2"><StatusBadge status={note.estado} kind="note" /><PriorityBadge priority={note.prioridad} /><span className="agenda2-badge">{ptLabel(typeMap[note.tipo] || note.tipo)}</span></div>
                                 <h3>{note.titulo}</h3>
                                 <p>{note.contenido}</p>
                                 <div className="agenda2-note-meta">
                                     {note.cliente_nombre && <span><UserRound size={13} /> {note.cliente_nombre}</span>}
                                     {note.fecha_seguimiento && <span><CalendarClock size={13} /> {formatDateTime(note.fecha_seguimiento)}</span>}
                                     {note.eventos?.length > 0 && <span><Link2 size={13} /> {note.eventos.length} <TranslatedText>visita</TranslatedText>{note.eventos.length > 1 ? 's' : ''}</span>}
-                                    {note.imagenes?.length > 0 && <span><ImageIcon size={13} /> {note.imagenes.length} <TranslatedText>imagen</TranslatedText>{note.imagenes.length > 1 ? 'es' : ''}</span>}
+                                    {note.imagenes?.length > 0 && <span><ImageIcon size={13} /> {note.imagenes.length} {ptLabel(note.imagenes.length > 1 ? "imágenes" : "imagen")}</span>}
                                 </div>
                                 <small><TranslatedText>Actualizada</TranslatedText> {formatDateTime(note.fechaactualizado || note.fechacreado)}</small>
                             </button>

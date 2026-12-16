@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 // Para prueba
@@ -12,6 +13,7 @@ import html2canvas from 'html2canvas';
 import piexif from 'piexifjs';
 
 function EtiquetaPerchas() {
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [suggestions, setSuggestions] = useState([]);
@@ -251,7 +253,7 @@ function EtiquetaPerchas() {
                     src={loadBrandLogosUsos[uso]}
                     alt={uso}
                     className="w-[15px] h-[15px] mr-[2px] cursor-pointer mt-[2px]"
-                    title={`Click para ver el significado de ${uso}`}
+                    title={ptLabel("Click para ver el significado de {p0}", {p0: (uso)})}
                     onClick={() => setShowIconMeaning(uso)}
                 />
             ));
@@ -288,15 +290,11 @@ function EtiquetaPerchas() {
                             /></LocalizedElement>
                             {/* Contenedor del texto */}
                             <div>
-                                <p className="font-extrabold flex items-center w-[210px]">
-                                    Pattern: <span className="font-light ml-1 mb-[3px]">{selectedProduct.nombre} {selectedProduct.tonalidad}</span>
+                                <p className="font-extrabold flex items-center w-[210px]">{"" + ptLabel("Pattern:") + " "}<span className="font-light ml-1 mb-[3px]">{selectedProduct.nombre} {selectedProduct.tonalidad}</span>
                                 </p>
-                                <p className="font-extrabold flex items-center">
-                                    Weight: <span className="font-light ml-1 mb-[3px]">{selectedProduct.gramaje} g/m²</span>
+                                <p className="font-extrabold flex items-center">{"" + ptLabel("Weight:") + " "}<span className="font-light ml-1 mb-[3px]">{selectedProduct.gramaje} g/m²</span>
                                 </p>
-                                <p className="font-extrabold flex items-center mr-4">
-                                    Repeat: H:
-                                    <span className="font-light ml-1 mb-[3px]">
+                                <p className="font-extrabold flex items-center mr-4">{"" + ptLabel("Repeat: H:") + " "}<span className="font-light ml-1 mb-[3px]">
                                         {selectedProduct.repminhor && !isNaN(Number(selectedProduct.repminhor)) && selectedProduct.repminhor !== 'NaN'
                                             ? `${formatNumber(selectedProduct.repminhor)} cm`
                                             : '-'}
@@ -310,15 +308,14 @@ function EtiquetaPerchas() {
                                 </p>
                                 <p className="font-extrabold flex items-center">
                                     Martindale: <span className="font-light ml-1 mb-[3px]">
-                                        {selectedProduct.martindale ? `${selectedProduct.martindale} cycles` : "N/A"}
+                                        {selectedProduct.martindale ? ptLabel("{p0} cycles", {p0: (selectedProduct.martindale)}) : "N/A"}
                                     </span>
                                 </p>
                             </div>
                         </div>
                     </div>
                     <div className="max-w-[140px] min-w-[140px] text-[10px]">
-                        <p className="font-extrabold flex items-center">
-                            Width: <span className="font-light ml-1 mb-[3px]">{selectedProduct.ancho}</span>
+                        <p className="font-extrabold flex items-center">{"" + ptLabel("Width:") + " "}<span className="font-light ml-1 mb-[3px]">{selectedProduct.ancho}</span>
                         </p>
                         <p className="font-extrabold flex break-words items-center"><TranslatedText>Composition:</TranslatedText> </p>
                         <span className="font-light items-center break-words relative top-[3px]">{selectedProduct.composicion}</span>
@@ -443,15 +440,11 @@ function EtiquetaPerchas() {
                 />
             </div>
             {selectedProduct && renderFormatoPercha()}
-            <button onClick={handlePrint} className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700">
-                Descargar Etiqueta
-            </button>
+            <button onClick={handlePrint} className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700">{"" + ptLabel("Descargar Etiqueta") + " "}</button>
             <button
                 onClick={handleExportAsJPGDirect}
                 className="mt-6 bg-blue-600 text-white py-2 px-6 rounded-full hover:bg-blue-700 transition duration-200"
-            >
-                Descargar como JPG
-            </button>
+            >{"" + ptLabel("Descargar como JPG") + " "}</button>
         </div>
     );
 }

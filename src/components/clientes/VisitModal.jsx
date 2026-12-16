@@ -1,3 +1,4 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -39,7 +40,7 @@ export default function VisitModal({
         const controller = new AbortController();
         agendaClient.team(token, controller.signal)
             .then((response) => setTeam(response?.items || []))
-            .catch((error) => error.name !== 'AbortError' && toast.error(error.message || 'No se pudo cargar el equipo comercial'));
+            .catch((error) => error.name !== 'AbortError' && toast.error(ptNotify(error.message || 'No se pudo cargar el equipo comercial')));
         return () => controller.abort();
     }, [modalVisible, token]);
 
@@ -59,7 +60,7 @@ export default function VisitModal({
                 : await agendaClient.getVisit(token, visit.id);
             setVisitDetail({ open: true, visit: full });
         } catch (error) {
-            toast.error(error.message || 'No se pudo abrir la visita');
+            toast.error(ptNotify(error.message || 'No se pudo abrir la visita'));
         }
     };
 
@@ -68,7 +69,7 @@ export default function VisitModal({
             const full = note?.contenido !== undefined ? note : await agendaClient.getNote(token, note.id);
             setNoteDetail({ open: true, note: full });
         } catch (error) {
-            toast.error(error.message || 'No se pudo abrir la nota');
+            toast.error(ptNotify(error.message || 'No se pudo abrir la nota'));
         }
     };
 

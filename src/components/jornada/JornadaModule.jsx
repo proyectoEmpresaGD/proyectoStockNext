@@ -1,3 +1,5 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import { localeDateTimeFormatter } from '../../i18n/locale.js';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
@@ -147,6 +149,7 @@ const computeSummary = (events = [], now = new Date()) => {
 };
 
 function ModeSelector({ value, onChange, disabled }) {
+    const uiPt = useUiPortuguese();
     return (
         <div className="grid gap-2 sm:grid-cols-3">
             {MODES.map(({ value: mode, label, description, icon: Icon }) => {
@@ -165,8 +168,8 @@ function ModeSelector({ value, onChange, disabled }) {
                                 <Icon size={18} />
                             </span>
                             <div>
-                                <p className="text-sm font-semibold text-slate-900">{label}</p>
-                                <p className="text-xs text-slate-500">{description}</p>
+                                <p className="text-sm font-semibold text-slate-900">{uiPt(label)}</p>
+                                <p className="text-xs text-slate-500">{uiPt(description)}</p>
                             </div>
                         </div>
                     </button>
@@ -177,12 +180,13 @@ function ModeSelector({ value, onChange, disabled }) {
 }
 
 function StatusBadge({ status }) {
+    const uiPt = useUiPortuguese();
     const config = status === 'trabajando'
         ? { text: 'Trabajando', cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' }
         : status === 'pausa'
             ? { text: 'En pausa', cls: 'border-amber-200 bg-amber-50 text-amber-700' }
             : { text: 'Fuera de jornada', cls: 'border-slate-200 bg-slate-100 text-slate-700' };
-    return <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${config.cls}`}>{config.text}</span>;
+    return <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${config.cls}`}>{uiPt(config.text)}</span>;
 }
 
 function Timeline({ events }) {
@@ -243,6 +247,7 @@ function TeamPanel({ people, loading }) {
 }
 
 export default function JornadaModule() {
+    const uiPt = useUiPortuguese();
     const { token, user, logout } = useAuthContext();
     const isManager = ['admin', 'rrhh'].includes(String(user?.role || '').toLowerCase());
     const defaultMode = String(user?.role || '').toLowerCase() === 'comercial' ? 'movilidad' : 'presencial';
@@ -306,11 +311,11 @@ export default function JornadaModule() {
             }
         } catch (error) {
             if (error?.status === 401) {
-                if (!quiet) toast.warning('No se pudo validar la sesión; reintenta en unos instantes.');
+                if (!quiet) toast.warning(ptNotify('No se pudo validar la sesión; reintenta en unos instantes.'));
                 return;
             }
             console.error(error);
-            if (!quiet) toast.error(error.message || 'No se pudo cargar el registro de jornada.');
+            if (!quiet) toast.error(ptNotify(error.message || 'No se pudo cargar el registro de jornada.'));
             setPendingEvents(getPendingJornadaEvents(user.id));
         } finally {
             if (!quiet) setLoading(false);
@@ -354,15 +359,15 @@ export default function JornadaModule() {
                 setPendingEvents(getPendingJornadaEvents(user.id));
                 toast.warning(translateCurrent('Sin conexión: el fichaje se ha guardado en este dispositivo y se sincronizará al recuperar Internet.'));
             } else {
-                toast.success(eventLabel[tipo] || 'Registro guardado.');
+                toast.success(ptNotify(eventLabel[tipo] || 'Registro guardado.'));
                 await refresh({ quiet: true });
             }
         } catch (error) {
             if (error?.status === 401) {
-                toast.warning('No se pudo validar la sesión; reintenta en unos instantes.');
+                toast.warning(ptNotify('No se pudo validar la sesión; reintenta en unos instantes.'));
                 return;
             }
-            toast.error(error.message || 'No se pudo registrar la jornada.');
+            toast.error(ptNotify(error.message || 'No se pudo registrar la jornada.'));
         } finally {
             registerLock.current = false;
             setSubmitting(false);
@@ -386,7 +391,7 @@ export default function JornadaModule() {
             const data = await loadJornadaIncidents(token);
             setIncidents(data.incidents || []);
         } catch (error) {
-            toast.error(error.message || 'No se pudo registrar la incidencia.');
+            toast.error(ptNotify(error.message || 'No se pudo registrar la incidencia.'));
         } finally {
             incidentLock.current = false;
             setIncidentSubmitting(false);
@@ -402,7 +407,7 @@ export default function JornadaModule() {
             await downloadJornadaCsv(token, { desde: exportFrom, hasta: exportTo, scope });
             toast.success(translateCurrent(scope === 'team' ? 'Exportación del equipo preparada.' : 'Exportación personal preparada.'));
         } catch (error) {
-            toast.error(error.message || 'No se pudo descargar la exportación.');
+            toast.error(ptNotify(error.message || 'No se pudo descargar la exportación.'));
         }
     };
 
@@ -569,7 +574,7 @@ export default function JornadaModule() {
                     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                         {incidents.slice(0, 12).map((incident) => (
                             <article key={incident.id} className="rounded-2xl border border-slate-200 p-3">
-                                <div className="flex items-center justify-between gap-3"><p className="font-medium text-slate-900">{incident.tipo.replaceAll('_', ' ')}</p><span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{incident.estado}</span></div>
+                                <div className="flex items-center justify-between gap-3"><p className="font-medium text-slate-900">{incident.tipo.replaceAll('_', ' ')}</p><span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{uiPt(incident.estado)}</span></div>
                                 <p className="mt-2 line-clamp-3 text-sm text-slate-600">{incident.motivo}</p>
                             </article>
                         ))}
@@ -604,7 +609,7 @@ export default function JornadaModule() {
                                     <article key={incident.id} className="rounded-2xl border border-slate-200 bg-white p-3">
                                         <div className="flex items-center justify-between gap-3">
                                             <p className="font-semibold text-slate-900">{[incident.nombre, incident.apellido1].filter(Boolean).join(' ') || incident.username}</p>
-                                            <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{incident.estado}</span>
+                                            <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{uiPt(incident.estado)}</span>
                                         </div>
                                         <p className="mt-1 text-xs capitalize text-slate-500">{incident.tipo.replaceAll('_', ' ')}</p>
                                         <p className="mt-2 line-clamp-3 text-sm text-slate-700">{incident.motivo}</p>

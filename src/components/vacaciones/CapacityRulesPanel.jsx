@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -6,6 +8,8 @@ import { ShieldCheck, Trash2, UsersRound } from 'lucide-react';
 const emptyForm = { tipo: 'rol', valor: '', max_personas: 1, descripcion: '' };
 
 export default function CapacityRulesPanel({ apiBase, token, onChanged }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [rules, setRules] = useState([]);
     const [groups, setGroups] = useState({ roles: [], departamentos: [] });
     const [form, setForm] = useState(emptyForm);
@@ -104,7 +108,7 @@ export default function CapacityRulesPanel({ apiBase, token, onChanged }) {
                     <option value="departamento"><TranslatedText>Por departamento</TranslatedText></option>
                 </select>
                 <select required value={form.valor} onChange={(e) => setForm((p) => ({ ...p, valor: e.target.value }))} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
-                    <option value=""><TranslatedText>Selecciona</TranslatedText> {form.tipo === 'rol' ? 'un rol' : 'un departamento'}</option>
+                    <option value=""><TranslatedText>Selecciona</TranslatedText> {form.tipo === 'rol' ? ptLabel("un rol") : ptLabel("un departamento")}</option>
                     {options.map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
                 <LocalizedElement><input type="number" min="1" required value={form.max_personas} onChange={(e) => setForm((p) => ({ ...p, max_personas: Number(e.target.value) }))} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" placeholder="Máximo" /></LocalizedElement>
@@ -112,22 +116,22 @@ export default function CapacityRulesPanel({ apiBase, token, onChanged }) {
                 <button type="submit" className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><TranslatedText>Guardar</TranslatedText></button>
             </form>
 
-            {error && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+            {error && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{uiPt(error)}</p>}
 
             <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {rules.map((rule) => (
                     <article key={rule.id} className={`rounded-2xl border p-4 ${rule.activa ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-50 opacity-70'}`}>
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{rule.tipo === 'rol' ? 'Rol' : 'Departamento'}</p>
+                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{rule.tipo === 'rol' ? ptLabel("Rol") : 'Departamento'}</p>
                                 <h3 className="mt-1 font-semibold text-slate-900">{rule.valor}</h3>
                             </div>
                             <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-700"><TranslatedText>Máx.</TranslatedText> {rule.max_personas}</span>
                         </div>
-                        <p className="mt-3 min-h-5 text-sm text-slate-500">{rule.descripcion || 'Sin nota adicional'}</p>
+                        <p className="mt-3 min-h-5 text-sm text-slate-500">{rule.descripcion || ptLabel("Sin nota adicional")}</p>
                         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                             <button type="button" onClick={() => toggle(rule)} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900">
-                                <ShieldCheck size={14} /> {rule.activa ? 'Desactivar' : 'Activar'}
+                                <ShieldCheck size={14} /> {rule.activa ? ptLabel("Desactivar") : ptLabel("Activar")}
                             </button>
                             <button type="button" onClick={() => remove(rule.id)} className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 hover:text-rose-700">
                                 <Trash2 size={14} /> Eliminar

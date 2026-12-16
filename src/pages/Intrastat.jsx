@@ -1,3 +1,6 @@
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { formatUserNumber } from '../i18n/locale.js';
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import { useRef, useState } from 'react';
@@ -9,6 +12,9 @@ import { useAuthContext } from '../Auth/AuthContext.jsx';
 import { INTRASTAT_ACCEPT, validateIntrastatFile } from '../../shared/intrastatFileValidation.js';
 
 function Intrastat() {
+    const ptLabel = usePortugueseLabel();
+    const { language } = useLanguage();
+    const formatAmount = value => language === "pt" ? formatUserNumber(Number(value || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Number(value || 0).toFixed(2);
     const { token } = useAuthContext();
     const [file, setFile] = useState(null);
     const [errores, setErrores] = useState([]);
@@ -124,9 +130,7 @@ function Intrastat() {
                             type="button"
                             aria-pressed={tipo === 'ventas'}
                             onClick={() => { setTipo('ventas'); limpiarResultado(); }}
-                        >
-                            Ventas
-                        </button>
+                        >{"" + ptLabel("Ventas") + " "}</button>
 
                         <button
                             type="button"
@@ -166,20 +170,20 @@ function Intrastat() {
                                     <TranslatedText>Archivo seleccionado:</TranslatedText> <strong className="app-text">{file.name}</strong>
                                 </span>
                             )}
-                            <span className="cjm-muted mt-1.5 block text-xs">Sube directamente el Excel de albaranes que genera el ERP. Tamaño máximo de 12 MB.</span>
+                            <span className="cjm-muted mt-1.5 block text-xs">{"" + ptLabel("Sube directamente el Excel de albaranes que genera el ERP. Tamaño máximo de 12 MB.") + ""}</span>
                         </label>
                     </div>
 
                     {errorGeneracion && (
                         <div role="alert" className="mt-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
                             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                            <div><strong>No se ha generado el archivo.</strong><p className="mt-1">{errorGeneracion}</p></div>
+                            <div><strong>{"" + ptLabel("No se ha generado el archivo.") + ""}</strong><p className="mt-1">{ptLabel(errorGeneracion)}</p></div>
                         </div>
                     )}
                     {descargaCorrecta && (
                         <div role="status" className="mt-5 flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
                             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                            <p>{descargaCorrecta}</p>
+                            <p>{ptLabel(descargaCorrecta)}</p>
                         </div>
                     )}
 
@@ -195,7 +199,7 @@ function Intrastat() {
                             ) : (
                                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
                             )}
-                            {loading ? 'Generando...' : `Generar Intrastat ${tipo}`}
+                            {loading ? ptLabel("Generando...") : ptLabel(tipo === "ventas" ? "Generar Intrastat ventas" : "Generar Intrastat compras")}
                         </button>
                     </div>
                 </section>
@@ -213,20 +217,19 @@ function Intrastat() {
 
             {incidenciasAlbaranes.length > 0 && (
                 <details className="cjm-card mt-6 rounded-3xl p-4 sm:p-6">
-                    <summary className="cursor-pointer font-semibold app-text">
-                        Incidencias de albaranes ({incidenciasAlbaranes.length})
+                    <summary className="cursor-pointer font-semibold app-text">{"" + ptLabel("Incidencias de albaranes (") + ""}{incidenciasAlbaranes.length})
                     </summary>
                     <div className="mt-4 max-h-96 overflow-auto">
                         <table className="w-full text-left text-sm app-text">
                             <thead>
                                 <tr>
-                                    <th scope="col" className="p-2">Fila</th>
-                                    <th scope="col" className="p-2">Albarán</th>
-                                    <th scope="col" className="p-2">Producto</th>
-                                    <th scope="col" className="p-2">Factura</th>
-                                    <th scope="col" className="p-2">Fecha contable</th>
-                                    <th scope="col" className="p-2">Importe facturado</th>
-                                    <th scope="col" className="p-2">Incidencia</th>
+                                    <th scope="col" className="p-2">{"" + ptLabel("Fila") + ""}</th>
+                                    <th scope="col" className="p-2">{"" + ptLabel("Albarán") + ""}</th>
+                                    <th scope="col" className="p-2">{"" + ptLabel("Producto") + ""}</th>
+                                    <th scope="col" className="p-2">{"" + ptLabel("Factura") + ""}</th>
+                                    <th scope="col" className="p-2">{"" + ptLabel("Fecha contable") + ""}</th>
+                                    <th scope="col" className="p-2">{"" + ptLabel("Importe facturado") + ""}</th>
+                                    <th scope="col" className="p-2">{"" + ptLabel("Incidencia") + ""}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -239,7 +242,7 @@ function Intrastat() {
                                         <td className="p-2">{issue['Fecha contable']}</td>
                                         <td className="p-2">{issue['Importe facturado']}</td>
                                         <td className="min-w-52 whitespace-pre-line p-2">
-                                            {[issue['Revisión de la importación'], issue['Incidencias del ERP']].filter(Boolean).join('\n')}
+                                            {[issue['Revisión de la importación']?.split(' / ').map((message) => ptLabel(message)).join(' / '), issue['Incidencias del ERP']].filter(Boolean).join('\n')}
                                         </td>
                                     </tr>
                                 ))}
@@ -349,10 +352,10 @@ function Intrastat() {
                                     {errores.map((error, i) => (
                                         <tr key={i}>
                                             <td>{error.factura}</td>
-                                            <td className="text-right">{Number(error.totalExcel || 0).toFixed(2)}</td>
-                                            <td className="text-right">{Number(error.totalBD || 0).toFixed(2)}</td>
+                                            <td className="text-right">{formatAmount(error.totalExcel)}</td>
+                                            <td className="text-right">{formatAmount(error.totalBD)}</td>
                                             <td className="text-right font-semibold text-red-600">
-                                                {Number(error.diferencia || 0).toFixed(2)}
+                                                {formatAmount(error.diferencia)}
                                             </td>
                                         </tr>
                                     ))}
@@ -369,17 +372,17 @@ function Intrastat() {
                                 <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--cjm-border)] pt-3 text-sm">
                                     <div>
                                         <dt className="cjm-data-label"><TranslatedText>Total Excel</TranslatedText></dt>
-                                        <dd className="mt-1 app-text">{Number(error.totalExcel || 0).toFixed(2)}</dd>
+                                        <dd className="mt-1 app-text">{formatAmount(error.totalExcel)}</dd>
                                     </div>
                                     <div>
                                         <dt className="cjm-data-label"><TranslatedText>Total BD</TranslatedText></dt>
-                                        <dd className="mt-1 app-text">{Number(error.totalBD || 0).toFixed(2)}</dd>
+                                        <dd className="mt-1 app-text">{formatAmount(error.totalBD)}</dd>
                                     </div>
                                 </dl>
                                 <div className="mt-3 border-t border-[var(--cjm-border)] pt-3">
                                     <p className="cjm-data-label"><TranslatedText>Diferencia</TranslatedText></p>
                                     <p className="mt-1 font-semibold text-red-600">
-                                        {Number(error.diferencia || 0).toFixed(2)}
+                                        {formatAmount(error.diferencia)}
                                     </p>
                                 </div>
                             </article>

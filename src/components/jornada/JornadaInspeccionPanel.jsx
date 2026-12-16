@@ -1,3 +1,5 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -38,6 +40,7 @@ function Check({ ok, children }) {
 }
 
 export default function JornadaInspeccionPanel({ token }) {
+    const ptLabel = usePortugueseLabel();
     const [meta, setMeta] = useState(null);
     const [compliance, setCompliance] = useState(null);
     const [policy, setPolicy] = useState(null);
@@ -70,7 +73,7 @@ export default function JornadaInspeccionPanel({ token }) {
             setCompliance(complianceData);
             setPolicy(policyData.policy || null);
         } catch (error) {
-            toast.error(error.message || 'No se pudo comprobar el estado del módulo.');
+            toast.error(ptNotify(error.message || 'No se pudo comprobar el estado del módulo.'));
         } finally {
             setLoading(false);
         }
@@ -89,7 +92,7 @@ export default function JornadaInspeccionPanel({ token }) {
             );
             await refresh();
         } catch (error) {
-            toast.error(error.message || 'No se pudo verificar la integridad.');
+            toast.error(ptNotify(error.message || 'No se pudo verificar la integridad.'));
         } finally {
             setChecking(false);
         }
@@ -100,10 +103,10 @@ export default function JornadaInspeccionPanel({ token }) {
         setExporting(true);
         try {
             const evidence = await downloadJornadaInspectionJson(token, { desde: from, hasta: to });
-            toast.success(`Expediente generado${evidence?.exportId ? ` · evidencia #${evidence.exportId}` : ''}.`);
+            toast.success(ptNotify(`Expediente generado${evidence?.exportId ? ` · evidencia #${evidence.exportId}` : ''}.`));
             await refresh();
         } catch (error) {
-            toast.error(error.message || 'No se pudo generar el expediente de inspección.');
+            toast.error(ptNotify(error.message || 'No se pudo generar el expediente de inspección.'));
         } finally {
             setExporting(false);
         }
@@ -120,7 +123,7 @@ export default function JornadaInspeccionPanel({ token }) {
             toast.success(translateCurrent('Nueva versión de la política registrada de forma inmutable.'));
             await refresh();
         } catch (error) {
-            toast.error(error.message || 'No se pudo guardar la política.');
+            toast.error(ptNotify(error.message || 'No se pudo guardar la política.'));
         } finally {
             setSavingPolicy(false);
         }
@@ -143,7 +146,7 @@ export default function JornadaInspeccionPanel({ token }) {
             </div>
 
             <div className="mt-5 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-                <Check ok={meta?.apiVersion?.startsWith('4.')}><TranslatedText>Backend Jornada V4</TranslatedText> {meta?.apiVersion ? `(${meta.apiVersion})` : 'no confirmado'}</Check>
+                <Check ok={meta?.apiVersion?.startsWith('4.')}><TranslatedText>Backend Jornada V4</TranslatedText> {meta?.apiVersion ? `(${meta.apiVersion})` : ptLabel("no confirmado")}</Check>
                 <Check ok={checks.policyDocumented}><TranslatedText>Política de registro documentada</TranslatedText></Check>
                 <Check ok={checks.retentionAtLeastFourYears}><TranslatedText>Conservación configurada ≥ 4 años</TranslatedText></Check>
                 <Check ok={checks.allAccountsClassified}><TranslatedText>Cuentas clasificadas:</TranslatedText> {counters.classifiedUsers || 0}/{counters.totalAccounts || 0} <TranslatedText>· excluidas</TranslatedText> {counters.excludedUsers || 0}</Check>

@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthContext } from './AuthContext';
@@ -5,12 +6,13 @@ import { decodeJwtPayload } from '../utils/jwt';
 import { getFirstAccessibleRoute, getRoleDefinition, userCanAccessRoute } from '../utils/roleAccessConfig';
 
 const ProtectedRoute = ({ children, requiredRole, allowedRoles }) => {
+    const ptLabel = usePortugueseLabel();
     const { token, user, roleCatalogLoading, sessionLoading } = useAuthContext();
     const location = useLocation();
 
     if (!token) {
         return sessionLoading
-            ? <div role="status" className="p-6 text-center app-text">Recuperando sesión…</div>
+            ? <div role="status" className="p-6 text-center app-text">{"" + ptLabel("Recuperando sesión…") + ""}</div>
             : <Navigate to="/login" replace />;
     }
 
@@ -55,7 +57,7 @@ const ProtectedRoute = ({ children, requiredRole, allowedRoles }) => {
                 return <Navigate to={fallbackRoute} replace />;
             }
 
-            return <div role="alert" className="p-6 text-center app-text">No tienes permisos para acceder a este apartado. Contacta con el administrador si necesitas acceso.</div>;
+            return <div role="alert" className="p-6 text-center app-text">{"" + ptLabel("No tienes permisos para acceder a este apartado. Contacta con el administrador si necesitas acceso.") + ""}</div>;
         }
 
         if (
@@ -68,7 +70,7 @@ const ProtectedRoute = ({ children, requiredRole, allowedRoles }) => {
                 return <Navigate to={fallbackRoute} replace />;
             }
 
-            return <div role="alert" className="p-6 text-center app-text">No tienes permisos para acceder a este apartado. Contacta con el administrador si necesitas acceso.</div>;
+            return <div role="alert" className="p-6 text-center app-text">{"" + ptLabel("No tienes permisos para acceder a este apartado. Contacta con el administrador si necesitas acceso.") + ""}</div>;
         }
 
         if (!canAccessCurrentRoute) {
@@ -76,7 +78,7 @@ const ProtectedRoute = ({ children, requiredRole, allowedRoles }) => {
                 return <Navigate to={fallbackRoute} replace />;
             }
 
-            return <div role="alert" className="p-6 text-center app-text">No tienes permisos para acceder a este apartado. Contacta con el administrador si necesitas acceso.</div>;
+            return <div role="alert" className="p-6 text-center app-text">{"" + ptLabel("No tienes permisos para acceder a este apartado. Contacta con el administrador si necesitas acceso.") + ""}</div>;
         }
 
         return children;

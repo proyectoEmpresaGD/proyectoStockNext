@@ -1,3 +1,4 @@
+import Novedades from '../features/novedades/Novedades.jsx';
 import BrandMark from './BrandMark.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import StockActivityBell from '../features/entradas/StockActivityBell.jsx';
@@ -59,6 +60,7 @@ function Header({ toggleSidebar, sidebarOpen = false }) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
+                <Novedades account={user?.id ?? username} />
                 <StockActivityBell />
                 <Link
                     to="/perfilusuario"

@@ -1,3 +1,4 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
 import { translateCurrent } from '../../i18n/translations.js';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
@@ -46,6 +47,7 @@ const STATUS_CONFIG = {
 };
 
 export default function ClientOwnershipCheck({ open, onClose, onOpenOwnClient }) {
+    const uiPt = useUiPortuguese();
     const { token } = useAuthContext();
     const [query, setQuery] = useState('');
     const [localidad, setLocalidad] = useState('');
@@ -195,7 +197,7 @@ export default function ClientOwnershipCheck({ open, onClose, onOpenOwnClient })
 
                     {error && (
                         <div className="cjm-alert cjm-alert-error mt-4" role="alert">
-                            {error}
+                            {uiPt(error)}
                         </div>
                     )}
 
@@ -242,11 +244,11 @@ export default function ClientOwnershipCheck({ open, onClose, onOpenOwnClient })
                                                             )}
                                                         </div>
                                                         <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${config.badge}`}>
-                                                            {config.title}
+                                                            {uiPt(config.title)}
                                                         </span>
                                                     </div>
 
-                                                    <p className="mt-3 text-sm font-medium">{config.description}</p>
+                                                    <p className="mt-3 text-sm font-medium">{uiPt(config.description)}</p>
 
                                                     {client.commercialName && client.ownership !== 'UNASSIGNED' && (
                                                         <p className="mt-2 text-sm">

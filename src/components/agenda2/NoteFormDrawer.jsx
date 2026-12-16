@@ -1,3 +1,6 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -17,6 +20,8 @@ const getImageName = (value) => {
 };
 
 export default function NoteFormDrawer({ open, token, users, currentUser, note, initialVisit, availableVisits = [], onClose, onSaved }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const editing = Boolean(note?.id);
     const [client, setClient] = useState(null);
     const [form, setForm] = useState({});
@@ -149,7 +154,7 @@ export default function NoteFormDrawer({ open, token, users, currentUser, note, 
             const saved = editing
                 ? await agendaClient.updateNote(token, note.id, data)
                 : await agendaClient.createNote(token, data);
-            toast.success(editing ? 'Nota actualizada' : 'Nota creada correctamente');
+            toast.success(ptNotify(editing ? 'Nota actualizada' : 'Nota creada correctamente'));
             onSaved?.(saved);
             onClose?.();
         } catch (requestError) {
@@ -162,12 +167,12 @@ export default function NoteFormDrawer({ open, token, users, currentUser, note, 
     const footer = (
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={onClose} className="cjm-icon-button min-h-11 rounded-xl px-5 font-medium" disabled={saving}><TranslatedText>Cancelar</TranslatedText></button>
-            <button type="button" onClick={handleSubmit} className="cjm-primary-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 font-semibold" disabled={saving}><Save size={17} /> {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear nota'}</button>
+            <button type="button" onClick={handleSubmit} className="cjm-primary-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 font-semibold" disabled={saving}><Save size={17} /> {saving ? ptLabel("Guardando…") : editing ? ptLabel("Guardar cambios") : ptLabel("Crear nota")}</button>
         </div>
     );
 
     return (
-        <AgendaDrawer open={open} onClose={onClose} title={editing ? 'Editar nota' : 'Nueva nota'} eyebrow="Notas y seguimientos" footer={footer} size="xl">
+        <AgendaDrawer open={open} onClose={onClose} title={ptLabel(editing ? 'Editar nota' : 'Nueva nota')} eyebrow={ptLabel("Notas y seguimientos")} footer={footer} size="xl">
             <div className="agenda2-form-grid">
                 <section className="agenda2-form-section sm:col-span-2">
                     <div className="agenda2-section-heading"><span><Star size={19} /></span><div><h3><TranslatedText>Contenido</TranslatedText></h3><p><TranslatedText>Registra el contexto y la próxima acción sin perder la relación comercial.</TranslatedText></p></div></div>
@@ -182,9 +187,9 @@ export default function NoteFormDrawer({ open, token, users, currentUser, note, 
                 <section className="agenda2-form-section">
                     <div className="agenda2-section-heading"><span><Link2 size={19} /></span><div><h3><TranslatedText>Clasificación</TranslatedText></h3><p><TranslatedText>Ayuda a localizar y priorizar la información.</TranslatedText></p></div></div>
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                        <label className="agenda2-field"><span><TranslatedText>Tipo</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.tipo || 'general'} onChange={(event) => setField('tipo', event.target.value)} disabled={saving}>{NOTE_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-                        <label className="agenda2-field"><span><TranslatedText>Prioridad</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.prioridad || 'media'} onChange={(event) => setField('prioridad', event.target.value)} disabled={saving}>{PRIORITIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-                        <label className="agenda2-field"><span><TranslatedText>Estado</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.estado || 'activa'} onChange={(event) => setField('estado', event.target.value)} disabled={saving}>{Object.entries(NOTE_STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                        <label className="agenda2-field"><span><TranslatedText>Tipo</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.tipo || 'general'} onChange={(event) => setField('tipo', event.target.value)} disabled={saving}>{NOTE_TYPES.map((item) => <option key={item.value} value={item.value}>{uiPt(item.label)}</option>)}</select></label>
+                        <label className="agenda2-field"><span><TranslatedText>Prioridad</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.prioridad || 'media'} onChange={(event) => setField('prioridad', event.target.value)} disabled={saving}>{PRIORITIES.map((item) => <option key={item.value} value={item.value}>{uiPt(item.label)}</option>)}</select></label>
+                        <label className="agenda2-field"><span><TranslatedText>Estado</TranslatedText></span><select className="cjm-input min-h-11 rounded-xl px-3 text-base" value={form.estado || 'activa'} onChange={(event) => setField('estado', event.target.value)} disabled={saving}>{Object.entries(NOTE_STATUS).map(([value, label]) => <option key={value} value={value}>{uiPt(label)}</option>)}</select></label>
                         <label className="agenda2-field"><span><TranslatedText>Fecha de seguimiento</TranslatedText></span><div className="agenda2-native-date"><input type="datetime-local" value={form.fecha_seguimiento || ''} onChange={(event) => setField('fecha_seguimiento', event.target.value)} disabled={saving} /></div></label>
                         {!editing && <label className="agenda2-field sm:col-span-2"><span className="inline-flex items-center gap-1.5"><BellRing size={15} /> <TranslatedText>Recordatorio opcional</TranslatedText></span><div className="agenda2-native-date"><input type="datetime-local" value={form.recordatorio_fecha || ''} onChange={(event) => setField('recordatorio_fecha', event.target.value)} disabled={saving} /></div><small className="cjm-muted"><TranslatedText>El aviso se guardará para el responsable seleccionado y estará disponible en todos sus dispositivos.</TranslatedText></small></label>}
                         <label className="form-check form-switch sm:col-span-2"><input className="form-check-input" type="checkbox" checked={Boolean(form.destacada)} onChange={(event) => setField('destacada', event.target.checked)} disabled={saving} /><span className="form-check-label"><TranslatedText>Destacar esta nota en la parte superior</TranslatedText></span></label>
@@ -200,7 +205,7 @@ export default function NoteFormDrawer({ open, token, users, currentUser, note, 
                             return (
                                 <label key={visit.id} className={`agenda2-link-option ${checked ? 'agenda2-link-option-active' : ''}`}>
                                     <input type="checkbox" checked={checked} onChange={(event) => setLinkedVisits((current) => event.target.checked ? [...new Set([...current, Number(visit.id)])] : current.filter((id) => id !== Number(visit.id)))} disabled={saving} />
-                                    <span className="min-w-0"><strong>{visit.titulo || visit.descripcion || 'Visita'}</strong><small>{visit.cliente_nombre || visit.cliente_id || 'Sin cliente'} · {formatDateTime(visit.fecha)}</small></span>
+                                    <span className="min-w-0"><strong>{visit.titulo || visit.descripcion || 'Visita'}</strong><small>{visit.cliente_nombre || visit.cliente_id || ptLabel("Sin cliente")} · {formatDateTime(visit.fecha)}</small></span>
                                 </label>
                             );
                         }) : <p className="text-sm cjm-muted"><TranslatedText>No hay visitas que coincidan con la búsqueda.</TranslatedText></p>}
@@ -216,7 +221,7 @@ export default function NoteFormDrawer({ open, token, users, currentUser, note, 
                     </div>
                 </section>
             </div>
-            {error && <div className="agenda2-error mt-5" role="alert">{error}</div>}
+            {error && <div className="agenda2-error mt-5" role="alert">{uiPt(error)}</div>}
         </AgendaDrawer>
     );
 }

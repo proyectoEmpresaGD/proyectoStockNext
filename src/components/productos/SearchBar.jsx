@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ const SearchBar = ({
     debounceMs = 300,
     clearOnSearch = false,
 }) => {
+    const ptLabel = usePortugueseLabel();
     const [localTerm, setLocalTerm] = useState(searchTerm || '');
     const [highlightedIndex, setHighlightedIndex] = useState(0);
 
@@ -166,9 +168,7 @@ const SearchBar = ({
                     disabled={!localTerm.trim()}
                     className="cjm-primary-button inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold sm:w-auto"
                 >
-                    <AiOutlineSearch className="text-lg" aria-hidden="true" />
-                    Buscar
-                </button>
+                    <AiOutlineSearch className="text-lg" aria-hidden="true" />{"" + ptLabel("Buscar") + " "}</button>
             </div>
 
             <p className="cjm-muted mt-2 text-xs leading-5">

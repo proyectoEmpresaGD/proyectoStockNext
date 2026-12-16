@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { getActiveLocale } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -13,6 +15,8 @@ function formatDate(value) {
 }
 
 export default function VacationBalanceAdjustments({ apiBase, token, employee, year, onChanged, disabled = false }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const [items, setItems] = useState([]);
     const [form, setForm] = useState(emptyForm);
     const [loading, setLoading] = useState(false);
@@ -174,11 +178,11 @@ export default function VacationBalanceAdjustments({ apiBase, token, employee, y
                     disabled={disabled || saving || !form.dias || Number(form.dias) === 0}
                     className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    {saving ? 'Guardando…' : 'Aplicar'}
+                    {saving ? ptLabel("Guardando…") : 'Aplicar'}
                 </button>
             </form>
 
-            {error && <p className="mx-4 mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+            {error && <p className="mx-4 mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{uiPt(error)}</p>}
 
             <div className="border-t border-slate-200 bg-white">
                 <div className="flex items-center justify-between px-4 py-3">
@@ -206,7 +210,7 @@ export default function VacationBalanceAdjustments({ apiBase, token, employee, y
                                         <p className="text-sm font-medium text-slate-800">
                                             {days > 0 ? '+' : ''}{days} <TranslatedText>días ·</TranslatedText> {item.tipo || 'ajuste'}
                                         </p>
-                                        <p className="truncate text-xs text-slate-500">{item.motivo || 'Sin motivo'} · {formatDate(item.created_at)}</p>
+                                        <p className="truncate text-xs text-slate-500">{item.motivo || ptLabel("Sin motivo")} · {formatDate(item.created_at)}</p>
                                     </div>
                                     <LocalizedElement><button type="button" disabled={disabled} onClick={() => remove(item.id)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30" aria-label="Eliminar ajuste">
                                         <Trash2 size={15} />

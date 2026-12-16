@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import { acceptEstimatedDates } from '../features/stock/estimatedDateRequests.js';
 import { translateCurrent } from '../i18n/translations.js';
 import TranslatedText from '../i18n/TranslatedText.jsx';
@@ -19,6 +21,8 @@ import { QueryLoading, QueryError } from '../common/QueryState.jsx';
 import EmptyState from '../common/EmptyState.jsx';
 
 function Stock() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
     const [routeParams] = useSearchParams();
     const linkedQueryCode = (routeParams.get('buscar') || '').trim().slice(0, 120);
@@ -534,7 +538,7 @@ function Stock() {
             <PageHeader
                 eyebrow="Operaciones · Almacén"
                 title="Consulta de stock"
-                description="Busca productos, comprueba el disponible real, las reservas, los lotes y las fechas estimadas desde cualquier dispositivo."
+                description={ptLabel("Busca productos, comprueba el disponible real, las reservas, los lotes y las fechas estimadas desde cualquier dispositivo.")}
                 icon={FiPackage}
                 actions={(
                     <button
@@ -592,11 +596,11 @@ function Stock() {
 
             <section className="cjm-stock-results mt-5 sm:mt-6" aria-busy={anyLoading}>
                 {anyLoading ? (
-                    <QueryLoading message={loadingStock ? "Preparando el stock…" : "Buscando productos…"} />
+                    <QueryLoading message={loadingStock ? uiPt("Preparando el stock…") : uiPt("Buscando productos…")} />
                 ) : stockError ? (
-                    <QueryError message="No se ha podido cargar el stock." onRetry={() => setStockRetry(n => n + 1)} />
+                    <QueryError message={uiPt("No se ha podido cargar el stock.")} onRetry={() => setStockRetry(n => n + 1)} />
                 ) : error ? (
-                    <QueryError message={error} />
+                    <QueryError message={uiPt(error)} />
                 ) : hasSearched && !combinedResults.length ? (
                     <EmptyState title={translateCurrent("No se han encontrado artículos.")} description={translateCurrent("Prueba con otra referencia o descripción.")} />
                 ) : (
@@ -664,9 +668,7 @@ function Stock() {
                                 type="button"
                                 onClick={() => setShowHelpModal(false)}
                                 className="cjm-primary-button min-h-11 w-full rounded-xl px-5 py-2.5 text-sm font-semibold sm:w-auto"
-                            >
-                                Entendido
-                            </button>
+                            >{"" + ptLabel("Entendido") + " "}</button>
                         </div>
                     </section>
                 </div>

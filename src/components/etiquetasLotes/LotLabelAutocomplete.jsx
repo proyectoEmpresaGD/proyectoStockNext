@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import React, {
     useEffect,
     useId,
@@ -19,6 +20,7 @@ const LotLabelAutocomplete = ({
     renderSuggestion,
     emptyMessage = 'No se encontraron coincidencias.',
 }) => {
+    const ptLabel = usePortugueseLabel();
     const generatedId = useId();
     const listboxId = `lot-label-autocomplete-${generatedId}`;
 
@@ -161,7 +163,7 @@ const LotLabelAutocomplete = ({
                 disabled={disabled}
                 autoComplete="off"
                 spellCheck="false"
-                placeholder={placeholder}
+                placeholder={ptLabel(placeholder)}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
                 onFocus={() => {
@@ -237,7 +239,7 @@ const LotLabelAutocomplete = ({
 
             {showEmptyMessage && (
                 <div className="absolute left-0 right-0 z-50 mt-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 shadow-xl">
-                    {emptyMessage}
+                    {ptLabel(emptyMessage)}
                 </div>
             )}
         </div>

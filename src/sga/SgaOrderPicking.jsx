@@ -1,3 +1,6 @@
+import { translatePortugueseCurrent as ptNotify } from "../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../i18n/translations.js';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
@@ -27,6 +30,8 @@ const SCREENS = ['Pedido', 'Preparación', 'Comprobación', 'Documentos'];
 const fmt = (number, unit = 'm') => `${qtyText(Number(number) || 0)} ${unit}`;
 
 export default function SgaOrderPicking({ operator = '', token, onHome }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { t } = useLanguage();
     const [orders, setOrders] = useState([]);
     const [products, setProducts] = useState([]);
@@ -226,7 +231,7 @@ export default function SgaOrderPicking({ operator = '', token, onHome }) {
         const key = orderKey(item);
         if (holders[key]?.status !== 'revision_necesaria') return;
         if (!window.confirm(t('ATENCIÓN: comprueba físicamente las piezas ya cortadas, los lotes y los metros antes de liberar este pedido. ¿Has revisado el trabajo anterior?'))) return;
-        const reason = window.prompt('Escribe qué has comprobado físicamente antes de liberar el pedido (mínimo 15 caracteres):');
+        const reason = window.prompt(ptNotify('Escribe qué has comprobado físicamente antes de liberar el pedido (mínimo 15 caracteres):'));
         if (!reason || reason.trim().length < 15) {
             setLockError(translateCurrent('Debes escribir la comprobación realizada. No se ha liberado el pedido.'));
             return;
@@ -485,7 +490,7 @@ export default function SgaOrderPicking({ operator = '', token, onHome }) {
                     </div>
                     <button type="button" aria-expanded={lineChooserOpen} aria-controls="sga-picking-available-lines" onClick={() => setLineChooserOpen((value) => !value)}
                         className="sga-operator-line-toggle flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left font-bold">
-                        <span className="min-w-0 truncate">{activeLine?.description || 'Seleccionar producto'}</span>
+                        <span className="min-w-0 truncate">{activeLine?.description || ptLabel("Seleccionar producto")}</span>
                         <span className="inline-flex shrink-0 items-center gap-1"><span className="text-xs">{progress.completed}/{progress.total}</span>{lineChooserOpen ? <ChevronUp size={19}/> : <ChevronDown size={19}/>}</span>
                     </button>
                     <div id="sga-picking-available-lines" className={`sga-order-line-list sga-operator-line-list grid min-w-0 grid-cols-1 gap-2 ${lineChooserOpen ? 'is-expanded' : ''}`}>
@@ -512,7 +517,7 @@ export default function SgaOrderPicking({ operator = '', token, onHome }) {
                             <div><span>{t('Ya preparado')}</span><b>{fmt(getLineProgress(order, activeLine, picks).prepared, product?.unit)}</b></div>
                             <div className="is-key"><span>{t('Queda por preparar')}</span><b>{fmt(remaining, product?.unit)}</b></div></div>
                         <div className="sga-ops-line-progress my-4"><div className="mb-2 flex items-center justify-between gap-2"><strong className="text-xs font-extrabold text-[#385467]">{t('Avance de este producto')}</strong><span className="whitespace-nowrap text-xs font-extrabold text-[#26766e]">{linePercent}<TranslatedText>% preparado</TranslatedText></span></div>
-                            <div className="sga-ops-line-track h-2 w-full overflow-hidden rounded-full bg-[#e7eff0]" role="progressbar" aria-label={`Avance de ${activeLine.description}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={linePercent}><span className="block h-full rounded-full bg-[#24877d] transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${linePercent}%` }}/></div>
+                            <div className="sga-ops-line-track h-2 w-full overflow-hidden rounded-full bg-[#e7eff0]" role="progressbar" aria-label={uiPt("Avance de {p0}", {p0: (activeLine.description)})} aria-valuemin={0} aria-valuemax={100} aria-valuenow={linePercent}><span className="block h-full rounded-full bg-[#24877d] transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${linePercent}%` }}/></div>
                         </div>
                         {remaining > 0 ? <>
                             {product?.tracksLots !== false ? <div className="sga-order-scan-section"><h3><span className="sga-order-instruction-index">1</span><ScanLine size={24}/> <TranslatedText>Escanea el QR del lote</TranslatedText></h3>
@@ -555,7 +560,7 @@ export default function SgaOrderPicking({ operator = '', token, onHome }) {
                             {progress.lines.find((line) => lineKey(line) === activeLineId)?.outOfStock && <div className="sga-order-outstock"><AlertTriangle size={23}/><div><b><TranslatedText>Este producto se ha quedado a 0 disponible</TranslatedText></b><p><TranslatedText>¿Quieres dejar los metros que faltan pendientes?</TranslatedText></p><button type="button" onClick={() => setZeroPromptId(activeLineId)}><TranslatedText>Decidir ahora</TranslatedText></button></div></div>}
                             {!progress.lines.find((line) => lineKey(line) === activeLineId)?.outOfStock && <button type="button" className="sga-order-pending-button" onClick={() => setZeroPromptId(activeLineId)}><TranslatedText>No puedo terminar esta línea · Dejar pendiente</TranslatedText></button>}
                         </> : <div className="sga-order-complete-line"><CheckCircle2 size={29}/><b><TranslatedText>Esta línea está completa</TranslatedText></b><span><TranslatedText>Puedes seleccionar otra línea o revisar el pedido.</TranslatedText></span></div>}
-                        {picks.filter((pick) => pick.idLine === activeLineId).length > 0 && <div className="sga-order-picks"><h4><TranslatedText>Preparaciones añadidas (simulación)</TranslatedText></h4>{picks.filter((pick) => pick.idLine === activeLineId).map((pick) => <div key={pick.id}><span>{pick.lotCode ? `Lote ${pick.lotCode}` : 'Sin lote'} · {fmt(pick.delivered, pick.unit)} <TranslatedText>cliente ·</TranslatedText> {fmt(pick.waste, pick.unit)} <TranslatedText>merma</TranslatedText>
+                        {picks.filter((pick) => pick.idLine === activeLineId).length > 0 && <div className="sga-order-picks"><h4><TranslatedText>Preparaciones añadidas (simulación)</TranslatedText></h4>{picks.filter((pick) => pick.idLine === activeLineId).map((pick) => <div key={pick.id}><span>{pick.lotCode ? `Lote ${pick.lotCode}` : ptLabel("Sin lote")} · {fmt(pick.delivered, pick.unit)} <TranslatedText>cliente ·</TranslatedText> {fmt(pick.waste, pick.unit)} <TranslatedText>merma</TranslatedText>
                                         {pick.remainderDecision && <small className="sga-order-pick-disposition"> <TranslatedText>· Resto</TranslatedText> {fmt(pick.remainderDecision.physicalAfterCut)}: {pick.remainderDecision.action === REMAINDER_ACTIONS.ZERO ? 'regularizado a 0' : pick.remainderDecision.destinationName || 'conservado'}</small>}</span><button type="button" onClick={() => removePick(pick.id)} aria-label={`Quitar línea preparada ${pick.lotCode || 'sin lote'}`}><Undo2 size={18}/> <TranslatedText>Quitar</TranslatedText></button></div>)}</div>}
                     </>}
                 </section></LocalizedElement>

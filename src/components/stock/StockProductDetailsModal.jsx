@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { getActiveLocale } from '../../i18n/locale.js';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
@@ -17,6 +19,7 @@ import {
 } from './stockControlUtils';
 
 function Metric({ label, value, tone = 'default', helper }) {
+    const uiPt = useUiPortuguese();
     const toneClass = tone === 'danger'
         ? 'border-rose-200 bg-rose-50 text-rose-800'
         : tone === 'success'
@@ -27,7 +30,7 @@ function Metric({ label, value, tone = 'default', helper }) {
 
     return (
         <div className={`rounded-2xl border p-4 ${toneClass}`}>
-            <p className="text-xs font-medium opacity-75">{label}</p>
+            <p className="text-xs font-medium opacity-75">{uiPt(label)}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
             {helper && <p className="mt-1 text-xs opacity-70">{helper}</p>}
         </div>
@@ -35,6 +38,8 @@ function Metric({ label, value, tone = 'default', helper }) {
 }
 
 function StockProductDetailsModal({ product, open, horizon, onClose }) {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     if (!open || !product) return null;
 
     const status = getStockStatus(product);
@@ -52,12 +57,12 @@ function StockProductDetailsModal({ product, open, horizon, onClose }) {
                 <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 sm:px-6">
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusMeta.badgeClass}`}>{statusMeta.label}</span>
+                            <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusMeta.badgeClass}`}>{uiPt(statusMeta.label)}</span>
                             <span className="text-xs font-semibold text-slate-500">{product.codprodu}</span>
                         </div>
-                        <h2 id="stock-detail-title" className="mt-2 text-xl font-semibold text-slate-900">{product.desprodu || 'Sin descripción'}</h2>
+                        <h2 id="stock-detail-title" className="mt-2 text-xl font-semibold text-slate-900">{product.desprodu || ptLabel("Sin descripción")}</h2>
                         <p className="mt-1 text-sm text-slate-500">
-                            {product.nombre_proveedor || product.codprove || 'Proveedor sin asignar'}
+                            {product.nombre_proveedor || product.codprove || ptLabel("Proveedor sin asignar")}
                             {product.nombre_familia ? ` · ${product.nombre_familia}` : ''}
                         </p>
                     </div>
@@ -69,7 +74,7 @@ function StockProductDetailsModal({ product, open, horizon, onClose }) {
                 <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
                     {risk && (
                         <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-                            <strong>{risk.label}.</strong> {risk.description}
+                            <strong>{uiPt(risk.label)}.</strong> {uiPt(risk.description)}
                         </div>
                     )}
 
@@ -114,9 +119,9 @@ function StockProductDetailsModal({ product, open, horizon, onClose }) {
                                 <h3 className="font-semibold"><TranslatedText>Información de compra</TranslatedText></h3>
                             </div>
                             <dl className="mt-4 space-y-3 text-sm">
-                                <div className="flex justify-between gap-4"><dt className="text-slate-500"><TranslatedText>Proveedor</TranslatedText></dt><dd className="text-right font-medium text-slate-900">{product.nombre_proveedor || product.codprove || 'Sin asignar'}</dd></div>
-                                <div className="flex justify-between gap-4"><dt className="text-slate-500"><TranslatedText>Cantidad mínima</TranslatedText></dt><dd className="font-medium text-slate-900">{toNumber(product.minimum_order_quantity) > 0 ? formatQuantity(product.minimum_order_quantity, 0) : 'No informada'}</dd></div>
-                                <div className="flex justify-between gap-4"><dt className="text-slate-500"><TranslatedText>Plazo de entrega</TranslatedText></dt><dd className="font-medium text-slate-900">{toNumber(product.lead_time_days) > 0 ? `${Math.round(toNumber(product.lead_time_days))} días` : 'No informado'}</dd></div>
+                                <div className="flex justify-between gap-4"><dt className="text-slate-500"><TranslatedText>Proveedor</TranslatedText></dt><dd className="text-right font-medium text-slate-900">{product.nombre_proveedor || product.codprove || ptLabel("Sin asignar")}</dd></div>
+                                <div className="flex justify-between gap-4"><dt className="text-slate-500"><TranslatedText>Cantidad mínima</TranslatedText></dt><dd className="font-medium text-slate-900">{toNumber(product.minimum_order_quantity) > 0 ? formatQuantity(product.minimum_order_quantity, 0) : ptLabel("No informada")}</dd></div>
+                                <div className="flex justify-between gap-4"><dt className="text-slate-500"><TranslatedText>Plazo de entrega</TranslatedText></dt><dd className="font-medium text-slate-900">{toNumber(product.lead_time_days) > 0 ? ptLabel("{p0} días", {p0: (Math.round(toNumber(product.lead_time_days)))}) : ptLabel("No informado")}</dd></div>
                                 <div className="flex justify-between gap-4"><dt className="text-slate-500"><TranslatedText>Recepción prevista</TranslatedText></dt><dd className="font-medium text-slate-900"><TranslatedText>{product.estimated_receipt_date ? new Date(product.estimated_receipt_date).toLocaleDateString(getActiveLocale()) : 'Sin fecha'}</TranslatedText></dd></div>
                             </dl>
                         </section>
@@ -129,7 +134,7 @@ function StockProductDetailsModal({ product, open, horizon, onClose }) {
                             <ol className="mt-4 space-y-3 text-sm text-blue-900/80">
                                 <li className="flex gap-3"><span className="font-semibold">1.</span><span><TranslatedText>Se calcula el consumo medio del periodo seleccionado, incluyendo meses sin ventas.</TranslatedText></span></li>
                                 <li className="flex gap-3"><span className="font-semibold">2.</span><span><TranslatedText>Se obtiene la posición prevista: stock actual + pendiente de recibir − pendiente de servir.</TranslatedText></span></li>
-                                <li className="flex gap-3"><span className="font-semibold">3.</span><span><TranslatedText>Se compara esa posición con el consumo objetivo de</TranslatedText> {horizonMonths} {horizonMonths === 1 ? 'mes' : 'meses'}.</span></li>
+                                <li className="flex gap-3"><span className="font-semibold">3.</span><span><TranslatedText>Se compara esa posición con el consumo objetivo de</TranslatedText> {horizonMonths} {horizonMonths === 1 ? ptLabel("mes") : 'meses'}.</span></li>
                                 <li className="flex gap-3"><span className="font-semibold">4.</span><span><TranslatedText>Cuando existe una cantidad mínima de proveedor, la propuesta se eleva hasta ese mínimo.</TranslatedText></span></li>
                             </ol>
                         </section>

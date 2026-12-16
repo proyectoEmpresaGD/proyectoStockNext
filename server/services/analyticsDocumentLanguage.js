@@ -69,6 +69,13 @@ const en = Object.freeze({
   'CIFRAS ANTERIORES PARCIALES: hay facturas sin importe.':'PARTIAL PREVIOUS FIGURES: some invoices have no amount.',
 });
 export function analyticsLabel(value, language) {
+  if (language === 'pt' && typeof value === 'string') {
+    if (/^Neto \d{4}$/.test(value)) return value.replace('Neto','Valor líquido');
+    if (/^Facturación del ejercicio \d{4}$/.test(value)) return value.replace('Facturación del ejercicio','Faturação do exercício');
+    if (/^Variación frente a \d{4} \(%\)$/.test(value)) return value.replace('Variación frente a','Variação face a');
+    if (value.startsWith('Incidencias: ')) return 'Ocorrências: '+analyticsLabel(value.slice(13), language);
+    return documentLabel(value,language);
+  }
   if (language !== 'en' || typeof value !== 'string') return value;
   if (Object.hasOwn(en,value)) return en[value];
   if (/^Neto \d{4}$/.test(value)) return value.replace('Neto','Net');
@@ -78,9 +85,10 @@ export function analyticsLabel(value, language) {
   return documentLabel(value,language);
 }
 export function analyticsIssues(value, language) {
-  return language === 'en' && typeof value === 'string' ? value.split(' · ').map(v=>analyticsLabel(v,language)).join(' · ') : value;
+  return ['en','pt'].includes(language) && typeof value === 'string' ? value.split(' · ').map(v=>analyticsLabel(v,language)).join(' · ') : value;
 }
 export function analyticsDocumentChart(report, filters, original, language) {
+  if(language==='pt') return analyticsDocumentChartPortuguese(report, filters, original);
   if(language!=='en') return original;
   const period = `${filters.from} to ${filters.to}`;
   const amount = filters.amountMode === 'total' ? 'invoice total including tax' : 'gross invoice amount before tax';
@@ -95,21 +103,22 @@ export function analyticsDocumentChart(report, filters, original, language) {
 // Translate a generated field by its schema, never by scanning all worksheet cells.
 // This also keeps the original Spanish headings available for number formatting.
 export function analyticsWorksheetRow(name, row, { language, report, filters }) {
-  if(language!=='en') return row;
+  if(!['en','pt'].includes(language)) return row;
+  const pt=language==='pt';
   const l=v=>analyticsLabel(v,language);
   const issues=v=>analyticsIssues(v,language);
   if(name==='Guía') {
     const [question, answer] = row;
     if (['Series','Vendedores','Clientes'].includes(question)) return [l(question), (filters[{Series:'series',Vendedores:'vendedor',Clientes:'cliente'}[question]]||[]).length ? answer : l(answer)];
-    if (question === 'Período') return [l(question),`${filters.from} to ${filters.to}`];
-    if (question === 'Período anterior') return [l(question),String(answer).replace(' a ',' to ')];
-    if (question === 'Comparación' && filters.compareYear) return [l(question),`Same interval shifted to ${filters.compareYear}`];
-    if (question === '¿Qué fechas se han utilizado?') return [l(question),`Only invoices matching the report filters from ${filters.from} to ${filters.to} are included.`];
+    if (question === 'Período') return [l(question),`${filters.from} ${pt?'a':'to'} ${filters.to}`];
+    if (question === 'Período anterior') return [l(question),pt ? answer : String(answer).replace(' a ',' to ')];
+    if (question === 'Comparación' && filters.compareYear) return [l(question),pt ? `Mesmo intervalo no exercício de ${filters.compareYear}` : `Same interval shifted to ${filters.compareYear}`];
+    if (question === '¿Qué fechas se han utilizado?') return [l(question),pt ? `São incluídas apenas as faturas que correspondem aos filtros do relatório, de ${filters.from} a ${filters.to}.` : `Only invoices matching the report filters from ${filters.from} to ${filters.to} are included.`];
     return [l(question),l(answer)];
   }
   if (['Indicadores','Resumen cambios','Comparativa anual','Totales de cabecera','Resumen','Resumen fiscal','Resumen de cierre'].includes(name))
     return row.map((v,i)=> i===0 || typeof v==='string' && i>=2 ? l(v) : v);
-  if (name==='Clientes comparados') return row.map((v,i)=>i===6?l(v):i===0&&v==='(Sin código)'?'(No code)':i===1&&row[0]==='(Sin código)'?l(v):v);
+  if (name==='Clientes comparados') return row.map((v,i)=>i===6?l(v):i===0&&v==='(Sin código)'?l('(Sin código)'):i===1&&row[0]==='(Sin código)'?l(v):v);
   if (name==='Líneas de negocio') return row.map((v,i)=>i<2?l(v):v);
   if (name==='Incidencias') return row.map((v,i)=>i===0||i===2?l(v):v);
   if (name==='Revisión de cierre') return row.map((v,i)=>[0,2,3].includes(i)?l(v):v);
@@ -121,5 +130,16 @@ export function analyticsWorksheetRow(name, row, { language, report, filters }) 
     return row.map((v,i)=>i===0?l(v):v);
   if (['Facturas','Rectificativas'].includes(name) && ['registro','rectificativas'].includes(report.id))
     return row.map((v,i)=>i===2?l(v):i===13&&report.id==='rectificativas'&&v==='Sin informar'?l(v):v);
-  return row.map(v=>typeof v==='boolean'?(v?'Yes':'No'):v);
+  return row.map(v=>typeof v==='boolean'?(v?(pt?'Sim':'Yes'):(pt?'Não':'No')):v);
+}
+
+function analyticsDocumentChartPortuguese(report, filters, original) {
+  const period = `${filters.from} a ${filters.to}`;
+  const amount = filters.amountMode === 'total' ? 'total da fatura com impostos' : 'valor bruto da fatura antes de impostos';
+  const common='Mantêm-se os sinais dos documentos retificativos. Não há conversão de divisas e os valores não representam recebimentos nem lucro contabilístico.';
+  const titles={integral:'Faturação líquida mensal',ventas:'Faturação líquida mensal',clientes:'Principais clientes por faturação',evolucion_clientes:'Diferença de faturação por cliente',fiscal:'IVA registado por série',calidad:'Número de ocorrências por tipo'};
+  const descriptions={integral:`Faturação líquida mensal de ${period}, utilizando o ${amount}. Compare datas equivalentes.`,ventas:`Faturação mensal de ${period}, utilizando o ${amount}. Compare datas equivalentes.`,clientes:`Cada barra soma o ${amount} de um cliente no período de ${period}. Não indica pagamentos, dívida, lucro ou variação anual.`,evolucion_clientes:`Cada barra apresenta a faturação atual menos a anterior de um cliente, comparando ${period} com as mesmas datas do ano anterior. Um valor positivo indica crescimento; um negativo, redução.`,fiscal:`Cada barra soma o IVA registado nas faturas de uma série no período de ${period}. É uma verificação preliminar, não uma discriminação de taxas de IVA, bases tributáveis ou valores a declarar.`,calidad:`Cada barra conta os documentos afetados por um controlo de qualidade no período de ${period}. Uma fatura pode constar de vários tipos; não some as barras para contar faturas distintas.`};
+  const title=titles[report.id] || 'Resultados do relatório', main=descriptions[report.id]||'O gráfico representa os dados da tabela correspondente, mantendo os sinais do ERP.';
+  const how=report.id==='calidad'?'As barras representam contagens, não valores monetários.':'As barras começam em zero. Os valores positivos e negativos surgem em lados opostos; o comprimento representa a grandeza, não a percentagem.';
+  return {...original,title,main,easy:main,how,limitations:common,notes:[['Explicação breve',main],['O que está a ser medido',main],['Como interpretar',how],['Critério importante',common]]};
 }

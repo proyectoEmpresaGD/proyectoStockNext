@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { translateCurrent } from '../../i18n/translations.js';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
@@ -812,6 +814,7 @@ function QualityFeatureIcon({
 function QualityIconBand({
     icons = [],
 }) {
+    const ptLabel = usePortugueseLabel();
     if (icons.length === 0) {
         return (
             <div
@@ -869,9 +872,7 @@ function QualityIconBand({
                     letterSpacing: '0.035em',
                     whiteSpace: 'nowrap',
                 }}
-            >
-                Usages & Cares
-            </div>
+            >{"" + ptLabel("Usages & Cares") + " "}</div>
 
             <div
                 style={{
@@ -926,6 +927,8 @@ function QualityIconBand({
 }
 
 export default function EtiquetasContractalia() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
 
     const printRef = useRef(null);
@@ -2190,7 +2193,7 @@ export default function EtiquetasContractalia() {
 
             {error && (
                 <div className="mx-auto mb-5 max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {error}
+                    {uiPt(error)}
                 </div>
             )}
 
@@ -2363,7 +2366,7 @@ export default function EtiquetasContractalia() {
                                         }}
                                     >
                                         <QualityMainRow
-                                            label="Pattern"
+                                            label={ptLabel("Pattern")}
                                             value={
                                                 pattern
                                             }
@@ -2379,7 +2382,7 @@ export default function EtiquetasContractalia() {
                                         />
 
                                         <QualityMainRow
-                                            label="Shade"
+                                            label={ptLabel("Shade")}
                                             value={
                                                 shade
                                             }
@@ -2395,7 +2398,7 @@ export default function EtiquetasContractalia() {
                                         />
 
                                         <QualityMainRow
-                                            label="Width"
+                                            label={ptLabel("Width")}
                                             value={
                                                 width
                                             }

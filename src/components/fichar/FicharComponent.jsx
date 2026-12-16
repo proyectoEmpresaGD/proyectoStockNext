@@ -1,3 +1,6 @@
+import { translatePortugueseCurrent as ptNotify } from "../../i18n/translations.js";
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { getActiveLocale } from '../../i18n/locale.js';
 import { translateCurrent } from '../../i18n/translations.js';
@@ -40,6 +43,8 @@ const getDaySlots = (items = []) => {
 };
 
 export default function FicharComponent() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { user, token } = useAuthContext();
     const { language, t } = useLanguage();
     const [fichajes, setFichajes] = useState([]);
@@ -114,12 +119,12 @@ export default function FicharComponent() {
             if (!response.ok) throw new Error(`No se pudo registrar el fichaje (${response.status}).`);
             await fetchFichajes();
             if (type === 'salida') setShowSignatureModal(false);
-            toast.success(type === 'entrada' ? 'Entrada registrada correctamente.' : 'Salida registrada correctamente.');
+            toast.success(ptNotify(type === 'entrada' ? 'Entrada registrada correctamente.' : 'Salida registrada correctamente.'));
         } catch (requestError) {
             console.error(requestError);
             const message = requestError.message || 'No se pudo registrar el fichaje.';
             setError(message);
-            toast.error(message);
+            toast.error(ptNotify(message));
             throw requestError;
         } finally {
             setSubmitting(false);
@@ -191,7 +196,7 @@ export default function FicharComponent() {
                 </div>
             </div>
 
-            {error && <div className="cjm-alert cjm-alert-error" role="alert">{error}</div>}
+            {error && <div className="cjm-alert cjm-alert-error" role="alert">{uiPt(error)}</div>}
 
             {loading ? (
                 <div className="cjm-empty-state py-14" role="status"><span className="mx-auto block h-8 w-8 animate-spin rounded-full border-2 border-[var(--cjm-border)] border-t-[var(--cjm-primary)]" /><p className="cjm-muted mt-3 text-sm"><TranslatedText>Cargando fichajes…</TranslatedText></p></div>
@@ -211,7 +216,7 @@ export default function FicharComponent() {
                                                 <tr key={row.day}>
                                                     <td className="font-semibold">{row.day}</td>
                                                     <td>{formatTime(row.morningEntry)}</td><td>{formatTime(row.morningExit)}</td><td>{formatTime(row.afternoonEntry)}</td><td>{formatTime(row.afternoonExit)}</td>
-                                                    <td>{signature ? <img src={signature} alt={`Firma del día ${row.day}`} className="h-8 max-w-28 object-contain" /> : '—'}</td>
+                                                    <td>{signature ? <img src={signature} alt={ptLabel("Firma del día {p0}", {p0: (row.day)})} className="h-8 max-w-28 object-contain" /> : '—'}</td>
                                                 </tr>
                                             );
                                         })}

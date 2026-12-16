@@ -1,3 +1,4 @@
+import { usePortugueseLabel } from '../i18n/LanguageContext.jsx';
 import LocalizedElement from '../i18n/LocalizedElement.jsx';
 import TranslatedText from '../i18n/TranslatedText.jsx';
 import React from 'react';
@@ -5,14 +6,15 @@ import { buildOrderDraft } from './sgaOrderDocuments.js';
 
 /** Print preview; never creates an ERP albarán or makes a stock movement. */
 export default function SgaOrderDocument({ order, picks, products, acknowledgedPending, kind, operator }) {
+    const ptLabel = usePortugueseLabel();
     const document = buildOrderDraft(order, picks, products, acknowledgedPending, kind);
     return <LocalizedElement><article className="sga-w-printable sga-order-document" aria-label="Borrador de preparación del pedido">
         <div className="sga-w-dochead"><div><small><TranslatedText>CJM · STOCK+ · ALMACÉN</TranslatedText></small>
-            <h3>{document.forClient ? 'Hoja de preparación para cliente' : 'Parte interno de preparación y corte'}</h3>
+            <h3>{document.forClient ? ptLabel("Hoja de preparación para cliente") : ptLabel("Parte interno de preparación y corte")}</h3>
             <p><TranslatedText>SIMULACIÓN · DOCUMENTO NO VÁLIDO</TranslatedText></p></div><strong><TranslatedText>BORRADOR</TranslatedText></strong></div>
         <div className="sga-w-docmeta"><span><TranslatedText>Pedido</TranslatedText> <b>{document.orderNumber}</b></span><span>{document.state}</span></div>
         <div className="sga-w-docmeta"><span><TranslatedText>Cliente:</TranslatedText> <b>{document.clientName}</b></span><span><TranslatedText>Código:</TranslatedText> <b>{document.clientCode}</b></span></div>
-        {!document.forClient && <div className="sga-w-docmeta"><span><TranslatedText>Operario:</TranslatedText> <b>{operator || 'Prueba'}</b></span><span><TranslatedText>Incluye mermas internas</TranslatedText></span></div>}
+        {!document.forClient && <div className="sga-w-docmeta"><span><TranslatedText>Operario:</TranslatedText> <b>{operator || ptLabel("Prueba")}</b></span><span><TranslatedText>Incluye mermas internas</TranslatedText></span></div>}
         <div className="sga-w-docsection"><h4><TranslatedText>Productos del pedido</TranslatedText></h4>{document.lines.map((line, index) => <div className="sga-order-docline" key={`${line.productCode}-${index}`}>
             <strong>{line.description} · {line.productCode}</strong>
             <div className="sga-w-docrow"><span><TranslatedText>Solicitado</TranslatedText></span><b>{line.requested}</b></div>

@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 // src/pages/etiquetas/GeneradorEtiquetaProducto.jsx
@@ -46,6 +48,8 @@ const groupProductsByTwo = (products = []) => {
 };
 
 export default function GeneradorEtiquetaProducto() {
+    const uiPt = useUiPortuguese();
+    const ptLabel = usePortugueseLabel();
     const { token } = useAuthContext();
 
     const printRef = useRef(null);
@@ -419,14 +423,14 @@ export default function GeneradorEtiquetaProducto() {
                                 }
                             >
                                 {loading
-                                    ? 'Buscando...'
-                                    : 'Buscar'}
+                                    ? ptLabel("Buscando...")
+                                    : ptLabel("Buscar")}
                             </button>
                         </form>
 
                         {error && (
                             <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                                {error}
+                                {uiPt(error)}
                             </div>
                         )}
 
@@ -569,9 +573,7 @@ export default function GeneradorEtiquetaProducto() {
                                 className={
                                     primaryButtonClassName
                                 }
-                            >
-                                Descargar PDF
-                            </button>
+                            >{"" + ptLabel("Descargar PDF") + " "}</button>
 
                             <button
                                 type="button"
@@ -583,9 +585,7 @@ export default function GeneradorEtiquetaProducto() {
                                 className={
                                     secondaryButtonClassName
                                 }
-                            >
-                                Limpiar
-                            </button>
+                            >{"" + ptLabel("Limpiar") + " "}</button>
                         </div>
                     </aside>
                 </div>

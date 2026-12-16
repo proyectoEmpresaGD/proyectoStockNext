@@ -1,3 +1,5 @@
+import { usePortugueseLabel as useUiPortuguese } from "../../i18n/LanguageContext.jsx";
+import { usePortugueseLabel } from '../../i18n/LanguageContext.jsx';
 import LocalizedElement from '../../i18n/LocalizedElement.jsx';
 import TranslatedText from '../../i18n/TranslatedText.jsx';
 import { useCallback, useEffect, useState } from 'react';
@@ -10,6 +12,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const ITEMS_PER_PAGE = 10;
 
 function SearchField({ label, value, onChange, onSubmit, suggestions, onSelect, placeholder }) {
+    const ptLabel = usePortugueseLabel();
     return (
         <div className="relative">
             <label>
@@ -42,7 +45,7 @@ function SearchField({ label, value, onChange, onSubmit, suggestions, onSelect, 
                             onClick={() => onSelect(item)}
                             className="w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-[var(--cjm-surface-muted)]"
                         >
-                            <span className="block text-sm font-semibold app-text">{item.desequiv || item.desprodu || 'Sin descripción'}</span>
+                            <span className="block text-sm font-semibold app-text">{item.desequiv || item.desprodu || ptLabel("Sin descripción")}</span>
                             <span className="cjm-muted mt-0.5 block text-xs">{item.codequiv || item.codprodu || item.razprove || ''}</span>
                         </button>
                     ))}
@@ -53,6 +56,7 @@ function SearchField({ label, value, onChange, onSubmit, suggestions, onSelect, 
 }
 
 export default function EquivalenciasTable() {
+    const uiPt = useUiPortuguese();
     const { token } = useAuthContext();
     const [rows, setRows] = useState([]);
     const [supplierTerm, setSupplierTerm] = useState('');
@@ -179,9 +183,9 @@ export default function EquivalenciasTable() {
             )}
 
             {error ? (
-                <QueryError message={error} onRetry={() => setReload(value => value + 1)} />
+                <QueryError message={uiPt(error)} onRetry={() => setReload(value => value + 1)} />
             ) : loading ? (
-                <QueryLoading message="Cargando equivalencias…" />
+                <QueryLoading message={uiPt("Cargando equivalencias…")} />
             ) : rows.length === 0 ? (
                 <LocalizedElement><EmptyState icon={Search} title="No se encontraron equivalencias" description="Prueba con otra referencia o limpia los filtros para volver al listado general." /></LocalizedElement>
             ) : (
