@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { ReservasController } from '../controllers/reservas.js';
+import { requireReservationWrite } from '../utils/reservationPermissions.js';
 import { requireRouteAccess } from '../middlewares/requireRouteAccess.js';
 
 export const createReservasRouter = () => {
@@ -14,7 +15,7 @@ export const createReservasRouter = () => {
     reservasRouter.get('/clientes/search', reservasController.searchClientes.bind(reservasController));
 
     reservasRouter.get('/', reservasController.getReservas.bind(reservasController));
-    reservasRouter.post('/', reservasController.setReservas.bind(reservasController));
+    reservasRouter.post('/', requireReservationWrite, reservasController.setReservas.bind(reservasController));
 
     reservasRouter.get(
         '/activas/nuevas',
@@ -32,8 +33,8 @@ export const createReservasRouter = () => {
     );
 
     reservasRouter.get('/:idreserva', reservasController.getReservaById.bind(reservasController));
-    reservasRouter.patch('/:idreserva', reservasController.updateReservas.bind(reservasController));
-    reservasRouter.delete('/:idreserva', reservasController.deleteReservas.bind(reservasController));
+    reservasRouter.patch('/:idreserva', requireReservationWrite, reservasController.updateReservas.bind(reservasController));
+    reservasRouter.delete('/:idreserva', requireReservationWrite, reservasController.deleteReservas.bind(reservasController));
 
     return reservasRouter;
 };

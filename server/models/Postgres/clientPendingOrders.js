@@ -28,7 +28,7 @@ async function discoverColumns() {
 
 
 export class ClientPendingOrdersModel {
-    static async getByClient({ codclien, page = 1, limit = 12 }) {
+    static async getByClient({ codclien, page = 1, limit = 12, exportAll = false }) {
         const tables = await discoverColumns();
         const source = determinePendingSource(tables);
         if (!source) {
@@ -42,7 +42,7 @@ export class ClientPendingOrdersModel {
         let activeSource = source;
         const load = async (selectedSource) => {
             const sql = buildPendingOrdersQuery(tables, selectedSource);
-            const result = await pool.query(sql, [code, limit + 1, (page - 1) * limit]);
+            const result = await pool.query(sql, [code, exportAll ? null : limit + 1, exportAll ? 0 : (page - 1) * limit]);
             return result.rows;
         };
         let rows = await load(activeSource);
@@ -95,7 +95,7 @@ export class ClientPendingOrdersModel {
             }
         }
 
-        const grouped = groupPendingOrderLines(rows, limit);
+        const grouped = groupPendingOrderLines(rows, exportAll ? Infinity : limit);
         return {
             ...grouped,
             page,

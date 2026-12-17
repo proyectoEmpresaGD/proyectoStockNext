@@ -36,6 +36,10 @@ import ClientSearchBar from '../components/clientes/SearchBarClients.jsx';
 import ProductSearchBar from '../components/productos/SearchBar.jsx';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 
+let rowSequence = 0;
+const newProductRow = (product = emptyProductRequest) => ({...product, rowKey: ++rowSequence});
+const newReservation = () => ({...emptyReserva, fechareserva: getTodayInputDate(), productos: [newProductRow()]});
+
 function ReservasTejido() {
     const uiPt = useUiPortuguese();
     const ptLabel = usePortugueseLabel();
@@ -46,15 +50,18 @@ function ReservasTejido() {
     const isAlmacenUser = ['almacen', 'compras'].includes(currentUserRole);
 
     const [reservas, setReservas] = useState([]);
-    const [form, setForm] = useState({ ...emptyReserva });
+    const [form, setForm] = useState(newReservation);
     const [activeView, setActiveView] = useState(() => (isAlmacenUser ? 'tejidos' : 'gestion'));
 
     const [editingId, setEditingId] = useState(null);
+    const [editingVersion, setEditingVersion] = useState(null);
+    const [editingCreator, setEditingCreator] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [showOnlyActive, setShowOnlyActive] = useState(true);
     const [loading, setLoading] = useState(true);
     const [listError, setListError] = useState(false);
     const listRequest = useRef(null);
+    const listRevision = useRef(0);
     const saveLock = useRef(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -71,19 +78,20 @@ function ReservasTejido() {
     const [loadingLotesLine, setLoadingLotesLine] = useState(null);
 
     const productSuggestAbortRef = useRef({});
+    const lotAbortRef = useRef({});
+    const abortProductRequests = () => {
+        Object.values(productSuggestAbortRef.current).forEach(c => c.abort());
+        Object.values(lotAbortRef.current).forEach(c => c.abort());
+        productSuggestAbortRef.current = {}; lotAbortRef.current = {};
+        setLoadingLotesLine(null);
+    };
     const formReservaRef = useRef(null);
-
-    const lastReservaId = useMemo(() => {
-        return reservas.reduce((maxId, reserva) => {
-            const idreserva = Number(reserva.idreserva || 0);
-            return idreserva > maxId ? idreserva : maxId;
-        }, 0);
-    }, [reservas]);
 
     const loadReservas = useCallback(async () => {
         if (!token) return;
 
         listRequest.current?.abort();
+        listRevision.current++;
         const controller = new AbortController();
         listRequest.current = controller;
         try {
@@ -103,38 +111,19 @@ function ReservasTejido() {
         }
     }, [token]);
 
-    const loadReservasActivasNuevas = useCallback(async (signal) => {
-        if (!token || loading || listError || lastReservaId <= 0) return;
-
+    const refreshReservationsQuietly = useCallback(async (signal) => {
+        if (!token || loading || saveLock.current || deleteReservationLock.current || listRequest.current) return;
+        const revision = listRevision.current;
         try {
-            const nuevasReservas = await reservasClient.getReservasActivasNuevas({
-                token,
-                afterId: lastReservaId,
-                signal,
-            });
-
-            if (signal.aborted || listRequest.current) return;
-            if (!Array.isArray(nuevasReservas) || nuevasReservas.length === 0) return;
-
-            setReservas((prevReservas) => {
-                const existingIds = new Set(
-                    prevReservas.map((reserva) => Number(reserva.idreserva))
-                );
-
-                const reservasSinDuplicados = nuevasReservas.filter(
-                    (reserva) => !existingIds.has(Number(reserva.idreserva))
-                );
-
-                if (reservasSinDuplicados.length === 0) {
-                    return prevReservas;
-                }
-
-                return [...reservasSinDuplicados, ...prevReservas];
-            });
+            const data = await reservasClient.getReservas({ token, signal });
+            if (signal.aborted || revision !== listRevision.current || listRequest.current || saveLock.current || deleteReservationLock.current) return;
+            if (!Array.isArray(data)) throw new Error('Invalid reservations response');
+            setReservas(data);
+            setListError(false);
         } catch (err) {
-            if (!signal.aborted) console.error('No se pudieron cargar reservas activas nuevas:', err);
+            if (!signal.aborted && revision === listRevision.current && !listRequest.current) setListError(true);
         }
-    }, [token, lastReservaId, loading, listError]);
+    }, [token, loading]);
 
     useEffect(() => {
         if (!editingId) return;
@@ -159,23 +148,25 @@ function ReservasTejido() {
     }, [isAlmacenUser]);
 
     useEffect(() => {
-        return startNonOverlappingPoll(loadReservasActivasNuevas, {
+        return startNonOverlappingPoll(refreshReservationsQuietly, {
             intervalMs: RESERVAS_NEW_REFRESH_INTERVAL_MS,
             isVisible: () => !document.hidden,
         });
-    }, [loadReservasActivasNuevas]);
+    }, [refreshReservationsQuietly]);
 
     useEffect(() => {
         return () => {
-            Object.values(productSuggestAbortRef.current).forEach((controller) => {
-                controller?.abort?.();
-            });
+            Object.values(productSuggestAbortRef.current).forEach(controller => controller.abort());
+            Object.values(lotAbortRef.current).forEach(controller => controller.abort());
         };
     }, []);
 
     const resetForm = () => {
+        abortProductRequests();
         setEditingId(null);
-        setForm({ ...emptyReserva, productos: [{ ...emptyProductRequest }] });
+        setEditingVersion(null);
+        setEditingCreator(null);
+        setForm(newReservation());
         setClientSearchTerm('');
         setClientSuggestions([]);
         setProductSearchTerms({});
@@ -233,6 +224,7 @@ function ReservasTejido() {
         async ({ index, value }) => {
             const cleanValue = String(value || '').trim();
 
+            productSuggestAbortRef.current[index]?.abort();
             if (cleanValue.length < 3 || !token) {
                 setProductSuggestions((prev) => ({
                     ...prev,
@@ -260,6 +252,7 @@ function ReservasTejido() {
                 if (!response.ok) throw new Error('Error buscando productos.');
 
                 const data = await response.json();
+                if (controller.signal.aborted) return;
 
                 const suggestions = Array.isArray(data)
                     ? data.filter(isValidProduct).filter((product) => fuzzyFilterProduct(product, cleanValue))
@@ -270,7 +263,7 @@ function ReservasTejido() {
                     [index]: suggestions,
                 }));
             } catch (err) {
-                if (err?.name === 'AbortError') return;
+                if (controller.signal.aborted || err?.name === 'AbortError') return;
 
                 setProductSuggestions((prev) => ({
                     ...prev,
@@ -289,14 +282,19 @@ function ReservasTejido() {
             return;
         }
 
+        lotAbortRef.current[index]?.abort();
+        const controller = new AbortController();
+        lotAbortRef.current[index] = controller;
         try {
             setLoadingLotesLine(index);
+            setLotesByProductLine(prev => ({...prev, [index]: []}));
             setError('');
 
             const lotes = await reservasClient.getLotesDisponibles({
                 token,
-                codprodu: cleanCodprodu,
+                codprodu: cleanCodprodu, excludeId: editingId, signal: controller.signal,
             });
+            if (controller.signal.aborted) return;
 
             const safeLotes = Array.isArray(lotes) ? lotes : [];
 
@@ -305,13 +303,15 @@ function ReservasTejido() {
                 [index]: safeLotes,
             }));
         } catch (err) {
-            setError(err.message || 'No se pudieron cargar los lotes del producto.');
+            if (!controller.signal.aborted) setError(err.message || 'No se pudieron cargar los lotes del producto.');
         } finally {
-            setLoadingLotesLine(null);
+            if (!controller.signal.aborted && lotAbortRef.current[index] === controller) setLoadingLotesLine(current => current === index ? null : current);
         }
     };
 
     const handleProductSearchInputChange = (index, event) => {
+        lotAbortRef.current[index]?.abort();
+        setLoadingLotesLine(current => current === index ? null : current);
         const value = String(event.target.value || '').toUpperCase();
 
         setProductSearchTerms((prev) => ({
@@ -342,6 +342,9 @@ function ReservasTejido() {
     };
 
     const handleProductSuggestionClick = async (index, product) => {
+        productSuggestAbortRef.current[index]?.abort();
+        lotAbortRef.current[index]?.abort();
+        setLotesByProductLine(prev => ({...prev, [index]: []}));
         const codprodu = String(product?.codprodu || '').trim().toUpperCase();
         const desprodu = product?.desprodu || '';
 
@@ -549,40 +552,28 @@ function ReservasTejido() {
     const addProductLine = () => {
         setForm((prev) => ({
             ...prev,
-            productos: [...prev.productos, { ...emptyProductRequest }],
+            productos: [...prev.productos, newProductRow()],
         }));
     };
 
     const removeProductLine = (index) => {
-        setForm((prev) => ({
-            ...prev,
-            productos:
-                prev.productos.length === 1
-                    ? [{ ...emptyProductRequest }]
-                    : prev.productos.filter((_, productIndex) => productIndex !== index),
-        }));
-
-        setProductSearchTerms((prev) => {
-            const next = { ...prev };
-            delete next[index];
-            return next;
-        });
-
-        setProductSuggestions((prev) => {
-            const next = { ...prev };
-            delete next[index];
-            return next;
-        });
-
-        setLotesByProductLine((prev) => {
-            const next = { ...prev };
-            delete next[index];
-            return next;
-        });
+        abortProductRequests();
+        const removeIndex = (prev) => Object.fromEntries(Object.entries(prev)
+            .filter(([key]) => Number(key) !== index)
+            .map(([key,value]) => [Number(key) > index ? Number(key)-1 : Number(key), value]));
+        setForm(prev => ({...prev, productos: prev.productos.length === 1
+            ? [newProductRow()] : prev.productos.filter((_, productIndex) => productIndex !== index)}));
+        setProductSearchTerms(removeIndex);
+        setProductSuggestions({});
+        setLotesByProductLine(removeIndex);
     };
 
     const handleEdit = (reserva) => {
-        const productos = groupReservaProductsForEdit(reserva.productos);
+        abortProductRequests();
+        setProductSuggestions({});
+        const productos = groupReservaProductsForEdit(reserva.productos).map(newProductRow);
+        setEditingVersion(reserva.version);
+        setEditingCreator(reserva.usuario);
 
         setEditingId(reserva.idreserva);
         setActiveView('gestion');
@@ -614,6 +605,7 @@ function ReservasTejido() {
     };
 
     const buildPayload = () => ({
+        version: editingVersion,
         codcliente: form.codcliente,
         descripcion: form.descripcion,
         fechareserva: form.fechareserva,
@@ -660,6 +652,7 @@ function ReservasTejido() {
 
         if (productosValidos.length === 0) return 'La reserva debe tener al menos un producto.';
 
+        const usedLots = new Map();
         for (const producto of productosValidos) {
             if (!producto.codprodu.trim()) {
                 return 'Todas las líneas deben tener un producto seleccionado.';
@@ -689,10 +682,13 @@ function ReservasTejido() {
                     return `El lote ${lote.codlote} debe tener metros mayores que 0.`;
                 }
 
+                const lotKey = JSON.stringify([producto.codprodu.trim().toUpperCase(), String(lote.codlote).trim()]);
+                const totalLot = (usedLots.get(lotKey) || 0) + normalizeNumber(lote.stockreservado);
+                usedLots.set(lotKey, totalLot);
                 if (
                     lote.stockdisponible !== null &&
                     lote.stockdisponible !== undefined &&
-                    normalizeNumber(lote.stockreservado) > normalizeNumber(lote.stockdisponible)
+                    Number(totalLot.toFixed(2)) > normalizeNumber(lote.stockdisponible)
                 ) {
                     return `El lote ${lote.codlote} no tiene metros suficientes.`;
                 }
@@ -744,18 +740,18 @@ function ReservasTejido() {
     };
 
     const handleDelete = (idreserva) => {
-        if (!deleteReservationLock.current) setReservationToDelete(idreserva);
+        if (!deleteReservationLock.current) setReservationToDelete({idreserva, version: reservas.find(r => r.idreserva === idreserva)?.version});
     };
 
     const confirmDeleteReservation = async () => {
-        const idreserva = reservationToDelete;
+        const idreserva = reservationToDelete?.idreserva;
         if (!idreserva || deleteReservationLock.current) return;
         deleteReservationLock.current = true;
         setDeletingReservation(true);
 
         try {
             setError('');
-            await reservasClient.deleteReserva({ token, idreserva });
+            await reservasClient.deleteReserva({ token, idreserva, version: reservationToDelete.version });
             await loadReservas();
 
             if (editingId === idreserva) {
@@ -1006,7 +1002,7 @@ function ReservasTejido() {
                 <body>
                     <div class="document">
                         <div class="print-actions">
-                            <button class="print-button" onclick="window.print()"><TranslatedText>Imprimir reserva</TranslatedText></button>
+                            <button class="print-button" onclick="window.print()">${escapeHtml(translateCurrent('Imprimir reserva'))}</button>
                         </div>
 
                         <div class="header">
@@ -1025,7 +1021,7 @@ function ReservasTejido() {
 
                             <div class="grid">
                                 <div>
-                                    <span class="field-label"><TranslatedText>Cliente</TranslatedText></span>
+                                    <span class="field-label">${escapeHtml(translateCurrent('Cliente'))}</span>
                                     <span class="field-value">
                                         ${escapeHtml(clienteLabel)}
                                         ${clienteCodigo}
@@ -1038,42 +1034,42 @@ function ReservasTejido() {
                                 </div>
 
                                 <div>
-                                    <span class="field-label"><TranslatedText>Fecha reserva</TranslatedText></span>
+                                    <span class="field-label">${escapeHtml(translateCurrent('Fecha reserva'))}</span>
                                     <span class="field-value">${escapeHtml(formatDate(reserva.fechareserva))}</span>
                                 </div>
 
                                 <div>
-                                    <span class="field-label"><TranslatedText>Fecha vencimiento</TranslatedText></span>
+                                    <span class="field-label">${escapeHtml(translateCurrent('Fecha vencimiento'))}</span>
                                     <span class="field-value">${escapeHtml(formatDate(reserva.fechavencimientoreserva))}</span>
                                 </div>
 
                                 <div>
-                                    <span class="field-label"><TranslatedText>Pedido venta</TranslatedText></span>
+                                    <span class="field-label">${escapeHtml(translateCurrent('Pedido venta'))}</span>
                                     <span class="field-value">${escapeHtml(pedidoVenta)}</span>
                                 </div>
 
                                 <div>
-                                    <span class="field-label"><TranslatedText>Estado</TranslatedText></span>
+                                    <span class="field-label">${escapeHtml(translateCurrent('Estado'))}</span>
                                     <span class="field-value">${activa ? 'Activa' : 'Vencida'}</span>
                                 </div>
                             </div>
 
                             ${reserva.descripcion
-                ? `<div class="description"><strong><TranslatedText>Observaciones:</TranslatedText></strong><br />${escapeHtml(reserva.descripcion)}</div>`
+                ? `<div class="description"><strong>${escapeHtml(translateCurrent('Observaciones:'))}</strong><br />${escapeHtml(reserva.descripcion)}</div>`
                 : ''
             }
                         </div>
 
                         <div class="section">
-                            <h2 class="section-title"><TranslatedText>Productos reservados</TranslatedText></h2>
+                            <h2 class="section-title">${escapeHtml(translateCurrent('Productos reservados'))}</h2>
 
                             <table>
                                 <thead>
                                     <tr>
                                         <th>Producto</th>
-                                        <th><TranslatedText>Descripción</TranslatedText></th>
-                                        <th><TranslatedText>Lote</TranslatedText></th>
-                                        <th class="number"><TranslatedText>Metros</TranslatedText></th>
+                                        <th>${escapeHtml(translateCurrent('Descripción'))}</th>
+                                        <th>${escapeHtml(translateCurrent('Lote'))}</th>
+                                        <th class="number">${escapeHtml(translateCurrent('Metros'))}</th>
                                     </tr>
                                 </thead>
 
@@ -1090,7 +1086,7 @@ function ReservasTejido() {
 
                             <div class="total-box">
                                 <div class="total">
-                                    <div class="total-label"><TranslatedText>Metros retenidos</TranslatedText></div>
+                                    <div class="total-label">${escapeHtml(translateCurrent('Metros retenidos'))}</div>
                                     <div class="total-value">${metrosReserva.toFixed(2)} m</div>
                                 </div>
                             </div>
@@ -1359,7 +1355,7 @@ function ReservasTejido() {
                         <div className="mb-5 rounded-2xl border border-gray-200 bg-gray-50 p-4">
                             <p className="text-sm font-semibold text-gray-700"><TranslatedText>Usuario que crea la reserva</TranslatedText></p>
                             <p className="mt-1 text-base font-bold text-gray-900">
-                                {currentUserLabel || ptLabel("Usuario autenticado")}
+                                {(editingId ? editingCreator : currentUserLabel) || ptLabel("Usuario autenticado")}
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
                                 <TranslatedText>Este campo se guarda automáticamente desde la sesión.</TranslatedText>
@@ -1375,7 +1371,7 @@ function ReservasTejido() {
                                 <ClientSearchBar
                                     searchScope="reservas"
                                     searchTerm={clientSearchTerm}
-                                    setSearchTerm={setClientSearchTerm}
+                                    setSearchTerm={(value) => { setClientSearchTerm(value); setForm(prev => ({...prev, codcliente: '', razclien: ''})); }}
                                     suggestions={clientSuggestions}
                                     setSuggestions={setClientSuggestions}
                                     handleSuggestionClick={handleClientSuggestionClick}
@@ -1477,7 +1473,7 @@ function ReservasTejido() {
 
                                     return (
                                         <div
-                                            key={`producto-reserva-${index}`}
+                                            key={producto.rowKey}
                                             className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
                                         >
                                             <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.5fr_180px_auto]">
@@ -2151,7 +2147,7 @@ function ReservasTejido() {
         {reservationToDelete && (
             <LocalizedElement><ConfirmDialog
                 title="Eliminar reserva"
-                message={translateCurrent('Se eliminará la reserva {id} y sus productos asociados. Esta acción no se puede deshacer.', { id: reservationToDelete })}
+                message={translateCurrent('Se eliminará la reserva {id} y sus productos asociados. Esta acción no se puede deshacer.', { id: reservationToDelete?.idreserva })}
                 confirmLabel="Eliminar reserva"
                 onConfirm={confirmDeleteReservation}
                 onCancel={() => { if (!deleteReservationLock.current) setReservationToDelete(null); }}

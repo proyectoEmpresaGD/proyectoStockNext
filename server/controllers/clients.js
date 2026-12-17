@@ -1,3 +1,4 @@
+import XLSX from 'xlsx-js-style';
 import { ClienteModel } from '../models/Postgres/clients.js';
 import { ClientPendingOrdersModel } from '../models/Postgres/clientPendingOrders.js';
 import { UserModel } from '../models/Postgres/usuarios.js';
@@ -56,7 +57,22 @@ export class ClienteController {
             if (!await ensureClientAccess(req, res, codclien)) return;
             const page = Math.min(Math.max(Number.parseInt(req.query.page, 10) || 1, 1), 10000);
             const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 12, 1), 20);
-            const result = await ClientPendingOrdersModel.getByClient({ codclien, page, limit });
+            const exportAll = req.query.format === 'xlsx';
+            const result = await ClientPendingOrdersModel.getByClient({ codclien, page, limit, exportAll });
+            if (exportAll) {
+                const headers = ['Cliente','Ejercicio','Serie','Pedido','Fecha','Referencia','Artículo','Descripción','Solicitado','Servido','Pendiente','Unidad','Entrega','Estado'];
+                const rows = result.orders.flatMap(order => order.lineas.filter(line => line.estado ? line.estado === 'P' && (line.pendiente === null || line.pendiente > 0) : line.pendiente === null || line.pendiente > 0).map(line => [String(codclien),order.ejercicio,order.serie,order.numero,order.fecha ? String(new Date(order.fecha).toISOString()).slice(0,10) : '',line.referencia,line.codprodu,line.desprodu,line.cantidad,line.servido,line.pendiente,line.unidad,line.fechaEntrega ? new Date(line.fechaEntrega).toISOString().slice(0,10) : '',line.estado || 'Pendiente']));
+                const sheet = XLSX.utils.aoa_to_sheet([headers,...rows]);
+                sheet['!autofilter'] = { ref: sheet['!ref'] };
+                sheet['!cols'] = headers.map((h,i) => ({wch: i === 7 ? 45 : Math.max(14,h.length+3)}));
+                headers.forEach((_,i) => { sheet[XLSX.utils.encode_cell({r:0,c:i})].s = {font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'243746'}}}; });
+                const book = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(book,sheet,'Pendientes');
+                res.setHeader('Cache-Control','no-store');
+                res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                res.setHeader('Content-Disposition','attachment; filename="pedidos-pendientes.xlsx"');
+                return res.send(XLSX.write(book,{type:'buffer',bookType:'xlsx'}));
+            }
             res.setHeader('Cache-Control', 'no-store');
             res.json(result);
         } catch (error) {

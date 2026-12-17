@@ -1,7 +1,7 @@
 import { getActiveLocale } from '../../i18n/locale.js';
 
 const SEARCH_FETCH_LIMIT = 200;
-const RESERVAS_NEW_REFRESH_INTERVAL_MS = 1000;
+const RESERVAS_NEW_REFRESH_INTERVAL_MS = 15000;
 
 const emptyProductRequest = {
     codprodu: '',
@@ -10,15 +10,15 @@ const emptyProductRequest = {
     selectedLots: [],
 };
 
-const getTodayInputDate = () => {
-    return new Date().toISOString().slice(0, 10);
+const getTodayInputDate = (date = new Date()) => {
+    const parts = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+    const get = type => parts.find(part => part.type === type).value;
+    return [get('year'),get('month'),get('day')].join('-');
 };
 
 const getMaxReservaVencimientoDate = () => {
-    const date = new Date();
-
-    date.setDate(date.getDate() + 14);
-
+    const date = new Date(getTodayInputDate() + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + 14);
     return date.toISOString().slice(0, 10);
 };
 
@@ -26,7 +26,7 @@ const emptyReserva = {
     codcliente: '',
     razclien: '',
     descripcion: '',
-    fechareserva: new Date().toISOString().slice(0, 10),
+    fechareserva: getTodayInputDate(),
     fechavencimientoreserva: '',
     seriepedventa: '',
     npedventa: '',
@@ -73,15 +73,10 @@ const toInputDate = (value) => {
 };
 
 const isReservaActiva = (reserva) => {
-    if (typeof reserva.activa === 'boolean') return reserva.activa;
-
-    const vencimiento = new Date(reserva.fechavencimientoreserva);
-    const today = new Date();
-
-    vencimiento.setHours(0, 0, 0, 0);
-    today.setHours(0, 0, 0, 0);
-
-    return vencimiento >= today;
+    // A cached true from yesterday must not override today's expiry.
+    if (reserva.activa === false) return false;
+    const expiry = toInputDate(reserva.fechavencimientoreserva);
+    return expiry ? expiry >= getTodayInputDate() : reserva.activa === true;
 };
 
 const normalizeNumber = (value) => {

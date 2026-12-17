@@ -86,7 +86,7 @@ export function createFairService({ pool, mailer, stockReader = opts => StockMod
       () => stockReader({ codes, client: db, includePurchaseInfo: false }),
       () => db.query(`SELECT UPPER(TRIM(pr.codprodu::text)) AS code, COALESCE(SUM(pr.stockreservado),0)::numeric AS amount
         FROM productoreservados pr JOIN reservas r ON r.idreserva=pr.idreserva
-        WHERE r.fechavencimientoreserva >= CURRENT_DATE
+        WHERE r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date
           AND (pr.lotereservado IS NULL OR TRIM(pr.lotereservado::text)='')
           AND UPPER(TRIM(pr.codprodu::text))=ANY($1::text[])
         GROUP BY UPPER(TRIM(pr.codprodu::text))`, [codes]),

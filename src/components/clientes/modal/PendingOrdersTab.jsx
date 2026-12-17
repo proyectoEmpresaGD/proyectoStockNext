@@ -10,7 +10,7 @@ import { useAuthContext } from '../../../Auth/AuthContext';
 const money = (amount) => localeNumberFormatter( {
     style: 'currency', currency: 'EUR', maximumFractionDigits: 2,
 }).format(Number(amount) || 0);
-const quantity = (value) => localeNumberFormatter( { maximumFractionDigits: 2 }).format(Number(value) || 0);
+const quantity = (value) => value == null ? "—" : localeNumberFormatter( { maximumFractionDigits: 2 }).format(Number(value) || 0);
 const dateLabel = (value) => {
     if (!value) return 'Sin fecha';
     const date = new Date(value);
@@ -84,7 +84,19 @@ export default function PendingOrdersTab({ client }) {
         ].join(' ')).includes(needle)) : orders;
     }, [orders, search]);
 
-    const totalLines = orders.reduce((sum, order) => sum + order.lineas.length, 0);
+    const pendingLines = order => order.lineas.filter(line => line.estado ? line.estado === 'P' && (line.pendiente == null || line.pendiente > 0) : line.pendiente == null || line.pendiente > 0);
+    const totalLines = orders.reduce((sum, order) => sum + pendingLines(order).length, 0);
+    const [exporting, setExporting] = useState(false);
+    const exportExcel = async () => {
+        setExporting(true);
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/clients/${encodeURIComponent(clientCode)}/pending-orders?format=xlsx`, {headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
+            if (!response.ok) throw new Error('No se ha podido exportar los pedidos pendientes.');
+            const url = URL.createObjectURL(await response.blob());
+            const link = document.createElement('a'); link.href = url; link.download = 'pedidos-pendientes.xlsx';
+            document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) { setError(e.message); } finally { setExporting(false); }
+    };
     const refresh = () => {
         setOrders([]);
         setPage(1);
@@ -99,6 +111,7 @@ export default function PendingOrdersTab({ client }) {
                     <h3 className="text-lg font-bold app-text sm:text-xl"><TranslatedText>Pedidos pendientes</TranslatedText></h3>
                     <p className="cjm-muted mt-1 text-sm"><TranslatedText>Artículos que siguen marcados como pendientes en los pedidos del cliente.</TranslatedText></p>
                 </div>
+                <button type="button" onClick={exportExcel} disabled={exporting || !clientCode || !token} className="cjm-secondary-button min-h-11 rounded-xl px-3 text-sm disabled:opacity-50"><TranslatedText>{exporting ? 'Preparando Excel…' : 'Exportar a Excel'}</TranslatedText></button>
                 <button type="button" onClick={refresh} disabled={loading}
                     className="cjm-secondary-button min-h-11 rounded-xl px-3 text-sm disabled:opacity-50">
                     <FiRefreshCw aria-hidden="true" className={loading ? 'animate-spin' : ''} /> <TranslatedText>Actualizar</TranslatedText>
@@ -106,7 +119,7 @@ export default function PendingOrdersTab({ client }) {
             </header>
 
             {source === 'linservi' && (
-                <p className="cjm-muted text-xs"><TranslatedText>Se muestran únicamente productos con estado pendiente en el ERP.</TranslatedText></p>
+                <p className="cjm-muted text-xs"><TranslatedText>Se muestran pedidos con productos pendientes en el ERP y su detalle completo.</TranslatedText></p>
             )}
 
             {(orders.length > 0 || (!loading && !error)) && (
@@ -135,7 +148,8 @@ export default function PendingOrdersTab({ client }) {
             {error && (
                 <div className="cjm-alert cjm-alert-error" role="alert">
                     <p>{uiPt(error)}</p>
-                    <button type="button" onClick={refresh} className="mt-2 min-h-11 font-bold underline"><TranslatedText>Reintentar consulta</TranslatedText></button>
+                    <button type="button" onClick={exportExcel} disabled={exporting || !clientCode || !token} className="cjm-secondary-button min-h-11 rounded-xl px-3 text-sm disabled:opacity-50"><TranslatedText>{exporting ? 'Preparando Excel…' : 'Exportar a Excel'}</TranslatedText></button>
+                <button type="button" onClick={refresh} className="mt-2 min-h-11 font-bold underline"><TranslatedText>Reintentar consulta</TranslatedText></button>
                 </div>
             )}
 
@@ -160,11 +174,11 @@ export default function PendingOrdersTab({ client }) {
                                     <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--cjm-muted)]">
                                         <span className="inline-flex items-center gap-1"><FiCalendar aria-hidden="true" /> {dateLabel(order.fecha)}</span>
                                     </span>
-                                    <span className="block text-sm font-medium app-text">{order.lineas.length} <TranslatedText>producto</TranslatedText>{order.lineas.length === 1 ? '' : 's'} <TranslatedText>pendiente</TranslatedText>{order.lineas.length === 1 ? '' : 's'}</span>
+                                    <span className="block text-sm font-medium app-text">{pendingLines(order).length} <TranslatedText>producto</TranslatedText>{pendingLines(order).length === 1 ? '' : 's'} <TranslatedText>pendiente</TranslatedText>{pendingLines(order).length === 1 ? '' : 's'}</span>
                                 </span>
                                 <span className="flex shrink-0 flex-col items-end gap-2">
                                     <span className="text-right">
-                                        <span className="cjm-muted block text-xs"><TranslatedText>Importe de productos mostrados</TranslatedText></span>
+                                        <span className="cjm-muted block text-xs"><TranslatedText>Importe de productos pendientes</TranslatedText></span>
                                         <span className="block text-sm font-semibold tabular-nums text-[var(--cjm-primary-deep)] sm:text-base">{order.importePedido === null || order.importePedido === undefined ? ptLabel("Sin importe registrado") : money(order.importePedido)}{order.importePedido !== null && order.importePedido !== undefined && order.importeCalculado ? ' *' : ''}</span>
                                     </span>
                                     {expanded ? <FiChevronUp aria-hidden="true" /> : <FiChevronDown aria-hidden="true" />}
@@ -179,12 +193,14 @@ export default function PendingOrdersTab({ client }) {
                                                     <p className="break-words text-sm font-semibold app-text">{line.desprodu || line.codprodu || ptLabel("Producto sin descripción")}</p>
                                                     <p className="cjm-muted mt-1 text-xs">{line.codprodu || ptLabel("Sin código")} <TranslatedText>· Línea</TranslatedText> {line.linea || '—'}</p>
                                                 </div>
-                                                <span className="rounded-lg border border-[var(--cjm-primary-border)] bg-[var(--cjm-primary-soft)] px-2.5 py-1.5 text-sm font-bold tabular-nums text-[var(--cjm-primary-deep)]">
-                                                    <TranslatedText>Pendiente</TranslatedText>
+                                                <span className={`rounded-lg border px-2.5 py-1.5 text-sm font-bold tabular-nums ${line.estado === 'S' ? 'border-emerald-500 bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : line.estado === 'C' || (line.estado === 'P' && line.pendiente === 0) ? 'border-[var(--cjm-border)] bg-[var(--cjm-surface-muted)] app-text' : 'border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'}`}>
+                                                    <TranslatedText>{line.estado === 'C' ? 'Cerrado' : line.estado === 'S' ? 'Servido' : line.estado === 'P' && line.pendiente === 0 ? 'Sin saldo pendiente' : line.servido > 0 ? 'Servido parcialmente' : 'Pendiente'}</TranslatedText>
                                                 </span>
                                             </div>
-                                            <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[var(--cjm-border)] pt-3 text-sm sm:grid-cols-2">
+                                            <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[var(--cjm-border)] pt-3 text-sm sm:grid-cols-4">
                                                 <span><span className="cjm-muted block text-xs"><TranslatedText>Cantidad pedida</TranslatedText></span><strong className="app-text text-base tabular-nums">{quantity(line.cantidad)}</strong></span>
+                                                <span><span className="cjm-muted block text-xs"><TranslatedText>Servido</TranslatedText></span><strong className="rounded-md bg-emerald-100 px-2 py-1 font-bold tabular-nums text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{quantity(line.servido)} {line.unidad}</strong></span>
+                                                <span><span className="cjm-muted block text-xs"><TranslatedText>Pendiente</TranslatedText></span><strong className="rounded-md bg-amber-100 px-2 py-1 font-bold tabular-nums text-amber-900 dark:bg-amber-950 dark:text-amber-200">{quantity(line.pendiente)} {line.unidad}</strong></span>
                                                 <span><span className="cjm-muted block text-xs"><TranslatedText>Importe del artículo</TranslatedText></span><strong className="app-text text-base tabular-nums">{line.importePedido === null || line.importePedido === undefined ? ptLabel("Sin importe registrado") : money(line.importePedido)}{line.importePedido !== null && line.importePedido !== undefined && line.importeCalculado ? ' *' : ''}</strong></span>
                                             </div>
                                         </div>

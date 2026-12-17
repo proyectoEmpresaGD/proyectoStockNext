@@ -347,7 +347,7 @@ export class StockModel {
                         COALESCE(SUM(pr.stockreservado), 0) AS stockreservado
                     FROM productoreservados pr
                     INNER JOIN reservas r ON r.idreserva = pr.idreserva
-                    WHERE r.fechavencimientoreserva >= CURRENT_DATE
+                    WHERE r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date
                       AND pr.lotereservado IS NOT NULL
                       AND TRIM(pr.lotereservado) <> ''
                       ${clientReservationFilter}

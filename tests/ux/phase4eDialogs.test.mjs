@@ -63,7 +63,7 @@ test('shared confirmation has accessible identifiers, processing state and visib
 
 test('reservation deletion is guarded before the request and releases the lock in finally', () => {
     assert.match(reservas, /if \(!idreserva \|\| deleteReservationLock\.current\) return;\s*deleteReservationLock\.current = true;\s*setDeletingReservation\(true\);/);
-    assert.match(reservas, /await reservasClient\.deleteReserva\(\{ token, idreserva \}\)/);
+    assert.match(reservas, /await reservasClient\.deleteReserva\(\{ token, idreserva, version: reservationToDelete\.version \}\)/);
     assert.match(reservas, /finally \{\s*deleteReservationLock\.current = false;\s*setDeletingReservation\(false\);\s*setReservationToDelete\(null\)/);
     assert.match(reservas, /loading=\{deletingReservation\}/);
 });

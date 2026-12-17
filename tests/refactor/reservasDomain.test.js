@@ -56,7 +56,7 @@ test('reserva: etiquetas de impresión escapan contenido y los roles se normaliz
   assert.equal(normalizeNumber('no-numérico'), 0);
 });
 
-test('reserva: activa explícita prevalece frente a su vencimiento', () => {
+test('reserva: una reserva vencida no sigue activa si la respuesta quedó cacheada', () => {
   assert.equal(isReservaActiva({ activa: false, fechavencimientoreserva: '2099-01-01' }), false);
-  assert.equal(isReservaActiva({ activa: true, fechavencimientoreserva: '2020-01-01' }), true);
+  assert.equal(isReservaActiva({ activa: true, fechavencimientoreserva: '2020-01-01' }), false);
 });

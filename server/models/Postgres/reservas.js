@@ -1,26 +1,27 @@
 
 
 import pool from '../../db/pool.js';
+import { createHash } from 'node:crypto';
+import { validateStockForReservation, lockReservationWrites, reservationConflict, madridDate } from '../../utils/reservationIntegrity.js';
 
 const toDateOnly = (value) => {
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return null;
-    }
-
-    date.setHours(0, 0, 0, 0);
-
-    return date;
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const date = new Date(value + 'T00:00:00Z');
+    return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
 };
+const addDays = (date, days) => new Date(date.getTime() + days * 86400000);
 
-const addDays = (date, days) => {
-    const result = new Date(date);
+const withVersion = (row) => row ? {
+    ...row,
+    version: createHash('sha256').update(JSON.stringify([
+        row.usuario, row.codcliente, row.descripcion, row.fechareserva,
+        row.fechavencimientoreserva, row.seriepedventa, row.npedventa,
+        row.productos.map(p => [p.codprodu, p.lotereservado, p.stockreservado]).map(value => JSON.stringify(value)).sort(),
+    ])).digest('hex'),
+} : null;
 
-    result.setDate(result.getDate() + days);
-    result.setHours(0, 0, 0, 0);
-
-    return result;
+const checkVersion = (current, expected) => {
+    if (!expected || expected !== current.version) throw reservationConflict('La reserva ha cambiado. Actualiza la lista antes de continuar.');
 };
 
 const normalizeReservaInput = (input = {}) => {
@@ -34,7 +35,7 @@ const normalizeReservaInput = (input = {}) => {
         fechareserva: input.fechareserva,
         fechavencimientoreserva: input.fechavencimientoreserva,
         npedventa:
-            input.npedventa === '' || input.npedventa === undefined
+            input.npedventa === '' || input.npedventa == null
                 ? null
                 : Number(input.npedventa),
         productos: productos.map((producto) => ({
@@ -65,10 +66,10 @@ const validateReservaInput = (reserva) => {
         return 'La fecha de vencimiento no es válida.';
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = toDateOnly(madridDate());
 
     const maxFechaVencimiento = addDays(today, 14);
+    if (fechaReserva > today) return 'La fecha de reserva no puede ser posterior a hoy.';
 
     if (fechaVencimiento < today) {
         return 'La fecha de vencimiento no puede ser anterior a hoy.';
@@ -81,6 +82,8 @@ const validateReservaInput = (reserva) => {
     if (fechaVencimiento < fechaReserva) {
         return 'La fecha de vencimiento no puede ser anterior a la fecha de reserva.';
     }
+
+    if (reserva.npedventa !== null && (!Number.isSafeInteger(reserva.npedventa) || reserva.npedventa <= 0 || reserva.npedventa > 2147483647)) return 'El número de pedido no es válido.';
 
     if (!Array.isArray(reserva.productos) || reserva.productos.length === 0) {
         return 'La reserva debe tener al menos un producto.';
@@ -95,12 +98,25 @@ const validateReservaInput = (reserva) => {
             return 'Cada producto reservado debe tener un lote seleccionado.';
         }
 
-        if (!producto.stockreservado || Number(producto.stockreservado) <= 0) {
-            return 'Cada producto reservado debe tener metros reservados mayores que 0.';
+        if (!Number.isFinite(producto.stockreservado) || producto.stockreservado <= 0 || !Number.isSafeInteger(Math.round(producto.stockreservado * 100)) || Math.abs(producto.stockreservado * 100 - Math.round(producto.stockreservado * 100)) > 1e-7) {
+            return 'Cada producto reservado debe tener metros mayores que 0 y como máximo dos decimales.';
         }
     }
 
     return null;
+};
+
+// Keep one persisted line per product and lot; validation still sees all
+// requested quantities before the merge, so repeated lines cannot evade it.
+const consolidateLines = (lines) => {
+    const grouped = new Map();
+    for (const line of lines) {
+        const key = JSON.stringify([line.codprodu, line.lotereservado]);
+        const cents = (grouped.get(key)?.cents || 0) + Math.round(line.stockreservado * 100);
+        if (!Number.isSafeInteger(cents)) throw new Error('Cantidad reservada fuera de rango.');
+        grouped.set(key, { ...line, cents });
+    }
+    return [...grouped.values()].map(({cents, ...line}) => ({...line, stockreservado: cents / 100}));
 };
 
 export class ReservasModel {
@@ -117,7 +133,7 @@ export class ReservasModel {
                 r.seriepedventa,
                 r.npedventa,
                 CASE
-                    WHEN r.fechavencimientoreserva >= CURRENT_DATE THEN true
+                    WHEN r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date THEN true
                     ELSE false
                 END AS activa,
                 COALESCE(
@@ -147,11 +163,11 @@ export class ReservasModel {
                 r.idreserva DESC;
         `);
 
-        return rows;
+        return rows.map(withVersion);
     }
 
-    static async getReservaById({ idreserva }) {
-        const { rows } = await pool.query(
+    static async getReservaById({ idreserva, db = pool }) {
+        const { rows } = await db.query(
             `
             SELECT
                 r.idreserva,
@@ -164,7 +180,7 @@ export class ReservasModel {
                 r.seriepedventa,
                 r.npedventa,
                 CASE
-                    WHEN r.fechavencimientoreserva >= CURRENT_DATE THEN true
+                    WHEN r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date THEN true
                     ELSE false
                 END AS activa,
                 COALESCE(
@@ -194,7 +210,7 @@ export class ReservasModel {
             [idreserva]
         );
 
-        return rows[0] || null;
+        return withVersion(rows[0]);
     }
 
     static async setReservas({ input }) {
@@ -208,7 +224,10 @@ export class ReservasModel {
         const client = await pool.connect();
 
         try {
-            await client.query('BEGIN');
+            await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+            await lockReservationWrites(client);
+            await validateStockForReservation(client, reserva);
+            reserva.productos = consolidateLines(reserva.productos);
 
             const { rows } = await client.query(
                 `
@@ -257,9 +276,9 @@ export class ReservasModel {
                 );
             }
 
+            const result = await ReservasModel.getReservaById({ idreserva: nuevaReserva.idreserva, db: client });
             await client.query('COMMIT');
-
-            return await ReservasModel.getReservaById({ idreserva: nuevaReserva.idreserva });
+            return result;
         } catch (error) {
             await client.query('ROLLBACK');
             throw error;
@@ -268,59 +287,31 @@ export class ReservasModel {
         }
     }
 
-    static async getLotesDisponiblesByProducto({ codprodu }) {
-        const { rows } = await pool.query(
-            `
-            SELECT
-                sl.codprodu,
-                sl.codlote,
-                sl.stockactual AS stocktotal,
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN r.idreserva IS NOT NULL THEN pr.stockreservado
-                            ELSE 0
-                        END
-                    ),
-                    0
-                ) AS stockreservado,
-                GREATEST(
-                    sl.stockactual - COALESCE(
-                        SUM(
-                            CASE
-                                WHEN r.idreserva IS NOT NULL THEN pr.stockreservado
-                                ELSE 0
-                            END
-                        ),
-                        0
-                    ),
-                    0
-                ) AS stockdisponible
-            FROM stocklotes sl
-            LEFT JOIN productoreservados pr
-                ON UPPER(pr.codprodu) = UPPER(sl.codprodu)
-               AND TRIM(pr.lotereservado) = TRIM(sl.codlote)
-            LEFT JOIN reservas r
-                ON r.idreserva = pr.idreserva
-               AND r.fechavencimientoreserva >= CURRENT_DATE
-            WHERE UPPER(sl.codprodu) = UPPER($1)
-              AND CAST(sl.codalmac AS int) = 0
-            GROUP BY
-                sl.codprodu,
-                sl.codlote,
-                sl.stockactual
-            HAVING sl.stockactual > 0
-            ORDER BY sl.codlote;
-            `,
-            [codprodu]
-        );
-
-        return rows.map((row) => ({
-            ...row,
-            stocktotal: Number(row.stocktotal || 0),
-            stockreservado: Number(row.stockreservado || 0),
-            stockdisponible: Number(row.stockdisponible || 0),
-        }));
+    static async getLotesDisponiblesByProducto({ codprodu, excludeId = null }) {
+        const { rows } = await pool.query(`
+            WITH physical AS (
+                SELECT UPPER(TRIM(codprodu)) AS codprodu, TRIM(codlote) AS codlote,
+                       SUM(stockactual) AS stocktotal, COUNT(*) AS records
+                FROM stocklotes
+                WHERE UPPER(TRIM(codprodu)) = UPPER(TRIM($1))
+                  AND TRIM(codalmac) ~ '^0+$'
+                GROUP BY 1, 2
+            ), booked AS (
+                SELECT TRIM(pr.lotereservado) AS codlote, SUM(pr.stockreservado) AS stockreservado
+                FROM productoreservados pr JOIN reservas r USING (idreserva)
+                WHERE UPPER(TRIM(pr.codprodu)) = UPPER(TRIM($1))
+                  AND r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date
+                  AND ($2::integer IS NULL OR r.idreserva <> $2)
+                GROUP BY 1
+            )
+            SELECT p.codprodu, p.codlote, p.stocktotal, COALESCE(b.stockreservado,0) AS stockreservado,
+                   CASE WHEN p.records = 1 THEN GREATEST(p.stocktotal - COALESCE(b.stockreservado,0),0)
+                        ELSE 0 END AS stockdisponible
+            FROM physical p LEFT JOIN booked b USING(codlote)
+            WHERE p.stocktotal > 0 ORDER BY p.codlote
+        `, [codprodu, excludeId]);
+        return rows.map(row => ({ ...row, stocktotal: Number(row.stocktotal),
+            stockreservado: Number(row.stockreservado), stockdisponible: Number(row.stockdisponible) }));
     }
 
     static async updateReservas({ idreserva, input }) {
@@ -334,7 +325,15 @@ export class ReservasModel {
         const client = await pool.connect();
 
         try {
-            await client.query('BEGIN');
+            await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+            await lockReservationWrites(client);
+            const current = await ReservasModel.getReservaById({ idreserva, db: client });
+            if (!current) { await client.query('ROLLBACK'); return null; }
+            checkVersion(current, input.version);
+            await validateStockForReservation(client, reserva, idreserva);
+            reserva.productos = consolidateLines(reserva.productos);
+            // Preserve the original creator even when another authorized user edits.
+            reserva.usuario = current.usuario;
 
             const { rows } = await client.query(
                 `
@@ -395,9 +394,9 @@ export class ReservasModel {
                 );
             }
 
+            const result = await ReservasModel.getReservaById({ idreserva, db: client });
             await client.query('COMMIT');
-
-            return await ReservasModel.getReservaById({ idreserva });
+            return result;
         } catch (error) {
             await client.query('ROLLBACK');
             throw error;
@@ -406,17 +405,21 @@ export class ReservasModel {
         }
     }
 
-    static async deleteReservas({ idreserva }) {
-        const { rows } = await pool.query(
-            `
-            DELETE FROM reservas
-            WHERE idreserva = $1
-            RETURNING *;
-            `,
-            [idreserva]
-        );
-
-        return rows[0] || null;
+    static async deleteReservas({ idreserva, version }) {
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+            await lockReservationWrites(client);
+            const current = await ReservasModel.getReservaById({ idreserva, db: client });
+            if (!current) { await client.query('ROLLBACK'); return null; }
+            checkVersion(current, version);
+            const { rows } = await client.query('DELETE FROM reservas WHERE idreserva = $1 RETURNING *', [idreserva]);
+            await client.query('COMMIT');
+            return rows[0] || null;
+        } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+        } finally { client.release(); }
     }
 
     static async getReservasActivasByProducto({ codprodu }) {
@@ -444,7 +447,7 @@ export class ReservasModel {
             LEFT JOIN productos p
                 ON UPPER(p.codprodu) = UPPER(pr.codprodu)
             WHERE UPPER(pr.codprodu) = UPPER($1)
-              AND r.fechavencimientoreserva >= CURRENT_DATE
+              AND r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date
             ORDER BY
                 r.fechavencimientoreserva ASC,
                 r.idreserva DESC;
@@ -488,7 +491,7 @@ export class ReservasModel {
             ON pr.idreserva = r.idreserva
         LEFT JOIN productos p
             ON UPPER(p.codprodu) = UPPER(pr.codprodu)
-        WHERE r.fechavencimientoreserva >= CURRENT_DATE
+        WHERE r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date
           AND r.idreserva > $1
         GROUP BY
             r.idreserva,
@@ -510,7 +513,7 @@ export class ReservasModel {
             FROM productoreservados pr
             INNER JOIN reservas r
                 ON r.idreserva = pr.idreserva
-            WHERE r.fechavencimientoreserva >= CURRENT_DATE
+            WHERE r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date
             GROUP BY UPPER(pr.codprodu);
         `);
 
@@ -526,7 +529,7 @@ export class ReservasModel {
             FROM productoreservados pr
             INNER JOIN reservas r
                 ON r.idreserva = pr.idreserva
-            WHERE r.fechavencimientoreserva >= CURRENT_DATE
+            WHERE r.fechavencimientoreserva >= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date
               AND pr.lotereservado IS NOT NULL
               AND TRIM(pr.lotereservado) <> ''
             GROUP BY

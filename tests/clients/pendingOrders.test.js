@@ -206,14 +206,33 @@ test('el total visual solo suma líneas realmente pendientes presentes en la con
     assert.equal(result.orders[0].importePedido, 50);
 });
 
-test('la ficha enseña cantidad pedida e importe del artículo sin servido, pendiente monetario ni entrega', () => {
+test('la ficha enseña cantidad pedida, servida, pendiente e importe del artículo', () => {
     const frontend = readFileSync(new URL('../../src/components/clientes/modal/PendingOrdersTab.jsx', import.meta.url), 'utf8');
     assert.match(frontend, /Cantidad pedida/);
     assert.match(frontend, /Importe del artículo/);
     assert.match(frontend, /line\.importePedido/);
     assert.match(frontend, /order\.importePedido/);
-    assert.doesNotMatch(frontend, /<span className="cjm-muted block">Servido/);
+    assert.match(frontend, /quantity\(line.servido\)/);
+    assert.match(frontend, /quantity\(line.pendiente\)/);
     assert.doesNotMatch(frontend, /Importe pend\./);
     assert.doesNotMatch(frontend, /Fecha entrega/);
     assert.doesNotMatch(frontend, /<span className="cjm-muted block">Pedido/);
 });
+
+ test('fuente real Neon: consulta directa, selecciona P con saldo y recupera detalle completo', () => {
+    const tables = {pedventa:columns(baseColumns),pedventa_linea:columns([...baseColumns,'linservi','canservi','canal','unidadventa'])};
+    const source = determinePendingSource(tables);
+    assert.equal(source.mode,'status-direct');
+    const sql = buildPendingOrdersQuery(tables,source);
+    assert.match(sql,/estado = 'P' AND \(pendiente > 0 OR pendiente IS NULL\)/);
+    assert.match(sql,/IN \('S','C'\) THEN 0/);
+    assert.match(sql,/SELECT p\.\* FROM lineas p/);
+    assert.doesNotMatch(sql,/EXISTS/);
+ });
+ test('detalle conserva servidos y cerrados sin sumar sus importes pendientes', () => {
+    const base={canal:'1',ejercicio:'2026',serie:'A',numero:'1',cantidad:10,precio:2};
+    const result=groupPendingOrderLines([{...base,codprodu:'A',estado:'P',servido:4,pendiente:6},{...base,codprodu:'B',estado:'S',servido:10,pendiente:0},{...base,codprodu:'C',estado:'C',servido:2,pendiente:0}],12);
+    assert.equal(result.orders[0].lineas.length,3);
+    assert.equal(result.orders[0].cantidadPendiente,6);
+    assert.equal(result.orders[0].importePedido,20);
+ });

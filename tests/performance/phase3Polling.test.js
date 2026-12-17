@@ -26,10 +26,10 @@ test('un error no bloquea la siguiente actualización', async () => {
 });
 test('integración estructural: reservas propaga señal y conserva intervalo y visibilidad', () => {
     const page = read('src/pages/reservas.jsx');
-    assert.match(page, /startNonOverlappingPoll\(loadReservasActivasNuevas/);
+    assert.match(page, /startNonOverlappingPoll\(refreshReservationsQuietly/);
     assert.match(page, /intervalMs: RESERVAS_NEW_REFRESH_INTERVAL_MS/);
-    assert.match(page, /afterId: lastReservaId,\s*signal/);
-    assert.match(read('src/services/reservasClient.js'), /getReservasActivasNuevas:[\s\S]*?signal,\s*headers/);
+    assert.match(page, /reservasClient\.getReservas\(\{ token, signal \}\)/);
+    assert.match(read('src/services/reservasClient.js'), /async getReservas\([\s\S]*?signal,\s*cache:/);
 });
 test('integración estructural: directorio cancela respuestas antiguas y difiere sugerencias', () => {
     const page = read('src/pages/paginaclients.jsx');

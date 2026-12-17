@@ -28,6 +28,9 @@ export function determinePendingSource(tables) {
     const lineKeys = ['codserpedventa', 'npedventa', 'linea', 'codprodu', 'cantidad', 'linservi'];
 
     if (line?.has('linservi')) {
+        if (orderKeys.every((key) => line.has(key)) && line.has('canservi')) {
+            return { table: 'pedventa_linea', mode: 'status-direct', reliableClosure: true };
+        }
         if (order && orderKeys.every((key) => order.has(key)) && lineKeys.every((key) => line.has(key))) {
             return { table: 'pedventa', mode: 'status', reliableClosure: order.has('cancerrada') };
         }
@@ -103,16 +106,19 @@ export function buildPendingOrdersQuery(tables, source) {
             ELSE NULL::numeric END` : 'NULL::numeric')
         : `GREATEST(${quantity} - ${served} - ${closed}, 0::numeric)`;
 
+    const direct = source.mode === 'status-direct';
+    const status = direct ? `UPPER(TRIM(${field('linservi')}::text))` : 'NULL::text';
+    const actualPending = direct ? `CASE WHEN ${status} IN ('S','C') THEN 0::numeric WHEN ${status} = 'P' THEN ${servedColumn ? `CASE WHEN ${servedColumn} IS NULL THEN NULL::numeric ELSE GREATEST(${quantity} - ${served} - ${asQuantity(field('cancerrada'))}, 0::numeric) END` : 'NULL::numeric'} ELSE NULL::numeric END` : pending;
     const statusWhere = source.mode === 'status'
         ? `AND ${pendingStatusFilter(tables, columns)}`
         : source.mode === 'status-direct'
-            ? `AND UPPER(TRIM(${field('linservi')}::text)) = 'P'`
+            ? ''
             : '';
 
     const lines = `
         SELECT
             ${asText(field('canal'))} AS canal,
-            ${asText(field('ejercicio'))} AS ejercicio,
+            ${field('ejercicio') ? asText(field('ejercicio')) : direct && field('fecha') ? `COALESCE(EXTRACT(YEAR FROM ${asDate(field('fecha'))})::text, '')` : "''::text"} AS ejercicio,
             ${asText(field('codserpedventa'))} AS serie,
             ${asText(field('npedventa'))} AS numero,
             ${asText(field('linea'))} AS linea,
@@ -122,7 +128,10 @@ export function buildPendingOrdersQuery(tables, source) {
             ${field('desprodu') ? `${field('desprodu')}::text` : `''::text`} AS desprodu,
             ${quantity} AS cantidad,
             ${served} AS servido,
-            ${pending} AS pendiente,
+            ${actualPending} AS pendiente,
+            ${status} AS estado,
+            ${asText(field('unidadventa'))} AS unidad,
+            ${asText(field('referencia'))} AS referencia,
             ${asNullableNumber(field('importe'))} AS importe,
             ${asNullableNumber(field('precio'))} AS precio,
             ${asQuantity(field('dt1'))} AS dt1,
@@ -164,15 +173,15 @@ export function buildPendingOrdersQuery(tables, source) {
     // Con linservi, filtramos P y artículos reales, nunca por su precio ni por pendientes estimados.
     return `WITH ${cte}
         lineas AS (${lines}),
-        pendientes AS (SELECT * FROM lineas ${isStatus ? '' : 'WHERE pendiente > 0'}),
+        pendientes AS (SELECT * FROM lineas ${direct ? "WHERE estado = 'P' AND (pendiente > 0 OR pendiente IS NULL)" : isStatus ? '' : 'WHERE pendiente > 0'}),
         pedidos_paginados AS (
             SELECT canal, ejercicio, serie, numero, MAX(fecha) AS fecha_pedido
             FROM pendientes
             GROUP BY canal, ejercicio, serie, numero
-            ORDER BY fecha_pedido DESC NULLS LAST, serie DESC, numero DESC
+            ORDER BY fecha_pedido DESC NULLS LAST, serie DESC, numero DESC, canal, ejercicio
             LIMIT $2 OFFSET $3
         )
-        SELECT p.* FROM pendientes p
+        SELECT p.* FROM ${direct ? 'lineas' : 'pendientes'} p
         JOIN pedidos_paginados o USING (canal, ejercicio, serie, numero)
         ORDER BY o.fecha_pedido DESC NULLS LAST, p.serie DESC, p.numero DESC,
                  p.linea COLLATE "C" ASC
@@ -249,10 +258,14 @@ export function groupPendingOrderLines(rows, pageSize) {
             cantidad: Number(row.cantidad) || 0,
             servido: row.servido === null || row.servido === undefined ? null : Number(row.servido),
             pendiente: pending,
+            estado: row.estado || null,
+            unidad: row.unidad || null,
+            referencia: row.referencia || null,
             importePendiente: pendingAmount,
             importePedido: orderAmount,
             importeCalculado: calculated,
         });
+        if (row.estado && (row.estado !== 'P' || pending === 0)) continue;
         order.cantidadPendiente = order.cantidadPendiente === null || pending === null
             ? null : order.cantidadPendiente + pending;
         order.importePendiente = order.importePendiente === null || pendingAmount === null

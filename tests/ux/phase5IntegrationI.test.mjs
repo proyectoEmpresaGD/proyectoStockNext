@@ -25,8 +25,8 @@ test('El nuevo diseño se carga después de la Fase 4 y se limita a las pantalla
 
 test('Reservas conserva carga, actualización, vencimiento y reserva por producto/lote', () => {
   for (const part of [
-    /reservasClient\.getReservas\(/, /reservasClient\.getReservasActivasNuevas\(/,
-    /lastReservaId/, /getMaxReservaVencimientoDate/, /getSelectedLotsTotal\(/,
+    /reservasClient\.getReservas\(/, /refreshReservationsQuietly/,
+    /listRevision/, /getMaxReservaVencimientoDate/, /getSelectedLotsTotal\(/,
     /allocateLotsByQuantity\(/, /getClienteLabel\(/, /handleSubmit/,
     /handlePrintReserva\(/, /ConfirmDialog/,
   ]) assert.match(reservas, part);

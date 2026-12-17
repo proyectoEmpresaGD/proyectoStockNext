@@ -19,6 +19,7 @@ export const reservasClient = {
     async getReservas({ token, signal }) {
         const response = await fetch(`${API_BASE_URL}/api/reservas`, {
             signal,
+            cache: 'no-store',
             headers: getAuthHeaders(token),
         });
 
@@ -45,10 +46,11 @@ export const reservasClient = {
         return handleResponse(response);
     },
 
-    async deleteReserva({ token, idreserva }) {
+    async deleteReserva({ token, idreserva, version }) {
         const response = await fetch(`${API_BASE_URL}/api/reservas/${idreserva}`, {
             method: 'DELETE',
             headers: getAuthHeaders(token),
+            body: JSON.stringify({ version }),
         });
 
         return handleResponse(response);
@@ -62,8 +64,10 @@ export const reservasClient = {
         return handleResponse(response);
     },
 
-    async getLotesDisponibles({ token, codprodu }) {
-        const response = await fetch(`${API_BASE_URL}/api/reservas/lotes/${codprodu}`, {
+    async getLotesDisponibles({ token, codprodu, excludeId, signal }) {
+        const response = await fetch(`${API_BASE_URL}/api/reservas/lotes/${encodeURIComponent(codprodu)}${excludeId ? `?excludeId=${encodeURIComponent(excludeId)}` : ''}`, {
+            signal,
+            cache: 'no-store',
             headers: getAuthHeaders(token),
         });
 

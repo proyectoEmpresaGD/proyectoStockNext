@@ -73,7 +73,7 @@ export class ReservasController {
 
             res.status(201).json(nuevaReserva);
         } catch (error) {
-            res.status(400).json({ error: error.message });
+            res.status(error.status === 409 ? 409 : 400).json({ error: error.message });
         }
     }
 
@@ -95,7 +95,7 @@ export class ReservasController {
 
             res.json(reservaActualizada);
         } catch (error) {
-            res.status(400).json({ error: error.message });
+            res.status(error.status === 409 ? 409 : 400).json({ error: error.message });
         }
     }
 
@@ -118,7 +118,7 @@ export class ReservasController {
     async deleteReservas(req, res) {
         try {
             const { idreserva } = req.params;
-            const reservaEliminada = await ReservasModel.deleteReservas({ idreserva });
+            const reservaEliminada = await ReservasModel.deleteReservas({ idreserva, version: req.body?.version });
 
             if (!reservaEliminada) {
                 return res.status(404).json({ message: 'Reserva no encontrada.' });
@@ -126,7 +126,7 @@ export class ReservasController {
 
             res.json({ message: 'Reserva eliminada correctamente.', reserva: reservaEliminada });
         } catch (error) {
-            res.status(500).json({ error: error.message });
+            res.status(error.status === 409 ? 409 : 500).json({ error: error.message });
         }
     }
 
@@ -134,7 +134,11 @@ export class ReservasController {
         try {
             const { codprodu } = req.params;
 
-            const lotes = await ReservasModel.getLotesDisponiblesByProducto({ codprodu });
+            const raw = req.query?.excludeId;
+            const excludeId = raw == null ? null : Number(raw);
+            if (excludeId !== null && ['almacen','compras'].includes(String(req.user?.role || '').trim().toLowerCase())) return res.status(403).json({ message: 'Tu perfil solo puede consultar reservas.' });
+            if (excludeId !== null && (!Number.isSafeInteger(excludeId) || excludeId <= 0 || excludeId > 2147483647)) return res.status(400).json({ message: 'Identificador de reserva no válido.' });
+            const lotes = await ReservasModel.getLotesDisponiblesByProducto({ codprodu, excludeId });
 
             res.json(lotes);
         } catch (error) {
