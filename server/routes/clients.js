@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { ClienteController } from '../controllers/clients.js';
 import { requireRouteAccess } from '../middlewares/requireRouteAccess.js';
+import { rejectSalesClientWrites } from '../middlewares/rejectSalesClientWrites.js';
 
 // Autenticación JWT aplicada globalmente en server/index.js.
 export const createClienteRouter = () => {
     const router = Router();
     const controller = new ClienteController();
-    const canAccessClients = requireRouteAccess('/clients', 'comercial', 'administracion', 'decoandyou');
+    const canAccessClients = requireRouteAccess('/clients', 'comercial', 'administracion', 'decoandyou', 'ventas');
     const canAccessMap = requireRouteAccess('/mapas-facturacion', 'administracion');
 
     // Los mapas tienen permiso específico; no deben heredar el acceso a clientes.
@@ -16,7 +17,7 @@ export const createClienteRouter = () => {
     // Todas las operaciones con fichas e historiales respetan las excepciones por usuario.
     router.use(canAccessClients);
     router.get('/', controller.getAll.bind(controller));
-    router.post('/', controller.create.bind(controller));
+    router.post('/', rejectSalesClientWrites, controller.create.bind(controller));
     router.get('/billing', controller.getClientsWithBilling.bind(controller));
     router.get('/billing/:codclien', controller.getBillingHistory.bind(controller));
     router.get('/check-existing', controller.checkExisting.bind(controller));
@@ -26,8 +27,8 @@ export const createClienteRouter = () => {
     router.get('/cliente/:codclien', controller.getByCodclien.bind(controller));
     router.get('/province/:codprovi', controller.getByProvince.bind(controller));
     router.get('/detalle/:codclien', controller.getByCodclien.bind(controller));
-    router.patch('/:codclien', controller.update.bind(controller));
-    router.delete('/:codclien', controller.delete.bind(controller));
+    router.patch('/:codclien', rejectSalesClientWrites, controller.update.bind(controller));
+    router.delete('/:codclien', rejectSalesClientWrites, controller.delete.bind(controller));
     router.get('/:codclien', controller.getById.bind(controller));
 
     return router;

@@ -61,7 +61,7 @@ export default function Clients() {
         ? user.codrepres
         : String(user?.codrepres || '').replace(/[{}"]/g, '').split(',');
     const hasTeamRepresentatives = Boolean(
-        ['comercial', 'ventas'].includes(String(user?.role || '').toLowerCase())
+        String(user?.role || '').trim().toLowerCase() === 'comercial'
         && String(user?.username || '').trim().toUpperCase() !== 'DECOANDYOU'
         && ownRepresentative
         && teamRepresentatives.some((code) => String(code || '').trim() && String(code).trim() !== ownRepresentative)

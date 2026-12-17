@@ -969,15 +969,15 @@ function RoutePermissionsEditor({ role, routeAccess, onChange, onReset }) {
                                 const mode = getExactRouteAccessMode(routeAccess, route.path);
                                 // El permiso de facturas H/HH no hereda el permiso general /clients.
                                 const baseAllowed = route.specialPermission
-                                    ? isAdmin
+                                    ? (isAdmin || normalizedRole === 'ventas')
                                     : userCanAccessRoute(normalizedRole, route.path, {});
                                 const effectiveAllowed = route.specialPermission
-                                    ? (isAdmin || mode === 'allow')
+                                    ? (isAdmin || mode === 'allow' || (normalizedRole === 'ventas' && mode !== 'deny'))
                                     : userCanAccessRoute(normalizedRole, route.path, routeAccess);
                                 const individuallyManaged = route.individualAccess !== false;
                                 const disabled = isAdmin || !individuallyManaged;
 
-                                let statusLabel = route.specialPermission && !isAdmin
+                                let statusLabel = route.specialPermission && !baseAllowed
                                     ? 'Por defecto · ocultas'
                                     : baseAllowed ? 'Heredado · permitido' : 'Heredado · sin acceso';
                                 if (mode === 'allow') statusLabel = 'Permitido manualmente';
@@ -997,7 +997,7 @@ function RoutePermissionsEditor({ role, routeAccess, onChange, onReset }) {
                                                 </span>
                                             </div>
                                             {route.specialPermission ? (
-                                                <p className="cjm-muted mt-1 text-xs leading-5">{"" + ptLabel("Solo controla la visualización de las series H y HH en el historial de compras y catálogo de Clientes. Por defecto están ocultas.") + " "}</p>
+                                                <p className="cjm-muted mt-1 text-xs leading-5">{"" + ptLabel("Controla la visibilidad de las series H y HH. En Clientes, Admin y Ventas las ven por defecto.") + " "}</p>
                                             ) : (
                                                 <p className="cjm-muted mt-1 break-all font-mono text-[11px] sm:text-xs">{route.path}</p>
                                             )}
@@ -1010,7 +1010,7 @@ function RoutePermissionsEditor({ role, routeAccess, onChange, onReset }) {
                                             className="cjm-input min-h-11 w-full rounded-xl px-3 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                                             aria-label={ptLabel("Permiso para {p0}", {p0: (route.label)})}
                                         >
-                                            <option value="inherit">{route.specialPermission ? ptLabel("Ocultas (por defecto)") : <TranslatedText>Heredar del rol</TranslatedText>}</option>
+                                            <option value="inherit">{route.specialPermission && !baseAllowed ? ptLabel("Ocultas (por defecto)") : <TranslatedText>Heredar del rol</TranslatedText>}</option>
                                             <option value="allow"><TranslatedText>Dar acceso</TranslatedText></option>
                                             <option value="deny"><TranslatedText>Bloquear acceso</TranslatedText></option>
                                         </select>

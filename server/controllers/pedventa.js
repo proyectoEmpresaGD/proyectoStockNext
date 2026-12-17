@@ -35,10 +35,10 @@ export class PedVentaController {
     async getByClient(req, res) {
         try {
             const { codclien } = req.params;
-            if (!await ensureClientAccess(req, res, codclien)) return;
+            if (!await ensureClientAccess(req, res, codclien, { clientConsultation: true })) return;
             const { ejercicio } = req.query;           // <-- nuevo
             const ventas = await PedVentaModel.getByClient({
-                codclien, ejercicio, canViewHInvoices: canViewClientHInvoices(req.user),
+                codclien, ejercicio, canViewHInvoices: canViewClientHInvoices(req.user, { clientConsultation: true }),
             });
 
             // Un cliente existente puede no tener pedidos/ventas en pedventa.

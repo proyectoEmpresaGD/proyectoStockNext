@@ -2,13 +2,16 @@ import { ClienteModel } from '../models/Postgres/clients.js';
 
 const CLIENT_ACCESS_OVERRIDES = { DECOANDYOU: ['430046019'] };
 
-export function normalizeUserClientAccess(user) {
+export function normalizeUserClientAccess(user, { clientConsultation = false } = {}) {
     const username = String(user?.username || '').trim().toUpperCase();
     if (CLIENT_ACCESS_OVERRIDES[username]) {
         return { codclien: CLIENT_ACCESS_OVERRIDES[username], codrepres: undefined };
     }
-    // Ventas con acceso explícito a /clients también respeta la cartera.
-    // La búsqueda transversal de Reservas usa un endpoint independiente.
+    // La consulta de Clientes concede a Ventas el mismo ámbito que a Admin.
+    // La cartera de los demás módulos y las operaciones de escritura no cambian.
+    if (clientConsultation && String(user?.role || '').trim().toLowerCase() === 'ventas') {
+        return { codclien: undefined, codrepres: undefined };
+    }
     if (!['comercial', 'ventas'].includes(String(user?.role || '').trim().toLowerCase())) {
         return { codclien: undefined, codrepres: undefined };
     }
@@ -25,12 +28,12 @@ export function normalizeUserClientAccess(user) {
 
 // Filtra únicamente el directorio y sus sugerencias. No cambia los permisos
 // originales sobre las fichas ni permite que el navegador envíe códigos ajenos.
-export function resolveClientDirectoryAccess(user, portfolioView) {
-    const access = normalizeUserClientAccess(user);
+export function resolveClientDirectoryAccess(user, portfolioView, { clientConsultation = false } = {}) {
+    const access = normalizeUserClientAccess(user, { clientConsultation });
     if (portfolioView !== 'propia' || access.codclien !== undefined) return access;
 
     const role = String(user?.role || '').trim().toLowerCase();
-    if (role !== 'comercial' && role !== 'ventas') return access;
+    if (role !== 'comercial' && (role !== 'ventas' || clientConsultation)) return access;
 
     const ownRepresentative = String(user?.codrepre || '').trim();
     // Sin código propio, se devuelve una lista vacía (nunca una cartera abierta).
@@ -42,8 +45,8 @@ export function resolveClientDirectoryAccess(user, portfolioView) {
     };
 }
 
-export async function ensureClientAccess(req, res, codclien) {
-    const access = normalizeUserClientAccess(req.user);
+export async function ensureClientAccess(req, res, codclien, { clientConsultation = false } = {}) {
+    const access = normalizeUserClientAccess(req.user, { clientConsultation });
     const allowed = await ClienteModel.userCanAccessClient({
         targetCodclien: codclien,
         ...access,

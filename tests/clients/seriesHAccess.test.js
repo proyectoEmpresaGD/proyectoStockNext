@@ -66,8 +66,8 @@ test('permiso especial disponible en Gestión de usuarios, sin permitir herencia
     const route = AVAILABLE_ROUTES.find(x=>x.path === permission);
     assert.equal(route?.specialPermission, true);
     const page = readFileSync(new URL('../../src/pages/gestionusuarios.jsx', import.meta.url), 'utf8');
-    assert.match(page,/route\.specialPermission\s*\?\s*\(isAdmin \|\| mode === 'allow'\)/);
-    assert.match(page,/route\.specialPermission\s*\?\s*isAdmin/);
+    assert.match(page,/route\.specialPermission\s*\?\s*\(isAdmin \|\| mode === 'allow' \|\| \(normalizedRole === 'ventas' && mode !== 'deny'\)\)/);
+    assert.match(page,/route\.specialPermission\s*\?\s*\(isAdmin \|\| normalizedRole === 'ventas'\)/);
 });
 
 test('SQL de historial y catálogo filtra H y HH en el servidor por defecto', async () => {

@@ -1,0 +1,790 @@
+TAP version 13
+# Subtest: listado, recuento, sugerencias, b├║squeda de duplicados y provincia excluyen bajas con espacios
+ok 1 - listado, recuento, sugerencias, b├║squeda de duplicados y provincia excluyen bajas con espacios
+  ---
+  duration_ms: 24.2423
+  type: 'test'
+  ...
+# Subtest: ordenaci├│n por importe no incluye clientes de baja y mantiene sus permisos de cartera
+ok 2 - ordenaci├│n por importe no incluye clientes de baja y mantiene sus permisos de cartera
+  ---
+  duration_ms: 9.5427
+  type: 'test'
+  ...
+# Subtest: las fichas hist├│ricas por c├│digo siguen consultables sin cambiar ni borrar registros
+ok 3 - las fichas hist├│ricas por c├│digo siguen consultables sin cambiar ni borrar registros
+  ---
+  duration_ms: 4.8267
+  type: 'test'
+  ...
+# Subtest: listado, contador y ranking comparten todos los par├ímetros de cartera y geograf├¡a, e incluyen c├│digo
+ok 4 - listado, contador y ranking comparten todos los par├ímetros de cartera y geograf├¡a, e incluyen c├│digo
+  ---
+  duration_ms: 32.172
+  type: 'test'
+  ...
+# Subtest: el importe del directorio se calcula en SQL s├│lo para los clientes paginados, sin solicitudes N+1
+ok 5 - el importe del directorio se calcula en SQL s├│lo para los clientes paginados, sin solicitudes N+1
+  ---
+  duration_ms: 23.2081
+  type: 'test'
+  ...
+# Subtest: listado y ranking aplican la misma exclusi├│n H/HH salvo permiso expl├¡cito
+ok 6 - listado y ranking aplican la misma exclusi├│n H/HH salvo permiso expl├¡cito
+  ---
+  duration_ms: 16.5427
+  type: 'test'
+  ...
+# Subtest: carteras expl├¡citamente vac├¡as no consultan la base de datos
+ok 7 - carteras expl├¡citamente vac├¡as no consultan la base de datos
+  ---
+  duration_ms: 6.397
+  type: 'test'
+  ...
+# Subtest: la cartera comercial re├║ne y deduplica representantes, sin concesi├│n impl├¡cita
+ok 8 - la cartera comercial re├║ne y deduplica representantes, sin concesi├│n impl├¡cita
+  ---
+  duration_ms: 17.8072
+  type: 'test'
+  ...
+# Subtest: peticiones por c├│digo de cliente ajeno se rechazan antes de consultar datos
+ok 9 - peticiones por c├│digo de cliente ajeno se rechazan antes de consultar datos
+  ---
+  duration_ms: 2.678
+  type: 'test'
+  ...
+# Subtest: pedidos y albaranes tienen control de cartera en sus controladores
+ok 10 - pedidos y albaranes tienen control de cartera en sus controladores
+  ---
+  duration_ms: 32.4686
+  type: 'test'
+  ...
+# Subtest: la edici├│n toma datos analizados y limita columnas de SQL incluso en el modelo
+ok 11 - la edici├│n toma datos analizados y limita columnas de SQL incluso en el modelo
+  ---
+  duration_ms: 10.53
+  type: 'test'
+  ...
+# Subtest: b├║squedas, contador y orden por pedidos comparten filtros
+ok 12 - b├║squedas, contador y orden por pedidos comparten filtros
+  ---
+  duration_ms: 7.9274
+  type: 'test'
+  ...
+# Subtest: el listado y las fichas dejan de descargar pedidos y stock completos
+ok 13 - el listado y las fichas dejan de descargar pedidos y stock completos
+  ---
+  duration_ms: 12.5228
+  type: 'test'
+  ...
+# Subtest: CSV y descuentos no truncan porcentajes
+ok 14 - CSV y descuentos no truncan porcentajes
+  ---
+  duration_ms: 3.2573
+  type: 'test'
+  ...
+# Subtest: la ficha del cliente muestra la descripci├│n, no el c├│digo interno de la forma de pago
+ok 15 - la ficha del cliente muestra la descripci├│n, no el c├│digo interno de la forma de pago
+  ---
+  duration_ms: 14.2565
+  type: 'test'
+  ...
+# Subtest: las 45 formas de pago coinciden con el cat├ílogo recibido y se normalizan los c├│digos
+ok 16 - las 45 formas de pago coinciden con el cat├ílogo recibido y se normalizan los c├│digos
+  ---
+  duration_ms: 7.9664
+  type: 'test'
+  ...
+# Subtest: se conserva el orden de resultados independientemente del orden de resoluci├│n
+ok 17 - se conserva el orden de resultados independientemente del orden de resoluci├│n
+  ---
+  duration_ms: 38.9731
+  type: 'test'
+  ...
+# Subtest: nunca inicia m├ís peticiones simult├íneas que el l├¡mite establecido
+ok 18 - nunca inicia m├ís peticiones simult├íneas que el l├¡mite establecido
+  ---
+  duration_ms: 54.4147
+  type: 'test'
+  ...
+# Subtest: maneja entradas vac├¡as y par├ímetros err├│neos sin ejecutar peticiones
+ok 19 - maneja entradas vac├¡as y par├ímetros err├│neos sin ejecutar peticiones
+  ---
+  duration_ms: 5.2992
+  type: 'test'
+  ...
+# Subtest: Ferias comparte normalizaci├│n de Clientes y par├ímetros seguros para c├│digo con puntuaci├│n
+ok 20 - Ferias comparte normalizaci├│n de Clientes y par├ímetros seguros para c├│digo con puntuaci├│n
+  ---
+  duration_ms: 36.6193
+  type: 'test'
+  ...
+# Subtest: b├║squeda combinada normaliza acentos y conserva campos adicionales
+ok 21 - b├║squeda combinada normaliza acentos y conserva campos adicionales
+  ---
+  duration_ms: 13.893
+  type: 'test'
+  ...
+# Subtest: carteras vac├¡as y texto sin caracteres v├ílidos no acceden a la BD
+ok 22 - carteras vac├¡as y texto sin caracteres v├ílidos no acceden a la BD
+  ---
+  duration_ms: 5.0806
+  type: 'test'
+  ...
+# Subtest: Ferias reutiliza el componente de Clientes sin descartar resultados por NIF o localidad y conserva la ficha
+ok 23 - Ferias reutiliza el componente de Clientes sin descartar resultados por NIF o localidad y conserva la ficha
+  ---
+  duration_ms: 9.2447
+  type: 'test'
+  ...
+# Subtest: el filtro se basa en la serie de FACTURA H/HH y enlaza la l├¡nea de pedido, nunca confunde la serie del pedido
+ok 24 - el filtro se basa en la serie de FACTURA H/HH y enlaza la l├¡nea de pedido, nunca confunde la serie del pedido
+  ---
+  duration_ms: 16.5748
+  type: 'test'
+  ...
+# Subtest: importe por cliente: oculto filtra las facturas H/HH y autorizado mantiene el SQL de pedidos original
+ok 25 - importe por cliente: oculto filtra las facturas H/HH y autorizado mantiene el SQL de pedidos original
+  ---
+  duration_ms: 17.2592
+  type: 'test'
+  ...
+# Subtest: ordenar clientes por importe usa el mismo filtro H/HH para no desordenar los importes visibles
+ok 26 - ordenar clientes por importe usa el mismo filtro H/HH para no desordenar los importes visibles
+  ---
+  duration_ms: 14.6346
+  type: 'test'
+  ...
+# Subtest: el backend calcula el permiso desde req.user tanto para el importe como para la ordenaci├│n
+ok 27 - el backend calcula el permiso desde req.user tanto para el importe como para la ordenaci├│n
+  ---
+  duration_ms: 26.4227
+  type: 'test'
+  ...
+# Subtest: importe de pedidos: el corte usa fecha real de factura; el SQL sin permiso excluye solo H/HH nuevas
+ok 28 - importe de pedidos: el corte usa fecha real de factura; el SQL sin permiso excluye solo H/HH nuevas
+  ---
+  duration_ms: 1.1962
+  type: 'test'
+  ...
+# Subtest: vista equipo mantiene c├│digos propios y los representantes autorizados
+ok 29 - vista equipo mantiene c├│digos propios y los representantes autorizados
+  ---
+  duration_ms: 21.1122
+  type: 'test'
+  ...
+# Subtest: sin c├│digo propio no se abre ninguna cartera; un usuario sin equipo ve su cartera habitual
+ok 30 - sin c├│digo propio no se abre ninguna cartera; un usuario sin equipo ve su cartera habitual
+  ---
+  duration_ms: 1.1926
+  type: 'test'
+  ...
+# Subtest: el filtro no cambia privilegios administrativos ni excepciones de cartera
+ok 31 - el filtro no cambia privilegios administrativos ni excepciones de cartera
+  ---
+  duration_ms: 1.39
+  type: 'test'
+  ...
+# Subtest: backend aplica el filtro a listado y recuento, b├║squedas, provincia y ordenaci├│n por importe
+ok 32 - backend aplica el filtro a listado y recuento, b├║squedas, provincia y ordenaci├│n por importe
+  ---
+  duration_ms: 18.7961
+  type: 'test'
+  ...
+# Subtest: el navegador a├▒ade el modo propio a la consulta y sugerencias sin afectar Reservas
+ok 33 - el navegador a├▒ade el modo propio a la consulta y sugerencias sin afectar Reservas
+  ---
+  duration_ms: 8.2916
+  type: 'test'
+  ...
+# Subtest: prefiere cantidad servida sincronizada y nunca supone que todas las l├¡neas siguen pendientes
+ok 34 - prefiere cantidad servida sincronizada y nunca supone que todas las l├¡neas siguen pendientes
+  ---
+  duration_ms: 21.7056
+  type: 'test'
+  ...
+# Subtest: si no hay cantidad servida utiliza ├║nicamente albaranes relacionados por cliente, serie, n├║mero y l├¡nea
+ok 35 - si no hay cantidad servida utiliza ├║nicamente albaranes relacionados por cliente, serie, n├║mero y l├¡nea
+  ---
+  duration_ms: 3.0622
+  type: 'test'
+  ...
+# Subtest: sin estado servido ni albaranes vinculables, no presenta pedidos antiguos como pendientes
+ok 36 - sin estado servido ni albaranes vinculables, no presenta pedidos antiguos como pendientes
+  ---
+  duration_ms: 0.8064
+  type: 'test'
+  ...
+# Subtest: agrupa por pedido, aplica descuentos sucesivos y pagina sin cortar l├¡neas
+ok 37 - agrupa por pedido, aplica descuentos sucesivos y pagina sin cortar l├¡neas
+  ---
+  duration_ms: 4.4928
+  type: 'test'
+  ...
+# Subtest: protege endpoint por permiso de m├│dulo y comprueba cartera antes de consultar pedidos
+ok 38 - protege endpoint por permiso de m├│dulo y comprueba cartera antes de consultar pedidos
+  ---
+  duration_ms: 9.7422
+  type: 'test'
+  ...
+# Subtest: la cartera de otros m├│dulos se conserva y Ventas solo tiene acceso transversal en consultas de Clientes
+ok 39 - la cartera de otros m├│dulos se conserva y Ventas solo tiene acceso transversal en consultas de Clientes
+  ---
+  duration_ms: 5.5911
+  type: 'test'
+  ...
+# Subtest: pesta├▒a accesible en la ficha y sin alterar el buscador transversal de reservas
+ok 40 - pesta├▒a accesible en la ficha y sin alterar el buscador transversal de reservas
+  ---
+  duration_ms: 12.0044
+  type: 'test'
+  ...
+# Subtest: estado P solo si coinciden todas las claves disponibles y el producto de ambas tablas
+ok 41 - estado P solo si coinciden todas las claves disponibles y el producto de ambas tablas
+  ---
+  duration_ms: 4.3049
+  type: 'test'
+  ...
+# Subtest: las l├¡neas de encabezado, sin c├│digo o cantidad cero no se convierten en pedidos pendientes
+ok 42 - las l├¡neas de encabezado, sin c├│digo o cantidad cero no se convierten en pedidos pendientes
+  ---
+  duration_ms: 1.2717
+  type: 'test'
+  ...
+# Subtest: un art├¡culo con precio cero y cantidad positiva es v├ílido
+ok 43 - un art├¡culo con precio cero y cantidad positiva es v├ílido
+  ---
+  duration_ms: 3.3561
+  type: 'test'
+  ...
+# Subtest: si linservi existe pero no hay c├│digo/cantidad de producto para validar, no se inventa el enlace
+ok 44 - si linservi existe pero no hay c├│digo/cantidad de producto para validar, no se inventa el enlace
+  ---
+  duration_ms: 1.0105
+  type: 'test'
+  ...
+# Subtest: estado directo de l├¡nea exige producto y cantidad y excluye productos vac├¡os
+ok 45 - estado directo de l├¡nea exige producto y cantidad y excluye productos vac├¡os
+  ---
+  duration_ms: 4.2604
+  type: 'test'
+  ...
+# Subtest: cobertura de estados ignora encabezados y considera P y S reales
+ok 46 - cobertura de estados ignora encabezados y considera P y S reales
+  ---
+  duration_ms: 1.6742
+  type: 'test'
+  ...
+# Subtest: incluye Importe de pedventa en el SELECT, sin depender de la cantidad servida o pendiente
+ok 47 - incluye Importe de pedventa en el SELECT, sin depender de la cantidad servida o pendiente
+  ---
+  duration_ms: 1.0319
+  type: 'test'
+  ...
+# Subtest: importe de l├¡nea P procede del campo importe aunque servido y pendiente sean desconocidos
+ok 48 - importe de l├¡nea P procede del campo importe aunque servido y pendiente sean desconocidos
+  ---
+  duration_ms: 0.9261
+  type: 'test'
+  ...
+# Subtest: si importe no est├í sincronizado y hay precio calcula el subtotal usando descuentos
+ok 49 - si importe no est├í sincronizado y hay precio calcula el subtotal usando descuentos
+  ---
+  duration_ms: 4.3993
+  type: 'test'
+  ...
+# Subtest: precio o importe cero es v├ílido, y un precio no sincronizado no se convierte falsamente en 0 euros
+ok 50 - precio o importe cero es v├ílido, y un precio no sincronizado no se convierte falsamente en 0 euros
+  ---
+  duration_ms: 0.7426
+  type: 'test'
+  ...
+# Subtest: el total visual solo suma l├¡neas realmente pendientes presentes en la consulta
+ok 51 - el total visual solo suma l├¡neas realmente pendientes presentes en la consulta
+  ---
+  duration_ms: 2.0315
+  type: 'test'
+  ...
+# Subtest: la ficha ense├▒a cantidad pedida, servida, pendiente e importe del art├¡culo
+ok 52 - la ficha ense├▒a cantidad pedida, servida, pendiente e importe del art├¡culo
+  ---
+  duration_ms: 2.2563
+  type: 'test'
+  ...
+# Subtest: fuente real Neon: consulta directa, selecciona P con saldo y recupera detalle completo
+ok 53 - fuente real Neon: consulta directa, selecciona P con saldo y recupera detalle completo
+  ---
+  duration_ms: 0.7688
+  type: 'test'
+  ...
+# Subtest: detalle conserva servidos y cerrados sin sumar sus importes pendientes
+ok 54 - detalle conserva servidos y cerrados sin sumar sus importes pendientes
+  ---
+  duration_ms: 0.8108
+  type: 'test'
+  ...
+# Subtest: comercial no ve H/HH por defecto, ni por haber heredado /clients
+ok 55 - comercial no ve H/HH por defecto, ni por haber heredado /clients
+  ---
+  duration_ms: 10.275
+  type: 'test'
+  ...
+# Subtest: solo allow exacto por usuario habilita, y los administradores conservan acceso
+ok 56 - solo allow exacto por usuario habilita, y los administradores conservan acceso
+  ---
+  duration_ms: 4.0974
+  type: 'test'
+  ...
+# Subtest: reconoce ├║nicamente H y HH normalizadas, no series similares
+ok 57 - reconoce ├║nicamente H y HH normalizadas, no series similares
+  ---
+  duration_ms: 0.8804
+  type: 'test'
+  ...
+# Subtest: permiso especial disponible en Gesti├│n de usuarios, sin permitir herencia gen├®rica
+ok 58 - permiso especial disponible en Gesti├│n de usuarios, sin permitir herencia gen├®rica
+  ---
+  duration_ms: 13.3187
+  type: 'test'
+  ...
+# Subtest: SQL de historial y cat├ílogo filtra H y HH en el servidor por defecto
+ok 59 - SQL de historial y cat├ílogo filtra H y HH en el servidor por defecto
+  ---
+  duration_ms: 15.6535
+  type: 'test'
+  ...
+# Subtest: un usuario autorizado ve todas las series en las dos consultas sin alterar sus campos
+ok 60 - un usuario autorizado ve todas las series en las dos consultas sin alterar sus campos
+  ---
+  duration_ms: 9.7005
+  type: 'test'
+  ...
+# Subtest: la API ignora los par├ímetros enviados por el cliente y usa solo req.user
+ok 61 - la API ignora los par├ímetros enviados por el cliente y usa solo req.user
+  ---
+  duration_ms: 12.965
+  type: 'test'
+  ...
+# Subtest: hist├│rico contable antiguo filtra series cuando existen en la tabla
+ok 62 - hist├│rico contable antiguo filtra series cuando existen en la tabla
+  ---
+  duration_ms: 11.5849
+  type: 'test'
+  ...
+# Subtest: hist├│rico sin identificador de serie no filtra a ciegas ni revela importes
+ok 63 - hist├│rico sin identificador de serie no filtra a ciegas ni revela importes
+  ---
+  duration_ms: 10.4978
+  type: 'test'
+  ...
+# Subtest: corte temporal fijo: ├║nicamente H/HH hist├│ricas con fecha de factura acreditada son visibles
+ok 64 - corte temporal fijo: ├║nicamente H/HH hist├│ricas con fecha de factura acreditada son visibles
+  ---
+  duration_ms: 4.8271
+  type: 'test'
+  ...
+# Subtest: listado, total y orden de pedidos usan filtros parametrizados consistentes
+ok 65 - listado, total y orden de pedidos usan filtros parametrizados consistentes
+  ---
+  duration_ms: 30.3718
+  type: 'test'
+  ...
+# Subtest: la consulta SQL no acepta columnas arbitrarias para editar un cliente
+ok 66 - la consulta SQL no acepta columnas arbitrarias para editar un cliente
+  ---
+  duration_ms: 13.92
+  type: 'test'
+  ...
+# Subtest: el stock de fichas solo solicita c├│digos seleccionados y no confunde par├ímetros
+ok 67 - el stock de fichas solo solicita c├│digos seleccionados y no confunde par├ímetros
+  ---
+  duration_ms: 18.875
+  type: 'test'
+  ...
+# Subtest: Ventas accede por rol a Clientes pero no obtiene permisos de escritura ni de informes
+ok 68 - Ventas accede por rol a Clientes pero no obtiene permisos de escritura ni de informes
+  ---
+  duration_ms: 17.5381
+  type: 'test'
+  ...
+# Subtest: la cartera de Ventas solo se abre en consultas de Clientes y nunca la de un comercial
+ok 69 - la cartera de Ventas solo se abre en consultas de Clientes y nunca la de un comercial
+  ---
+  duration_ms: 5.4797
+  type: 'test'
+  ...
+# Subtest: H/HH para Ventas se habilita solo en consulta de Clientes y mantiene denegaciones expl├¡citas
+ok 70 - H/HH para Ventas se habilita solo en consulta de Clientes y mantiene denegaciones expl├¡citas
+  ---
+  duration_ms: 0.924
+  type: 'test'
+  ...
+# Subtest: listado, ranking, b├║squeda, provincia, ficha, historial y pedidos comparten la consulta global
+ok 71 - listado, ranking, b├║squeda, provincia, ficha, historial y pedidos comparten la consulta global
+  ---
+  duration_ms: 12.1514
+  type: 'test'
+  ...
+# Subtest: cat├ílogo completo: 15 combinaciones, duplicados, obsoletos, CARRE GAME, stock y orden
+ok 72 - cat├ílogo completo: 15 combinaciones, duplicados, obsoletos, CARRE GAME, stock y orden
+  ---
+  duration_ms: 107.0092
+  type: 'test'
+  ...
+# Subtest: exportaci├│n sin paginar: divide stock en lotes de 1000 y conserva todas las referencias
+ok 73 - exportaci├│n sin paginar: divide stock en lotes de 1000 y conserva todas las referencias
+  ---
+  duration_ms: 100.1516
+  type: 'test'
+  ...
+# Subtest: exportaci├│n protege la ficha antes de consultar y devuelve XLSX real solo al usuario autorizado
+ok 74 - exportaci├│n protege la ficha antes de consultar y devuelve XLSX real solo al usuario autorizado
+  ---
+  duration_ms: 38.7027
+  type: 'test'
+  ...
+# Subtest: la interfaz descarga con token y sin filtros visuales, con estado de error y cancelaci├│n
+ok 75 - la interfaz descarga con token y sin filtros visuales, con estado de error y cancelaci├│n
+  ---
+  duration_ms: 4.7547
+  type: 'test'
+  ...
+# Subtest: polling omite ticks simult├íneos y reanuda despu├®s de completar
+ok 76 - polling omite ticks simult├íneos y reanuda despu├®s de completar
+  ---
+  duration_ms: 10.773
+  type: 'test'
+  ...
+# Subtest: polling respeta visibilidad y cancela la petici├│n al desmontar
+ok 77 - polling respeta visibilidad y cancela la petici├│n al desmontar
+  ---
+  duration_ms: 1.2175
+  type: 'test'
+  ...
+# Subtest: un error no bloquea la siguiente actualizaci├│n
+ok 78 - un error no bloquea la siguiente actualizaci├│n
+  ---
+  duration_ms: 3.583
+  type: 'test'
+  ...
+# Subtest: integraci├│n estructural: reservas propaga se├▒al y conserva intervalo y visibilidad
+ok 79 - integraci├│n estructural: reservas propaga se├▒al y conserva intervalo y visibilidad
+  ---
+  duration_ms: 7.6863
+  type: 'test'
+  ...
+# Subtest: integraci├│n estructural: directorio cancela respuestas antiguas y difiere sugerencias
+ok 80 - integraci├│n estructural: directorio cancela respuestas antiguas y difiere sugerencias
+  ---
+  duration_ms: 9.6903
+  type: 'test'
+  ...
+# Subtest: reserva: prioriza el lote suficiente m├ís peque├▒o sin mutar el inventario
+ok 81 - reserva: prioriza el lote suficiente m├ís peque├▒o sin mutar el inventario
+  ---
+  duration_ms: 15.8613
+  type: 'test'
+  ...
+# Subtest: reserva: reparte metros entre lotes cuando ninguno basta por s├¡ solo
+ok 82 - reserva: reparte metros entre lotes cuando ninguno basta por s├¡ solo
+  ---
+  duration_ms: 1.0218
+  type: 'test'
+  ...
+# Subtest: reserva: sin metros o sin stock no asigna lotes
+ok 83 - reserva: sin metros o sin stock no asigna lotes
+  ---
+  duration_ms: 0.7288
+  type: 'test'
+  ...
+# Subtest: reserva: reagrupar para edici├│n respeta producto, c├│digo de lote y cantidades
+ok 84 - reserva: reagrupar para edici├│n respeta producto, c├│digo de lote y cantidades
+  ---
+  duration_ms: 2.438
+  type: 'test'
+  ...
+# Subtest: reserva: etiquetas de impresi├│n escapan contenido y los roles se normalizan
+ok 85 - reserva: etiquetas de impresi├│n escapan contenido y los roles se normalizan
+  ---
+  duration_ms: 2.7434
+  type: 'test'
+  ...
+# Subtest: reserva: una reserva vencida no sigue activa si la respuesta qued├│ cacheada
+ok 86 - reserva: una reserva vencida no sigue activa si la respuesta qued├│ cacheada
+  ---
+  duration_ms: 1.3414
+  type: 'test'
+  ...
+# Subtest: Ventas busca clientes en Reservas y consulta Clientes por separado
+ok 87 - Ventas busca clientes en Reservas y consulta Clientes por separado
+  ---
+  duration_ms: 22.7795
+  type: 'test'
+  ...
+# Subtest: Se respetan permisos individuales, incluida denegaci├│n expresa a Reservas
+ok 88 - Se respetan permisos individuales, incluida denegaci├│n expresa a Reservas
+  ---
+  duration_ms: 1.3602
+  type: 'test'
+  ...
+# Subtest: La b├║squeda de Reservas no filtra por comercial y solo devuelve los campos del modelo de sugerencias
+ok 89 - La b├║squeda de Reservas no filtra por comercial y solo devuelve los campos del modelo de sugerencias
+  ---
+  duration_ms: 7.3568
+  type: 'test'
+  ...
+# Subtest: B├║squedas vac├¡as o sin letras no enumeran clientes
+ok 90 - B├║squedas vac├¡as o sin letras no enumeran clientes
+  ---
+  duration_ms: 1.3665
+  type: 'test'
+  ...
+# Subtest: Rutas separadas y selector apuntan al endpoint de Reservas
+ok 91 - Rutas separadas y selector apuntan al endpoint de Reservas
+  ---
+  duration_ms: 12.6678
+  type: 'test'
+  ...
+# Subtest: suma cantidades repetidas antes de confirmar stock y rechaza exceso
+ok 92 - suma cantidades repetidas antes de confirmar stock y rechaza exceso
+  ---
+  duration_ms: 20.8314
+  type: 'test'
+  ...
+# Subtest: respeta cantidades ya reservadas, permite editar descontando solo la propia
+ok 93 - respeta cantidades ya reservadas, permite editar descontando solo la propia
+  ---
+  duration_ms: 5.1846
+  type: 'test'
+  ...
+# Subtest: no admite cliente inexistente ni lote ausente o ambiguo
+ok 94 - no admite cliente inexistente ni lote ausente o ambiguo
+  ---
+  duration_ms: 1.7906
+  type: 'test'
+  ...
+# Subtest: bloqueo de escritura de transacci├│n y orden estable de lotes
+ok 95 - bloqueo de escritura de transacci├│n y orden estable de lotes
+  ---
+  duration_ms: 4.8584
+  type: 'test'
+  ...
+# Subtest: almac├®n y compras no pueden escribir; perfiles de gesti├│n conservan permiso de ruta
+ok 96 - almac├®n y compras no pueden escribir; perfiles de gesti├│n conservan permiso de ruta
+  ---
+  duration_ms: 4.4293
+  type: 'test'
+  ...
+# Subtest: fecha de Madrid cerca de medianoche
+ok 97 - fecha de Madrid cerca de medianoche
+  ---
+  duration_ms: 116.7775
+  type: 'test'
+  ...
+# Subtest: las tres escrituras usan transacci├│n bloqueada; edici├│n y borrado verifican versi├│n
+ok 98 - las tres escrituras usan transacci├│n bloqueada; edici├│n y borrado verifican versi├│n
+  ---
+  duration_ms: 3.8195
+  type: 'test'
+  ...
+# Subtest: Matriz de roles predeterminados: frontend/backend coinciden en accesos por m├│dulo
+ok 99 - Matriz de roles predeterminados: frontend/backend coinciden en accesos por m├│dulo
+  ---
+  duration_ms: 29.5188
+  type: 'test'
+  ...
+# Subtest: Permisos individuales: allow y deny tienen la misma prioridad en frontend y API
+ok 100 - Permisos individuales: allow y deny tienen la misma prioridad en frontend y API
+  ---
+  duration_ms: 16.6154
+  type: 'test'
+  ...
+# Subtest: Roles personalizados: servidor admite las rutas configuradas en ROLE_DEFINITIONS_JSON
+ok 101 - Roles personalizados: servidor admite las rutas configuradas en ROLE_DEFINITIONS_JSON
+  ---
+  duration_ms: 2.9301
+  type: 'test'
+  ...
+# Subtest: Roles no definidos: el frontend no muestra pantallas sin permiso y el backend tampoco
+ok 102 - Roles no definidos: el frontend no muestra pantallas sin permiso y el backend tampoco
+  ---
+  duration_ms: 0.7968
+  type: 'test'
+  ...
+# Subtest: Ventas conserva acceso a Reservas y Entradas con permisos independientes de Clientes
+ok 103 - Ventas conserva acceso a Reservas y Entradas con permisos independientes de Clientes
+  ---
+  duration_ms: 2.9776
+  type: 'test'
+  ...
+# Subtest: Reservas aplica el control de acceso antes de GET, POST, PATCH y DELETE
+ok 104 - Reservas aplica el control de acceso antes de GET, POST, PATCH y DELETE
+  ---
+  duration_ms: 2.1179
+  type: 'test'
+  ...
+# Subtest: La sincronizaci├│n de permisos no debe pisar una sesi├│n cerrada y refresca la vista
+ok 105 - La sincronizaci├│n de permisos no debe pisar una sesi├│n cerrada y refresca la vista
+  ---
+  duration_ms: 3.8832
+  type: 'test'
+  ...
+# Subtest: portfolio and invoice scope are applied together with parameters
+ok 106 - portfolio and invoice scope are applied together with parameters
+  ---
+  duration_ms: 11.3471
+  type: 'test'
+  ...
+# Subtest: empty portfolio never opens access; admin retains full scope
+ok 107 - empty portfolio never opens access; admin retains full scope
+  ---
+  duration_ms: 0.987
+  type: 'test'
+  ...
+# Subtest: untrusted codes remain SQL parameters
+ok 108 - untrusted codes remain SQL parameters
+  ---
+  duration_ms: 1.7207
+  type: 'test'
+  ...
+# Subtest: OCR quotas reset and do not affect other users
+ok 109 - OCR quotas reset and do not affect other users
+  ---
+  duration_ms: 3.3125
+  type: 'test'
+  ...
+# Subtest: OCR concurrent requests and failures release capacity
+ok 110 - OCR concurrent requests and failures release capacity
+  ---
+  duration_ms: 3.5341
+  type: 'test'
+  ...
+# Subtest: OCR requires identity and is only attached to recognition
+ok 111 - OCR requires identity and is only attached to recognition
+  ---
+  duration_ms: 4.8653
+  type: 'test'
+  ...
+# Subtest: dashboard uses count and endpoints share server permission
+ok 112 - dashboard uses count and endpoints share server permission
+  ---
+  duration_ms: 18.5105
+  type: 'test'
+  ...
+# Subtest: una ruta comercial no acepta usuarios sin permiso
+ok 113 - una ruta comercial no acepta usuarios sin permiso
+  ---
+  duration_ms: 12.3679
+  type: 'test'
+  ...
+# Subtest: el permiso individual permite y deniega, incluso si el rol coincide
+ok 114 - el permiso individual permite y deniega, incluso si el rol coincide
+  ---
+  duration_ms: 4.6498
+  type: 'test'
+  ...
+# Subtest: los mapas se protegen independientemente de clientes
+ok 115 - los mapas se protegen independientemente de clientes
+  ---
+  duration_ms: 1.9279
+  type: 'test'
+  ...
+# Subtest: pedidos permite lectura desde m├│dulos distintos sin permitir otros roles
+ok 116 - pedidos permite lectura desde m├│dulos distintos sin permitir otros roles
+  ---
+  duration_ms: 1.7211
+  type: 'test'
+  ...
+# Subtest: focus excludes negative tabindex, disabled fieldset controls and invisible elements
+ok 117 - focus excludes negative tabindex, disabled fieldset controls and invisible elements
+  ---
+  duration_ms: 9.2969
+  type: 'test'
+  ...
+# Subtest: Tab and Shift+Tab move from the programmatically focused dialog to its controls
+ok 118 - Tab and Shift+Tab move from the programmatically focused dialog to its controls
+  ---
+  duration_ms: 1.3313
+  type: 'test'
+  ...
+# Subtest: a dialog with disabled actions retains focus until processing finishes
+ok 119 - a dialog with disabled actions retains focus until processing finishes
+  ---
+  duration_ms: 0.8469
+  type: 'test'
+  ...
+# Subtest: shared confirmation has accessible identifiers, processing state and visible failure message
+ok 120 - shared confirmation has accessible identifiers, processing state and visible failure message
+  ---
+  duration_ms: 1.4317
+  type: 'test'
+  ...
+# Subtest: reservation deletion is guarded before the request and releases the lock in finally
+ok 121 - reservation deletion is guarded before the request and releases the lock in finally
+  ---
+  duration_ms: 1.2688
+  type: 'test'
+  ...
+# Subtest: user deletion has a synchronous lock and keeps server failure feedback in the confirmation
+ok 122 - user deletion has a synchronous lock and keeps server failure feedback in the confirmation
+  ---
+  duration_ms: 1.0913
+  type: 'test'
+  ...
+# Subtest: annual vacation confirmation cannot apply to a different year or token and keeps POST contract
+ok 123 - annual vacation confirmation cannot apply to a different year or token and keeps POST contract
+  ---
+  duration_ms: 1.1351
+  type: 'test'
+  ...
+# Subtest: confirmation wording is bilingual and preserves identifiers and years
+ok 124 - confirmation wording is bilingual and preserves identifiers and years
+  ---
+  duration_ms: 1.4686
+  type: 'test'
+  ...
+# Subtest: shared styles preserve scrolling, safe areas and theme-aware alert and toast colors
+ok 125 - shared styles preserve scrolling, safe areas and theme-aware alert and toast colors
+  ---
+  duration_ms: 1.5342
+  type: 'test'
+  ...
+# Subtest: all three views distinguish query failures from empty results
+ok 126 - all three views distinguish query failures from empty results
+  ---
+  duration_ms: 3.5306
+  type: 'test'
+  ...
+# Subtest: failed or pending query hides all four totals
+ok 127 - failed or pending query hides all four totals
+  ---
+  duration_ms: 0.4933
+  type: 'test'
+  ...
+# Subtest: list requests cancelled on replacement and cleanup, poll reconciles all reservations and can recover after failure
+ok 128 - list requests cancelled on replacement and cleanup, poll reconciles all reservations and can recover after failure
+  ---
+  duration_ms: 2.4158
+  type: 'test'
+  ...
+# Subtest: save guard acquired before request and released in finally
+ok 129 - save guard acquired before request and released in finally
+  ---
+  duration_ms: 0.8448
+  type: 'test'
+  ...
+# Subtest: responsive KPI layout scoped to reservations and translations available
+ok 130 - responsive KPI layout scoped to reservations and translations available
+  ---
+  duration_ms: 4.4748
+  type: 'test'
+  ...
+1..130
+# tests 130
+# suites 0
+# pass 130
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2120.2004

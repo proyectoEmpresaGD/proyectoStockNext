@@ -8,7 +8,7 @@ const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 
 const modules = [
-    ['/clients', ['comercial', 'administracion', 'decoandyou']],
+    ['/clients', ['comercial', 'administracion', 'decoandyou', 'ventas']],
     ['/reservasTejido', ['ventas', 'administracion', 'administrativo', 'almacen', 'compras']],
     ['/agenda', ['comercial', 'administracion']],
     ['/notas', ['comercial', 'administracion']],
@@ -83,7 +83,7 @@ test('Roles no definidos: el frontend no muestra pantallas sin permiso y el back
     assert.equal(run(requireRouteAccess('/reservasTejido', 'ventas'), { role, route_access: override }).passed, true);
 });
 
-test('Búsqueda comercial no desbloquea Gestión de clientes ni operaciones de otros módulos', () => {
+test('Ventas conserva acceso a Reservas y Entradas con permisos independientes de Clientes', () => {
     assert.equal(run(requireRouteAccess('/reservasTejido', 'ventas'), { role: 'ventas' }).passed, true);
     assert.equal(run(requireRouteAccess('/clients', 'comercial'), { role: 'ventas' }).status, 403);
     const shared = requireAnyRouteAccess(['/clients', 'comercial'], ['/entradas', 'ventas']);

@@ -39,10 +39,10 @@ test('peticiones por código de cliente ajeno se rechazan antes de consultar dat
 });
 
 test('pedidos y albaranes tienen control de cartera en sus controladores', () => {
-    assert.match(read('server/controllers/pedventa.js'), /getByClient\(req, res\)[\s\S]*?ensureClientAccess\(req, res, codclien\)/);
+    assert.match(read('server/controllers/pedventa.js'), /getByClient\(req, res\)[\s\S]*?ensureClientAccess\(req, res, codclien, \{ clientConsultation: true \}\)/);
     assert.match(read('server/controllers/pedventa.js'), /getClientCodeById\(id\)/);
-    assert.match(read('server/controllers/clientPurchases.js'), /getByClient\(req, res\)[\s\S]*?ensureClientAccess\(req, res, codclien\)/);
-    assert.match(read('server/controllers/clientPurchases.js'), /getCodesByClient\(req, res\)[\s\S]*?ensureClientAccess\(req, res, codclien\)/);
+    assert.match(read('server/controllers/clientPurchases.js'), /getByClient\(req, res\)[\s\S]*?ensureClientAccess\(req, res, codclien, \{ clientConsultation: true \}\)/);
+    assert.match(read('server/controllers/clientPurchases.js'), /getCodesByClient\(req, res\)[\s\S]*?ensureClientAccess\(req, res, codclien, \{ clientConsultation: true \}\)/);
 });
 
 test('la edición toma datos analizados y limita columnas de SQL incluso en el modelo', () => {
@@ -93,8 +93,8 @@ test('la ficha del cliente muestra la descripción, no el código interno de la 
     assert.match(info, /<Detail title="Forma de pago">\{getPaymentLabel\(client\?\.codforpago\)\}/);
     assert.doesNotMatch(info, /<span>\{paymentCode\}<\/span>/);
     assert.doesNotMatch(info, /Código<\/TranslatedText> ERP/);
-    assert.match(model, /static async getById\(\{ codclien \}\)[\s\S]*?SELECT \*[\s\S]*?FROM clientes[\s\S]*?WHERE codclien = \$1/);
-    assert.match(page, /\/api\/clients\/\$\{clientCode\}/);
+    assert.match(model, /static async getById\(\{ codclien, client = pool \}\)[\s\S]*?SELECT \*[\s\S]*?FROM clientes[\s\S]*?WHERE codclien = \$1/);
+    assert.match(page, /\/api\/clients\/\$\{encodeURIComponent\(clientCode\)\}/);
 });
 
 test('las 45 formas de pago coinciden con el catálogo recibido y se normalizan los códigos', () => {

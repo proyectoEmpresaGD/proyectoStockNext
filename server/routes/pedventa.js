@@ -7,7 +7,7 @@ import { requireRouteAccess, requireAnyRouteAccess } from '../middlewares/requir
 export const createPedVentaRouter = () => {
     const router = Router();
     const controller = new PedVentaController();
-    const canAccessClients = requireRouteAccess('/clients', 'comercial', 'administracion', 'decoandyou');
+    const canAccessClients = requireRouteAccess('/clients', 'comercial', 'administracion', 'decoandyou', 'ventas');
     const canReadOrders = requireAnyRouteAccess(
         ['/clients', 'comercial', 'administracion', 'decoandyou'],
         ['/entradas', 'ventas'],

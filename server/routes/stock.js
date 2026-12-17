@@ -15,7 +15,7 @@ export const createStockRouter = () => {
     stockRouter.post('/control-stock/validate-products', requirePurchasingRole, stockController.validateControlStockProducts.bind(stockController));
 
     // Consulta acotada de stock desde fichas de clientes.
-    stockRouter.post('/client-products', requireRouteAccess('/clients', 'comercial', 'administracion', 'decoandyou'), stockController.getClientProductStock.bind(stockController));
+    stockRouter.post('/client-products', requireRouteAccess('/clients', 'comercial', 'administracion', 'decoandyou', 'ventas'), stockController.getClientProductStock.bind(stockController));
 
     stockRouter.get('/', stockController.getAll.bind(stockController));
 

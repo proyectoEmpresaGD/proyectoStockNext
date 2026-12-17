@@ -54,7 +54,7 @@ export class ClienteController {
     async getPendingOrders(req, res) {
         try {
             const { codclien } = req.params;
-            if (!await ensureClientAccess(req, res, codclien)) return;
+            if (!await ensureClientAccess(req, res, codclien, { clientConsultation: true })) return;
             const page = Math.min(Math.max(Number.parseInt(req.query.page, 10) || 1, 1), 10000);
             const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 12, 1), 20);
             const exportAll = req.query.format === 'xlsx';
@@ -89,13 +89,13 @@ export class ClienteController {
             const { page = 1, limit = 10, codpais, codprovi, query, status, cliente } = req.query;
             const safeLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 10, 1), 100);
             const offset = (Math.max(Number.parseInt(page, 10) || 1, 1) - 1) * safeLimit;
-            const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera);
+            const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera, { clientConsultation: true });
 
             // Ambas lecturas son independientes: ejecutarlas a la vez reduce
             // la latencia sin alterar los filtros ni la respuesta del API.
             const filters = { codpais, codprovi, query, status, codclien, codrepres, cliente };
             const [clientes, totalClientes] = await Promise.all([
-                ClienteModel.getAll({ ...filters, offset, limit: safeLimit, canViewHInvoices: canViewClientHInvoices(req.user) }),
+                ClienteModel.getAll({ ...filters, offset, limit: safeLimit, canViewHInvoices: canViewClientHInvoices(req.user, { clientConsultation: true }) }),
                 ClienteModel.getCount(filters),
             ]);
 
@@ -169,9 +169,9 @@ export class ClienteController {
     async getBillingHistory(req, res) {
         try {
             const { codclien } = req.params;
-            if (!await ensureClientAccess(req, res, codclien)) return;
+            if (!await ensureClientAccess(req, res, codclien, { clientConsultation: true })) return;
             const history = await ClienteModel.getBillingHistory(codclien, {
-                canViewHInvoices: canViewClientHInvoices(req.user),
+                canViewHInvoices: canViewClientHInvoices(req.user, { clientConsultation: true }),
             });
             res.setHeader('Cache-Control', 'no-store');
             res.json(history);
@@ -189,7 +189,7 @@ export class ClienteController {
     async getById(req, res) {
         try {
             const { codclien } = req.params;
-            if (!await ensureClientAccess(req, res, codclien)) return;
+            if (!await ensureClientAccess(req, res, codclien, { clientConsultation: true })) return;
             const cliente = await ClienteModel.getById({ codclien });
 
             if (cliente) {
@@ -205,7 +205,7 @@ export class ClienteController {
     async search(req, res) {
         try {
             const { query = '', limit = 10, codpais, codprovi } = req.query;
-            const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera);
+            const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera, { clientConsultation: true });
 
             const results = await ClienteModel.search({
                 query,
@@ -225,7 +225,7 @@ export class ClienteController {
     async getByCodclien(req, res) {
         try {
             const { codclien } = req.params;
-            if (!await ensureClientAccess(req, res, codclien)) return;
+            if (!await ensureClientAccess(req, res, codclien, { clientConsultation: true })) return;
             const cliente = await ClienteModel.getByCodclien({ codclien });
 
             if (cliente) {
@@ -314,7 +314,7 @@ export class ClienteController {
     async getByProvince(req, res) {
         try {
             const { codprovi } = req.params;
-            const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera);
+            const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera, { clientConsultation: true });
             const clients = await ClienteModel.getByProvince({ codprovi, codclien, codrepres });
             res.json(clients);
         } catch (error) {
@@ -327,13 +327,13 @@ export class ClienteController {
             const { page = 1, limit = 10, order = 'DESC', codpais, codprovi, query, status, cliente } = req.query;
             const safeLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 10, 1), 100);
             const offset = (Math.max(Number.parseInt(page, 10) || 1, 1) - 1) * safeLimit;
-            const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera);
+            const { codclien, codrepres } = resolveClientDirectoryAccess(req.user, req.query.cartera, { clientConsultation: true });
 
             const filters = { codpais, codprovi, query, status, codclien, codrepres, cliente };
             const [clients, total] = await Promise.all([
                 ClienteModel.getClientsWithBilling({
                     ...filters, limit: safeLimit, offset, order,
-                    canViewHInvoices: canViewClientHInvoices(req.user),
+                    canViewHInvoices: canViewClientHInvoices(req.user, { clientConsultation: true }),
                 }),
                 ClienteModel.getCount(filters),
             ]);

@@ -27,7 +27,7 @@ const fakeResponse = () => ({
 const canSearchForReservations = requireRouteAccess(
     '/reservasTejido', 'ventas', 'administracion', 'administrativo', 'almacen', 'compras'
 );
-const canAccessClientRecords = requireRouteAccess('/clients', 'comercial', 'administracion', 'decoandyou');
+const canAccessClientRecords = requireRouteAccess('/clients', 'comercial', 'administracion', 'decoandyou', 'ventas');
 
 function checkPermission(middleware, user) {
     const response = fakeResponse();
@@ -36,10 +36,11 @@ function checkPermission(middleware, user) {
     return { allowed: nextCalled, status: response.statusCode };
 }
 
-test('Ventas busca clientes en Reservas pero no adquiere acceso a Gestión de clientes', () => {
+test('Ventas busca clientes en Reservas y consulta Clientes por separado', () => {
     const user = { role: 'ventas', username: 'VENTAS1' };
     assert.equal(checkPermission(canSearchForReservations, user).allowed, true);
-    assert.deepEqual(checkPermission(canAccessClientRecords, user), { allowed: false, status: 403 });
+    assert.deepEqual(checkPermission(canAccessClientRecords, user), { allowed: true, status: 200 });
+    assert.equal(checkPermission(canAccessClientRecords, { ...user, route_access: { '/clients': 'deny' } }).status, 403);
 });
 
 test('Se respetan permisos individuales, incluida denegación expresa a Reservas', () => {

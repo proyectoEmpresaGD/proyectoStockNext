@@ -4,9 +4,11 @@ import { normalizeRouteAccess } from './routeAccess.js';
 // No es una ruta navegable. No se hereda de /clients ni de ROLE_DEFINITIONS_JSON.
 export const CLIENT_H_INVOICES_PERMISSION = '/clients/series-h-hh';
 
-export const canViewClientHInvoices = (user) => {
+export const canViewClientHInvoices = (user, { clientConsultation = false } = {}) => {
     if (String(user?.role || '').trim().toLowerCase() === 'admin') return true;
-    return normalizeRouteAccess(user?.route_access)[CLIENT_H_INVOICES_PERMISSION] === 'allow';
+    const mode = normalizeRouteAccess(user?.route_access)[CLIENT_H_INVOICES_PERMISSION];
+    if (clientConsultation && String(user?.role || '').trim().toLowerCase() === 'ventas') return mode !== 'deny';
+    return mode === 'allow';
 };
 
 export const isClientHInvoiceSeries = (series) =>

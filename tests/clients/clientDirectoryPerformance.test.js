@@ -71,7 +71,7 @@ test('listado y ranking aplican la misma exclusión H/HH salvo permiso explícit
         assert.match(c.sql, /2026-11-12/);
     }
     for (const c of calls.slice(2)) assert.doesNotMatch(c.sql, /albventa_linea|fv_historica/);
-    assert.match(read('server/controllers/clients.js'), /ClienteModel\.getAll\(\{[^}]*canViewHInvoices: canViewClientHInvoices\(req\.user\)/);
+    assert.match(read('server/controllers/clients.js'), /ClienteModel\.getAll\(\{[^}]*canViewHInvoices: canViewClientHInvoices\(req\.user, \{ clientConsultation: true \}\)/);
 });
 
 test('carteras explícitamente vacías no consultan la base de datos', async () => {

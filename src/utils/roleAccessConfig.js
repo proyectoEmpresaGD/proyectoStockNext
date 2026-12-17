@@ -161,6 +161,7 @@ const DEFAULT_ROLE_DEFINITIONS = {
         permissions: ['sales.read', 'sales.write', 'stock.read'],
         routes: [
             '/',
+            '/clients',
             '/stock',
             '/catalogos',
             '/reservasTejido',

@@ -92,7 +92,7 @@ function Sidebar({ sidebarOpen, closeSidebar }) {
                 icon: <FaUsers className="mr-3 text-lg" />,
                 dropdown: 'clientes',
                 links: [
-                    { to: '/clients', label: 'Clientes', icon: <FaUsers className="mr-3 text-lg" />, roles: ['admin', 'comercial', 'administracion', 'decoandyou'] },
+                    { to: '/clients', label: 'Clientes', icon: <FaUsers className="mr-3 text-lg" />, roles: ['admin', 'comercial', 'administracion', 'decoandyou', 'ventas'] },
                     { to: '/ferias', label: 'Ferias · Contactos y pedidos', icon: <FaShoppingCart className="mr-3 text-lg" />, roles: ['admin', 'comercial', 'administracion'] },
                     {
                         to: '/agenda',

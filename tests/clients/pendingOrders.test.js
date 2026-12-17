@@ -62,12 +62,13 @@ test('protege endpoint por permiso de módulo y comprueba cartera antes de consu
     const router = readFileSync(new URL('../../server/routes/clients.js', import.meta.url), 'utf8');
     const controller = readFileSync(new URL('../../server/controllers/clients.js', import.meta.url), 'utf8');
     assert.match(router, /router\.use\(canAccessClients\);[\s\S]*?router\.get\('\/:codclien\/pending-orders'/);
-    assert.match(controller, /async getPendingOrders\(req, res\)[\s\S]*?ensureClientAccess\(req, res, codclien\)[\s\S]*?ClientPendingOrdersModel\.getByClient/);
+    assert.match(controller, /async getPendingOrders\(req, res\)[\s\S]*?ensureClientAccess\(req, res, codclien, \{ clientConsultation: true \}\)[\s\S]*?ClientPendingOrdersModel\.getByClient/);
 });
 
-test('comerciales y ventas con ruta habilitada conservan filtro por sus representantes', () => {
+test('la cartera de otros módulos se conserva y Ventas solo tiene acceso transversal en consultas de Clientes', () => {
     const source = readFileSync(new URL('../../server/utils/clientPortfolioAccess.js', import.meta.url), 'utf8');
     assert.match(source, /\['comercial', 'ventas'\]\.includes/);
+    assert.match(source, /clientConsultation && String\(user\?\.role/);
 });
 
 test('pestaña accesible en la ficha y sin alterar el buscador transversal de reservas', () => {
