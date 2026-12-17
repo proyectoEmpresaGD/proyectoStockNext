@@ -33,6 +33,7 @@ export function createFeriasRouter({pool, service=createFairService({pool}), ocr
   };
   router.get('/estado',wrap(async(_req,res)=>res.json({ok:true,ocrConfigured:ocr.configured(),mailConfigured:service.mailReady,mailTestMode:service.mailTestMode,mailTestRecipient:service.mailTestRecipient,erpWrites:false})));
   router.get('/clientes',wrap(async(req,res)=>res.json({clients:await service.lookupClients(req.query.q,req.user)})));
+  router.get('/clientes/:code/direcciones-entrega',wrap(async(req,res)=>res.json({addresses:await service.getDeliveryAddresses(req.params.code,req.user)})));
   router.get('/articulos',wrap(async(req,res)=>res.json({products:await service.searchProducts(req.query.q)})));
   router.post('/disponibilidad',wrap(async(req,res)=>res.json(await service.checkAvailability(req.body?.lines))));
   router.post('/tarjeta/leer',wrap(async(req,res)=>{
@@ -46,12 +47,15 @@ export function createFeriasRouter({pool, service=createFairService({pool}), ocr
     res.json({fields,reviewRequired:true,message:'Comprueba cada dato con la tarjeta antes de enviarlo.'});
     });
   }));
-  router.get('/solicitudes',wrap(async(req,res)=>res.json({requests:await service.listRecent(req.user)})));
+  router.get('/solicitudes',wrap(async(req,res)=>res.json(await service.listRecent(req.user,req.query))));
+  router.get('/borrador',wrap(async(req,res)=>res.json({draft:await service.getDraft(req.user)})));
+  router.put('/borrador',wrap(async(req,res)=>res.json(await service.saveDraft(req.body,req.user))));
+  router.delete('/borrador/:key',wrap(async(req,res)=>res.json(await service.deleteDraft(req.params.key,req.user))));
   router.get('/visitas',wrap(async(req,res)=>res.json(await service.listVisitors(req.query, req.user))));
   router.get('/ferias',wrap(async(req,res)=>res.json({fairs:await service.listFairs(req.user)})));
   router.get('/informes/representantes',requireReportAdministrator,wrap(async(req,res)=>res.json({representatives:await service.listReportRepresentatives(req.user)})));
   router.get('/informes/excel',requireReportAdministrator,wrap(async(req,res)=>{
-    const result=await service.exportFairReport({fair:req.query.feria,representativeCode:req.query.representante,language:req.query.language},req.user);
+    const result=await service.exportFairReport({fair:req.query.feria,edition:req.query.edicion,representativeCode:req.query.representante,language:req.query.language},req.user);
     res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition',`attachment; filename="${result.filename}"`);
     res.setHeader('Cache-Control','private, no-store');
@@ -65,10 +69,12 @@ export function createFeriasRouter({pool, service=createFairService({pool}), ocr
     }
     const status=await service.getStatus(result.id,req.user);
     res.status(result.existing?200:201).json({...status,existing:result.existing,
-      message:status.status==='NOTIFICADA'?'Solicitud registrada y correo enviado.':'Solicitud guardada. Correo pendiente de comprobación por Administración.'});
+      message:status.status==='REGISTRADA_ERP'?'Solicitud ya registrada en ERP.':status.status==='NOTIFICADA'?'Solicitud registrada y correo enviado.':'Solicitud guardada. Correo pendiente de comprobación por Administración.'});
   }));
+  router.get('/solicitudes/clave/:key',wrap(async(req,res)=>res.json(await service.getStatusByKey(req.params.key,req.user))));
   router.get('/solicitudes/:id',wrap(async(req,res)=>res.json(await service.getStatus(req.params.id,req.user))));
   router.post('/solicitudes/:id/enviar-pendientes',wrap(async(req,res)=>res.json(await service.sendUnsent(req.params.id,req.user))));
+  router.post('/solicitudes/:id/revisar-envio',wrap(async(req,res)=>res.json(await service.reviewUncertainMail(req.params.id,req.body,req.user))));
   router.post('/solicitudes/:id/registrar-erp',wrap(async(req,res)=>res.json(await service.markRegistered(req.params.id,req.body,req.user))));
   return router;
 }

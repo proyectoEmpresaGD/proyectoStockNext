@@ -4,11 +4,14 @@ const key = v => trim(v).toUpperCase();
 const dateText = value => {
   if (!value) return '';
   const d = new Date(value);
-  return Number.isNaN(d.valueOf()) ? '' : d.toISOString().slice(0, 16).replace('T', ' ');
+  if(Number.isNaN(d.valueOf()))return '';
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(p=>[p.type,p.value]));
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
 };
 
 function aggregate(records) {
-  const sorted = [...records].sort((a,b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+  const timestamp = value => { const time = new Date(value).valueOf(); return Number.isFinite(time) ? time : -Infinity; };
+  const sorted = [...records].sort((a,b) => timestamp(a.created_at)-timestamp(b.created_at));
   const orders = sorted.filter(item => item.tipo === 'PEDIDO');
   const newest = sorted.at(-1);
   return {
@@ -22,7 +25,7 @@ function aggregate(records) {
   };
 }
 
-export function buildFairRepresentativeReport({ fair, representativeCode, representativeName, clients, submissions, newSubmissions }) {
+export function buildFairRepresentativeReport({ fair, edition, representativeCode, representativeName, clients, submissions, newSubmissions }) {
   const grouped = new Map();
   for (const item of submissions) {
     const id = key(item.cliente_codigo);
@@ -49,7 +52,7 @@ export function buildFairRepresentativeReport({ fair, representativeCode, repres
   }
   const leadRows = [...leads.values()].map(group => {
     const a = aggregate(group);
-    const c = group.at(-1)?.cliente || {};
+    const c = [...group].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).at(-1)?.cliente || {};
     return { company:trim(c.company), contact:trim(c.contact), email:trim(c.email), phone:trim(c.phone || c.mobile),
       city:trim(c.city), visits:a.visits, orderRequested:a.orders > 0, orderCount:a.orders,
       registeredOrderCount:a.erpOrders, lastVisit:a.lastDate, attendedBy:a.attendedBy };
@@ -62,7 +65,7 @@ export function buildFairRepresentativeReport({ fair, representativeCode, repres
     items:Array.isArray(item.lineas) ? item.lineas.map(l=>`${trim(l.code)}: ${trim(l.quantity)} ${trim(l.unit)}`).join(' | ') : '',
   })).sort((a,b)=>a.date.localeCompare(b.date));
   return {
-    fair:trim(fair), representativeCode:trim(representativeCode), representativeName:trim(representativeName),
+    fair:trim(fair), edition:edition??null, representativeCode:trim(representativeCode), representativeName:trim(representativeName),
     clients:clientRows, leads:leadRows, orders,
     summary: {
       portfolio:clientRows.length,
@@ -101,7 +104,7 @@ export function createFairRepresentativeWorkbook(report, XLSX, language='es') {
   const wb = XLSX.utils.book_new();
   function sheet(name, headings, rows, widths) {
     const ws = XLSX.utils.aoa_to_sheet([
-      [`CJM GROUP · ${label(name)} · ${report.fair}`],
+      [`CJM GROUP · ${label(name)} · ${report.fair}${report.edition?' · '+report.edition:''}`],
       [`Representante: ${report.representativeName || report.representativeCode} (${report.representativeCode})`],
       [], headings.map(label),
       ...rows.map(row=>row.map(safeCell)),

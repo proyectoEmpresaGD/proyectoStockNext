@@ -79,7 +79,7 @@ export class ProductModel {
     return rows.length > 0 ? rows[0] : null;
   }
 
-  static async search({ query, limit = 20, offset = 0 }) {
+  static async search({ query, limit = 20, offset = 0, includeCatalogFields = false, activeOnly = false }) {
     try {
       const tokens = String(query || '').trim().split(/\s+/).filter(Boolean);
 
@@ -89,10 +89,14 @@ export class ProductModel {
       if (tokens.length > 0) {
         whereClause = tokens.map((token, index) => {
           values.push(`%${token}%`);
-          return `(COALESCE(p."desprodu", '') ILIKE $${index + 1} OR p.codprodu::text ILIKE $${index + 1})`;
+          const extra = includeCatalogFields
+            ? ` OR COALESCE(p.coleccion,'') ILIKE $${index + 1} OR COALESCE(p.codmarca,'') ILIKE $${index + 1} OR (CASE UPPER(BTRIM(p.codmarca::text)) WHEN 'ARE' THEN 'Arena' WHEN 'BAS' THEN 'Bassari' WHEN 'FLA' THEN 'Flamenco' WHEN 'HAR' THEN 'Harbour' WHEN 'CJM' THEN 'CJM' ELSE '' END) ILIKE $${index + 1}`
+            : '';
+          return `(COALESCE(p."desprodu", '') ILIKE $${index + 1} OR p.codprodu::text ILIKE $${index + 1}${extra})`;
         }).join(' AND ');
       }
 
+      if (activeOnly) whereClause = [whereClause, "COALESCE(UPPER(BTRIM(p.obsoleto::text)), '') <> 'S'"].filter(Boolean).join(' AND ');
       values.push(String(query || '').trim(), limit, offset);
       const exactParam = values.length - 2;
       const limitParam = values.length - 1;

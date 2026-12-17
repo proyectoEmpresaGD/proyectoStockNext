@@ -34,6 +34,6 @@ export function getFairVisitorScope(user, clientAccess) {
 
 export const fairVisitorIdentitySQL = `CASE
   WHEN NULLIF(BTRIM(f.cliente_codigo),'') IS NOT NULL THEN 'c:' || LOWER(BTRIM(f.cliente_codigo))
-  WHEN NULLIF(BTRIM(f.cliente->>'email'),'') IS NOT NULL THEN 'e:' || LOWER(BTRIM(f.cliente->>'email'))
+  WHEN NULLIF(BTRIM(f.cliente->>'email'),'') IS NOT NULL THEN 'e:' || LOWER(BTRIM(f.cliente->>'email')) || '|' || LOWER(BTRIM(COALESCE(f.cliente->>'company','')))
   ELSE 'n:' || LOWER(BTRIM(COALESCE(f.cliente->>'company',''))) || '|' || LOWER(BTRIM(COALESCE(f.cliente->>'contact','')))
 END`;

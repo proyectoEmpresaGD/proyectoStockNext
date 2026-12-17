@@ -14,7 +14,8 @@ test('estados de trabajo distinguen preparación, lectura y envío',()=>{
 test('seleccionar nuevamente el tipo de cliente no borra el formulario',()=>{
  assert.match(page,/if\(kind===next\)\{if\(openCapture\)setCaptureOpen\(true\);return;\}/);
  for(const kind of ['NUEVO','EXISTENTE']) assert.ok(page.includes(`selectClientKind('${kind}')`));
- assert.ok(page.includes("if(type==='CONTACTO')return;productSearchVersion.current++;setType('CONTACTO')"));
+ assert.ok(page.includes("if(type==='CONTACTO'||(lines.length"));
+ assert.ok(page.includes("clearOrder();setType('CONTACTO')"));
 });
 test('comprobación de disponibilidad invalida las respuestas anteriores a una edición',()=>{
  assert.match(page,/const version=availabilityVersion.current/);

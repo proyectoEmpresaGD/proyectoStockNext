@@ -58,8 +58,8 @@ test('buscadores descartan respuestas obsoletas, artículos admiten colección y
  assert.equal((page.match(/\),180\);/g)||[]).length,1);
  assert.match(page,/debounceMs=\{180\}/);
  const search=service.split('async function searchProducts')[1].split('async function inventory')[0];
- assert.match(search,/coleccion,codmarca/);
- assert.match(search,/unnest\(\$1::text\[\]\)/);
+ assert.match(search,/productModel\.search\(\{query:q,limit:200,includeCatalogFields:true,activeOnly:true\}\)/);
+ assert.match(read('server/models/Postgres/productos.js'),/includeCatalogFields[\s\S]*p\.coleccion[\s\S]*p\.codmarca/);
 });
 
  test('sin correo el envío interno sigue disponible y con correo válido el agradecimiento está activado por defecto',()=>{

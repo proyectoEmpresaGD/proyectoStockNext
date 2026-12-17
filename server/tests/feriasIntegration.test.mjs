@@ -28,8 +28,8 @@ test('el parser de fotografía se registra ANTES del parser JSON global', () => 
   assert.ok(photo >= 0 && regular >= 0 && photo < regular);
 });
 
-test('las plantillas incluyen el logotipo sin enlace externo', () => {
+test('las plantillas mantienen los logotipos corporativos HTTPS', () => {
   assert.ok(existsSync(resolve(root, 'server/assets/cjm-marca-negro.png')));
   assert.ok(existsSync(resolve(root, 'public/logos/CJM marca negro.png')));
-  assert.match(read('server/services/feriasService.js'), /cid:FAIR_LOGO_CID/);
+  assert.match(read('server/services/feriasRules.js'), /src="https:\/\/bassari\.eu\//);
 });

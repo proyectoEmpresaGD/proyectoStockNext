@@ -262,7 +262,7 @@ export class StockModel {
     }
 
     // ✅ /api/stock: NO calcular fecha aquí
-    static async getAll({ empresa, ejercicio, codes } = {}) {
+    static async getAll({ empresa, ejercicio, codes, client = pool, includePurchaseInfo = true, preserveUnknown = false } = {}) {
         // Una lista de códigos limita la consulta para las fichas de clientes.
         if (Array.isArray(codes) && codes.length === 0) return [];
         const stockParams = [];
@@ -326,12 +326,13 @@ export class StockModel {
             : '';
 
         try {
-            const { rows } = await pool.query(
+            const { rows } = await client.query(
                 `
             WITH stock_lotes_resumido AS (
                 SELECT
                     sl.codprodu,
                     SUM(sl.stockactual) AS stocktotal_lotes,
+                    COUNT(*) FILTER (WHERE sl.stockactual IS NULL) AS lotes_sin_stock,
                     COALESCE(SUM(reservas.stockreservado), 0) AS stockreservado_lotes,
                     SUM(
                         GREATEST(
@@ -401,6 +402,8 @@ export class StockModel {
                 s.empresa,
                 s.ejercicio,
                 p.desprodu
+                ${preserveUnknown ? `, CASE WHEN stock_lotes_resumido.codprodu IS NULL THEN s.stockactual IS NOT NULL
+                    ELSE COALESCE(stock_lotes_resumido.lotes_sin_stock,0)=0 END AS stock_conocido` : ''}
             FROM stock s
             LEFT JOIN stock_lotes_resumido
                 ON UPPER(stock_lotes_resumido.codprodu) = UPPER(s.codprodu)
@@ -417,7 +420,7 @@ export class StockModel {
             );
 
             const codproduList = rows.map((row) => row.codprodu);
-            const datCompraMap = await StockModel.getDatCompraMapByCodes(codproduList);
+            const datCompraMap = includePurchaseInfo ? await StockModel.getDatCompraMapByCodes(codproduList) : new Map();
 
             return rows.map((row) => {
                 const code = StockModel.normalizeCode(row.codprodu);
@@ -425,9 +428,9 @@ export class StockModel {
 
                 return {
                     ...row,
-                    stocktotal: Number(row.stocktotal || 0),
+                    stocktotal: preserveUnknown && row.stock_conocido===false ? null : Number(row.stocktotal || 0),
                     stockreservado: Number(row.stockreservado || 0),
-                    stockactual: Number(row.stockactual || 0),
+                    stockactual: preserveUnknown && row.stock_conocido===false ? null : Number(row.stockactual || 0),
                     canpenrecib: Number(row.canpenrecib || 0),
                     canpenservir: Number(row.canpenservir || 0),
                     fecha_estimada: null,

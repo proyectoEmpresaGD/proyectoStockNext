@@ -194,6 +194,10 @@
   .fair-mobile-redesign :is(.fair-event,.fair-customer,.fair-order,.fair-final-section,.fair-mobile-history,.fair-receipt) { padding: .85rem; border-radius: 14px; min-width: 0; border: 1px solid var(--cjm-border,#d6dbdd); background: var(--cjm-surface,#fff); box-shadow: none; }
   .fair-mobile-redesign .fair-event-label { margin-top: 0; font-size: .75rem; color: var(--cjm-muted,#59666c); }
   .fair-mobile-redesign .fair-event select { margin-top: .25rem; font-weight: 650; }
+  .fair-mobile-redesign .fair-origin-options { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
+  .fair-mobile-redesign .fair-origin-options button { min-width: 0; min-height: 48px; padding: .6rem .45rem; font-size: .88rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .fair-mobile-redesign .fair-draft-tools { padding: .65rem .75rem; min-width: 0; }
+  .fair-mobile-redesign .fair-draft-tools button { min-height: 44px; padding: .45rem .7rem; font-size: .85rem; }
   .fair-mobile-redesign .fair-step-heading { font-size: 1rem; text-transform: none; letter-spacing: .015em; scroll-margin-top: .75rem; margin-bottom: .65rem; }
   .fair-mobile-redesign .fair-customer-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; margin-bottom: .75rem; }
   .fair-mobile-redesign .fair-customer-tabs button { padding: .55rem .45rem; font-size: .88rem; min-height: 48px; line-height: 1.3; }

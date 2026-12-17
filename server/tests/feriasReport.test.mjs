@@ -70,7 +70,7 @@ test('las dos rutas de informes tienen protección y la interfaz solo se muestra
   assert.match(routes,/router\.get\('\/informes\/representantes',requireReportAdministrator,/);
   assert.match(routes,/router\.get\('\/informes\/excel',requireReportAdministrator,/);
   assert.match(service,/async function listReportRepresentatives\(user\) \{\s*if \(!isFairReportAdmin\(user\)\)/);
-  assert.match(service,/async function getFairReport\(\{fair,representativeCode\},user\) \{\s*if \(!isFairReportAdmin\(user\)\)/);
+  assert.match(service,/async function getFairReport\(\{fair,representativeCode,edition\},user\) \{\s*if \(!isFairReportAdmin\(user\)\)/);
   assert.match(page,/const canDownloadReports=String\(user\?\.role \?\? ''\)\.trim\(\)\.toLowerCase\(\)==='admin'/);
   assert.match(page,/\{canDownloadReports && \(!compact\|\|reportsOpen\) && <section/);
 });

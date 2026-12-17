@@ -17,26 +17,32 @@ export async function requestFerias({path,token,options={},apiBase='',fetchImpl=
     });
   } catch(e) {
     if (e?.name==='AbortError') throw e;
-    if (e?.name==='TimeoutError') throw new Error('La lectura está tardando demasiado. Conservamos los datos de la ficha; puedes introducirlos manualmente.');
+    if (e?.name==='TimeoutError') throw new Error(path==='/tarjeta/leer'?'La lectura está tardando demasiado. Conservamos los datos de la ficha; puedes introducirlos manualmente.':'El servidor está tardando demasiado. Comprueba el estado antes de repetir la operación.');
     throw new Error('No podemos conectar con el servidor de Ferias. Comprueba Internet y que el backend esté iniciado o desplegado. Los datos escritos permanecen en pantalla.');
   }
   let body;
   try {body=await response.json();}catch {body=null;}
   if (!response.ok) {
-    if (response.status===401) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión y conserva los datos introducidos.');
-    if (response.status===403) throw new Error('No tienes permiso para utilizar esta función de Ferias. Consulta con Administración.');
-    if (response.status===404) throw new Error('El servidor no tiene instalada la ruta de lectura de tarjetas. Hay que desplegar también los cambios del backend.');
-    if (response.status===413) throw new Error(body?.message || 'La fotografía es demasiado grande. Prueba con otra imagen más ligera.');
-    if (response.status===504) throw new Error(body?.message || 'La lectura ha tardado demasiado. Puedes completar los datos manualmente.');
-    throw new Error(body?.message || `No se pudo completar la operación (HTTP ${response.status}).`);
+    const fail=message=>Object.assign(new Error(message),{status:response.status,code:body?.code});
+    if (response.status===401) throw fail('Tu sesión ha caducado. Vuelve a iniciar sesión y conserva los datos introducidos.');
+    if (response.status===403) throw fail(body?.message||'No tienes permiso para utilizar esta función de Ferias. Consulta con Administración.');
+    if (response.status===404) {
+      const error=new Error(body?.message || (path==='/tarjeta/leer'?'El servidor no tiene instalada la ruta de lectura de tarjetas. Hay que desplegar también los cambios del backend.':'No se ha encontrado la solicitud o la función solicitada.'));
+      error.status=404;
+      throw error;
+    }
+    if (response.status===413) throw fail(body?.message || 'La fotografía es demasiado grande. Prueba con otra imagen más ligera.');
+    if (response.status===504) throw fail(body?.message || (path==='/tarjeta/leer'?'La lectura ha tardado demasiado. Puedes completar los datos manualmente.':'El servidor ha tardado demasiado. Comprueba el estado antes de repetir la operación.'));
+    throw fail(body?.message || `No se pudo completar la operación (HTTP ${response.status}).`);
   }
   if (body===null) throw new Error('El servidor ha devuelto una respuesta incompleta. Comprueba la conexión antes de repetir la operación.');
   return body;
 }
 
 /** Descarga autorizada: la API comprueba en el servidor la cartera del representante. */
-export async function downloadFeriasReport({fair,representative,token,language='es',apiBase='',fetchImpl=fetch}) {
+export async function downloadFeriasReport({fair,edition,representative,token,language='es',apiBase='',fetchImpl=fetch}) {
   const query=new URLSearchParams({feria:fair,representante:representative});
+  if(edition)query.set('edicion',String(edition));
   if(language==='pt') query.set('language','pt');
   let response;
   try {
